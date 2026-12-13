@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { auth, api, uploadImage, supabase } from './lib/supabase';
+import Chats from './components/Chats';
 import {
   Search,
   Send,
@@ -927,7 +928,7 @@ export default function App() {
       {menuOpen && (
         <div className="mobile-panel">
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}void openPublicProfile(user?.userId||user?.id);}}><UserRound size={16}/> Profile</button>
-          {['Discover','KYC','Jobs'].map(n => <button key={n} onClick={() => {setActive(n);setMenuOpen(false);}}>{n}<ChevronRight size={16}/></button>)}
+          {['KYC','Jobs'].map(n => <button key={n} onClick={() => {setActive(n);setMenuOpen(false);}}>{n}<ChevronRight size={16}/></button>)}
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)setShowListingForm(true);else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
@@ -1472,6 +1473,7 @@ export default function App() {
               </div>
             </>
           )}
+          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} onNotice={setNotice} onSignIn={() => setShowAuth(true)} />}
           {!memberPanel && active === 'Jobs' && (
             <>
               <div className="page-title">
