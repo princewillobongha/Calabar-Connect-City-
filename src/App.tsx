@@ -969,8 +969,6 @@ export default function App() {
               Sparkles,
               ShoppingBag,
               Heart,
-              Users,
-              Store,
               BriefcaseBusiness,
               ShieldCheck,
             ][index] || Sparkles;
