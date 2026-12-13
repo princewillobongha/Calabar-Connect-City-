@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { ArrowLeft, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, ShieldAlert, ShieldCheck, UserRound, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
@@ -204,7 +205,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
     }
   };
 
-  const sendMessage = async (event: React.FormEvent) => {
+  const sendMessage = async (event: FormEvent) => {
     event.preventDefault();
     if (!selected || !userId || busy) return;
     const body = draft.trim();
@@ -273,8 +274,8 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
     if (!window.confirm('Block ' + displayName(selected.other) + '? They will no longer be able to message you.')) return;
     setBusy(true);
     try {
-      const { error } = await supabase.from('user_blocks').upsert({ blocker_id: userId, blocked_id: selected.other?.id }, { onConflict: 'blocker_id,blocked_id' });
-      if (error) throw error;
+      const { error } = await supabase.from('user_blocks').insert({ blocker_id: userId, blocked_id: selected.other?.id });
+      if (error && error.code !== '23505') throw error;
       setSelected(null);
       setActionOpen(false);
       await loadInbox();
