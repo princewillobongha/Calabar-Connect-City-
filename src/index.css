@@ -1869,6 +1869,7 @@ select:focus-visible {
 .vendor-profile-button { border: 0; cursor: pointer; }
 .vendor-name-link { border: 0; padding: 0; background: transparent; color: #315c40; text-align: left; font-weight: 700; cursor: pointer; }
 @media (max-width: 760px) {
+  .mobile-bottom { display: none !important; }
   .topbar { height: 62px; padding: 0 14px; gap: 10px; }
   .brand-logo-only { width: 54px; height: 54px; flex-basis: 54px; }
   .brand-logo-only img { width: 108px; height: 108px; left: -27px; top: -27px; }
