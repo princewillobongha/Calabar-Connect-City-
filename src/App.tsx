@@ -866,7 +866,7 @@ export default function App() {
       setNotice('Could not load this area. Please try again.');
     }
   };
-  const nav = ['Discover', 'Marketplace', 'Community', 'Groups', 'Businesses', 'Jobs', 'KYC'];
+  const nav = ['Discover', 'Marketplace', 'Community', 'Jobs', 'KYC'];
   const kycApproved = kycSubmission?.status === 'approved';
   const loadKycStatus = async () => {if(!user){setKycSubmission(null);return;}setKycLoading(true);try{const {data,error}=await supabase.from('kyc_submissions').select('*').eq('user_id',user.userId||user.id).maybeSingle();if(error)throw error;setKycSubmission(data||null);if(data?.status==='rejected')setKycForm((v:any)=>({...v,first_name:data.first_name||v.first_name,last_name:data.last_name||v.last_name,address:data.address||v.address,phone_number:data.phone_number||v.phone_number,date_of_birth:data.date_of_birth||v.date_of_birth,business_name:data.business_name||v.business_name,nin:data.nin||v.nin,location:data.location||v.location}));}catch(e:any){setNotice(e?.message||'Could not load your KYC status.');}finally{setKycLoading(false);}};
   const openKycGate = (action: string) => {
@@ -926,7 +926,8 @@ export default function App() {
       </header>
       {menuOpen && (
         <div className="mobile-panel">
-          {['Discover','KYC','Groups','Businesses','Jobs'].map(n => <button key={n} onClick={() => {setActive(n);setMenuOpen(false);}}>{n}<ChevronRight size={16}/></button>)}
+          <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}void openPublicProfile(user?.userId||user?.id);}}><UserRound size={16}/> Profile</button>
+          {['Discover','KYC','Jobs'].map(n => <button key={n} onClick={() => {setActive(n);setMenuOpen(false);}}>{n}<ChevronRight size={16}/></button>)}
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)setShowListingForm(true);else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
@@ -993,20 +994,6 @@ export default function App() {
             <Search size={18}/><span>Search</span>
           </button>
           <div className="side-divider" />
-          <div className="side-label">COMMUNITY GROUPS</div>
-          {groups.slice(0, 4).map(group => (
-            <button
-              key={group.id}
-              className="group-mini"
-              onClick={() => setActive('Groups')}
-            >
-              <span className="group-dot">{group.name.slice(0, 1)}</span>
-              <span>{group.name}</span>
-            </button>
-          ))}
-          <button className="see-groups" onClick={() => setActive('Groups')}>
-            Explore all groups <ArrowUpRight size={15} />
-          </button>
           <div className="sidebar-promo">
             <Sparkles size={19} />
             <b>Make local connections.</b>
@@ -1213,14 +1200,8 @@ export default function App() {
                   <button className="category-card" onClick={()=>{setPeopleQuery('');setActive('Search');void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.'));}}>
                     <span className="category-icon blue"><Users size={22}/></span><b>People</b><span>Follow members and add friends <ArrowUpRight size={14}/></span>
                   </button>
-                  <button className="category-card" onClick={()=>setActive('Groups')}>
-                    <span className="category-icon green"><Users size={22}/></span><b>Community groups</b><span>Join shared interests <ArrowUpRight size={14}/></span>
-                  </button>
                   <button className="category-card" onClick={()=>setActive('Community')}>
                     <span className="category-icon rose"><MessageCircle size={22}/></span><b>Community board</b><span>See what people are saying <ArrowUpRight size={14}/></span>
-                  </button>
-                  <button className="category-card" onClick={()=>setActive('Businesses')}>
-                    <span className="category-icon peach"><Store size={22}/></span><b>Local businesses</b><span>Discover shops and services <ArrowUpRight size={14}/></span>
                   </button>
                 </div>
               </section>
@@ -1269,6 +1250,22 @@ export default function App() {
                 </button>
               </section>
             </>
+          )}
+          {!memberPanel && active === 'Chats' && (
+            <section className="member-panel chats-page">
+              <div className="page-title">
+                <div>
+                  <div className="eyebrow muted">CALABAR CONNECT CITY</div>
+                  <h1>Messages</h1>
+                  <p>Private conversations with people in your network.</p>
+                </div>
+              </div>
+              <div className="empty-state">
+                <MessageCircle size={30}/>
+                <h3>Your chats will appear here</h3>
+                <p>We're preparing the secure messaging inbox, message requests and new-chat flow.</p>
+              </div>
+            </section>
           )}
           {!memberPanel && active === 'Search' && <section className="search-page"><div className="page-title"><div><h1>Calabar Connect City</h1></div></div><form className="search-page-form" onSubmit={e=>{e.preventDefault();void searchPeople();}}><Search size={20}/><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} placeholder="Search Calabar Connect City"/><button className="primary-btn" type="submit">Search</button></form><div className="search-results-list">{people.filter((person:any)=>person.id!==(user?.userId||user?.id)).map((person:any)=><article className="search-person-card" key={person.id}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{person.display_name||person.full_name||person.username} {person.is_verified&&<BadgeCheck size={15} className="verified-badge"/>}</b><small>@{person.username||'member'}</small><p>{person.bio||person.city||'Calabar Connect City member'}</p><div className="people-card-actions"><button className="primary-btn" onClick={()=>void openPublicProfile(person.id)}>View profile</button><button className="ghost-btn" onClick={()=>void togglePersonFollow(person)}>{person.is_following?'Following · Unfollow':'Follow'}</button></div></div></article>)}{people.length===0&&<div className="empty-state"><Search size={28}/><h3>{peopleQuery?'No members found':'No members yet'}</h3><p>{peopleQuery?'Try a different name or username.':'New members will appear here when they create accounts.'}</p></div>}</div></section>}
           {!memberPanel && active === 'Businesses' && (
@@ -1553,30 +1550,6 @@ export default function App() {
           </div>
           <div className="right-section">
             <div className="right-heading">
-              <h3>Popular groups</h3>
-              <button onClick={() => setActive('Groups')}>See all</button>
-            </div>
-            {groups.slice(0, 3).map((g, i) => (
-              <button
-                className="popular-group"
-                key={g.id}
-                onClick={() => void openGroup(g)}
-              >
-                <span className={'popular-symbol ps-' + i}>
-                  {g.name.slice(0, 1)}
-                </span>
-                <span>
-                  <b>{g.name}</b>
-                  <small>
-                    {Number(g.members || 0).toLocaleString()} members
-                  </small>
-                </span>
-                <ChevronRight size={16} />
-              </button>
-            ))}
-          </div>
-          <div className="right-section">
-            <div className="right-heading">
               <h3>Community pulse</h3>
               <span className="live-dot">LIVE</span>
             </div>
@@ -1587,15 +1560,6 @@ export default function App() {
               <span>
                 <b>Support local businesses</b>
                 <small>Discover independent sellers</small>
-              </span>
-            </div>
-            <div className="pulse-row">
-              <span className="pulse-mark pm-purple">
-                <Users size={16} />
-              </span>
-              <span>
-                <b>Find your community</b>
-                <small>Join a group that feels like you</small>
               </span>
             </div>
             <div className="pulse-row">
@@ -1631,19 +1595,19 @@ export default function App() {
       </div>
       <nav className="mobile-bottom">
         {[
-          { n: 'Discover', i: Sparkles },
-          { n: 'Marketplace', i: ShoppingBag },
-          { n: 'Search', i: Search },
-          { n: 'Community', i: MessageCircle },
-          { n: 'Groups', i: Users },
-        ].map(({ n, i: Icon }) => (
+          { n: 'Discover', label: 'Home', i: Sparkles },
+          { n: 'Community', label: 'Community', i: MessageCircle },
+          { n: 'Marketplace', label: 'Market', i: ShoppingBag },
+          { n: 'Notifications', label: 'Notifications', i: Bell },
+          { n: 'Chats', label: 'Chats', i: Send },
+        ].map(({ n, label, i: Icon }) => (
           <button
             key={n}
             className={active === n ? 'selected' : ''}
-            onClick={() => { setActive(n); if(n==='Search'){setPeopleQuery('');void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.'));} }}
+            onClick={() => { if(n==='Notifications'){void openMemberPanel('notifications');return;} setActive(n); }}
           >
             <Icon size={20} />
-            <span>{n}</span>
+            <span>{label}</span>
           </button>
         ))}
       </nav>
@@ -1873,7 +1837,7 @@ export default function App() {
         <button className={active==='Community'?'active':''} onClick={()=>{setActive('Community');setSelectedGroup(null);setMemberPanel(null);}}><Heart size={19}/><span>Community</span></button>
         <button className={active==='Marketplace'?'active':''} onClick={()=>{setActive('Marketplace');setSelectedGroup(null);setMemberPanel(null);}}><ShoppingBag size={19}/><span>Market</span></button>
         <button className={memberPanel==='notifications'?'active':''} onClick={()=>void openMemberPanel('notifications')}><Bell size={19}/><span>Notifications</span>{unreadNotifications>0&&<i className="bottom-notification-count">{unreadNotifications>99?'99+':unreadNotifications}</i>}</button>
-        <button onClick={()=>{if(!user){setShowAuth(true);return;}void openPublicProfile(user?.userId||user?.id);}}><UserRound size={19}/><span>Profile</span></button>
+        <button className={active==='Chats'?'active':''} onClick={()=>setActive('Chats')}><MessageCircle size={19}/><span>Chats</span></button>
       </nav>
       <footer className="site-footer">
         <div className="site-footer-copy"><span>© 2026 Calabar Connect City</span><span>Built for local discovery in Calabar, Cross River State.</span></div>
