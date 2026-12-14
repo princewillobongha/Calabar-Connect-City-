@@ -37,9 +37,32 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
   const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const chatViewportRef = useRef<HTMLElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const lastListScroll = useRef(0);
   const [composeVisible, setComposeVisible] = useState(true);
+  useEffect(() => {
+    if (!selected) return;
+    const root = chatViewportRef.current;
+    const viewport = window.visualViewport;
+    if (!root || !viewport) return;
+    const syncViewport = () => {
+      root.style.setProperty('--chat-visual-height', viewport.height + 'px');
+      root.style.setProperty('--chat-visual-offset', viewport.offsetTop + 'px');
+    };
+    syncViewport();
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      root.style.removeProperty('--chat-visual-height');
+      root.style.removeProperty('--chat-visual-offset');
+    };
+  }, [selected?.id]);
+
   const handleListScroll = (event: React.UIEvent<HTMLDivElement>) => {
     const next = event.currentTarget.scrollTop;
     if (next < 12 || next < lastListScroll.current - 3) setComposeVisible(true);
@@ -402,7 +425,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
   if (!userId) return <section className="chats-page"><div className="chats-signin"><MessageCircle size={34}/><h1>Your messages</h1><p>Sign in to chat privately with people in your Calabar Connect network.</p><button className="primary-btn" onClick={onSignIn}>Sign in to continue</button></div></section>;
 
   return (
-    <section className="chats-page chats-x-layout">
+    <section ref={chatViewportRef} className="chats-page chats-x-layout">
       <header className="chats-x-header">
         <div className="chats-x-profile"><button type="button" className="chat-profile-open chat-avatar chat-header-avatar" onClick={() => userId && onOpenProfile(userId)} aria-label="Open your profile">{ownMember?.avatar_url ? <img src={ownMember.avatar_url} alt="Your profile"/> : initials(ownMember)}</button></div>
         <h1>Chat</h1>
