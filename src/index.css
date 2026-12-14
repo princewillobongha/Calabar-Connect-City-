@@ -2765,3 +2765,11 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble { bac
  .chats-x-layout.conversation-open .chat-conversation { display:flex; }
  .chats-x-layout .chat-floating-plus { right:18px; bottom:88px; }
 }
+
+/* The conversation panel owns its own mobile split state. */
+@media(max-width:760px) {
+ .chats-x-layout .chats-layout.conversation-open .chats-inbox { display:none; }
+ .chats-x-layout .chats-layout.conversation-open .chat-conversation { display:flex; }
+ .chat-compose-fullscreen .chat-name-profile { padding:0; border:0; background:transparent; color:inherit; font:inherit; font-weight:700; text-align:left; }
+ .chat-compose-fullscreen .chat-person-item .chat-avatar { flex:0 0 54px; width:54px; height:54px; }
+}
