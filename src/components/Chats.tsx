@@ -207,9 +207,23 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload: any) => {
         const conversationId = payload.new?.conversation_id || payload.old?.conversation_id;
         void loadInbox();
-        if (selected?.id && conversationId === selected.id) void loadMessages(selected.id);
-        if (payload.eventType === 'INSERT' && payload.new?.sender_id !== userId) {
-          // Unread conversation count is shown on the Chats tab; do not create a separate notification.
+        if (payload.eventType === 'INSERT' && payload.new?.sender_id !== userId && selected?.id === conversationId) {
+          const incoming = payload.new as ChatMessage;
+          void (async () => {
+            let image_display_url = incoming.image_url || undefined;
+            if (incoming.image_url && !/^https?:\\/\\//i.test(incoming.image_url)) {
+              const { data: signed } = await supabase.storage.from('direct-messages').createSignedUrl(incoming.image_url, 3600);
+              image_display_url = signed?.signedUrl;
+            }
+            const { data: sender } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').eq('id', incoming.sender_id).maybeSingle();
+            setMessages(previous => [...previous.filter(message => message.id !== incoming.id), { ...incoming, sender: sender || undefined, image_display_url }].sort((left, right) => new Date(left.created_at).getTime() - new Date(right.created_at).getTime()));
+            await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('id', incoming.id).is('read_at', null);
+            window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 30);
+          })();
+        } else if (payload.eventType === 'UPDATE' && selected?.id === conversationId) {
+          setMessages(previous => previous.map(message => message.id === payload.new.id ? { ...message, ...payload.new } : message));
+        } else if (payload.eventType === 'DELETE' && selected?.id === conversationId) {
+          setMessages(previous => previous.filter(message => message.id !== payload.old.id));
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => { void loadInbox(); })
@@ -495,7 +509,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   return (
     <section ref={chatViewportRef} className="chats-page chats-x-layout">
       <header className="chats-x-header">
-        <h1>Chat</h1>
         <div className="chat-filter-wrap">
           <button className="chat-filter-button" onClick={() => setFilterOpen(value => !value)} aria-expanded={filterOpen}>{listFilter === "unread" ? "Unread" : tab === "requests" ? "Requests" : "All"} <span>⌄</span></button>
           {filterOpen && <div className="chat-filter-menu">
@@ -538,7 +551,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           {selected ? <>
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => setSelected(null)} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
-              <button type="button" className="chat-avatar chat-profile-open" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label="Open member profile">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt=""/> : initials(selected.other)}</button>
               <div className="chat-recipient-identity"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
               <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
             </div>
