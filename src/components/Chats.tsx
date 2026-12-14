@@ -233,7 +233,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     const term = search.trim().toLowerCase();
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
   });
-  const unreadTotal = conversations.reduce((sum, item) => sum + (item.unread || 0), 0);
   const filteredConversations = visibleConversations.filter(item => listFilter === 'all' || (item.unread || 0) > 0);
 
   const loadFollowing = async (term = '') => {
