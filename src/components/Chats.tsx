@@ -89,9 +89,13 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
       if (error) throw error;
       const rows = (data || []) as ChatMessage[];
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
-      const { data: senders, error: senderError } = senderIds.length ? await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', senderIds) : { data: [], error: null };
-      if (senderError) throw senderError;
-      const senderMap = new Map((senders || []).map((member: any) => [member.id, member]));
+      let senders: Member[] = [];
+      if (senderIds.length) {
+        const { data: senderRows, error: senderError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', senderIds);
+        if (senderError) throw senderError;
+        senders = (senderRows || []) as Member[];
+      }
+      const senderMap = new Map<string, Member>(senders.map(member => [member.id, member]));
       const hydrated = await Promise.all(rows.map(async row => {
         let image_display_url = row.image_url || undefined;
         if (row.image_url && !/^https?:\/\//i.test(row.image_url)) {
