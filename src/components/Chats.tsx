@@ -5,10 +5,10 @@ import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
 type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody' };
-type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; sender?: Member; listing_id?: string | null };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
 type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
 type ChatProduct = ProductEnquiry & { description?: string; location?: string };
-type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; other?: Member; preview?: ChatMessage; unread?: number };
+type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; disappearing_seconds?: number; other?: Member; preview?: ChatMessage; unread?: number };
 
 const displayName = (member?: Member | null) => member?.display_name || member?.username || 'Calabar member';
 const initials = (member?: Member | null) => displayName(member).trim().slice(0, 1).toUpperCase() || 'M';
@@ -136,7 +136,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const ids = conversationRows.map(row => row.id);
       const [{ data: members, error: memberError }, { data: recent, error: recentError }, { data: unreadRows, error: unreadError }] = await Promise.all([
         supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible').in('id', otherIds),
-        supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(500),
+        supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(500),
         supabase.from('messages').select('id,conversation_id').in('conversation_id', ids).neq('sender_id', userId).is('read_at', null),
       ]);
       if (memberError) throw memberError;
@@ -170,7 +170,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true);
     try {
-      const { data, error } = await supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at').eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(300);
+      const { data, error } = await supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(300);
       if (error) throw error;
       const rows = (data || []) as ChatMessage[];
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
@@ -399,6 +399,27 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     }
   };
 
+  const updateDisappearing = async (duration: number) => {
+    if (!selected || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc('set_conversation_disappearing', {
+        p_conversation_id: selected.id,
+        p_duration_seconds: duration,
+      });
+      if (error) throw error;
+      setSelected(previous => previous ? { ...previous, disappearing_seconds: duration } : previous);
+      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, disappearing_seconds: duration } : item));
+      setActionOpen(false);
+      const label = duration === 0 ? 'Off' : duration === 86400 ? '24 hours' : duration === 604800 ? '7 days' : '90 days';
+      onNotice('Disappearing messages changed to ' + label + '. New messages in this chat will follow this timer.');
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not update disappearing messages.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const blockMember = async () => {
     if (!selected || !userId || busy) return;
     if (!window.confirm('Block ' + displayName(selected.other) + '? They will no longer be able to message you.')) return;
@@ -542,9 +563,10 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => setSelected(null)} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
               <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></span></button>
-              <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
+              <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><label className="chat-disappearing-setting"><span>Disappearing messages</span><select disabled={busy} value={selected.disappearing_seconds || 0} onChange={event => void updateDisappearing(Number(event.target.value))}><option value={0}>Off</option><option value={86400}>24 hours</option><option value={604800}>7 days</option><option value={7776000}>90 days</option></select></label><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
             </div>
-            {activeProductContext && selected.other?.id === activeProductContext.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{activeProductContext.image && <img src={activeProductContext.image} alt={activeProductContext.title}/>}<div><b>{activeProductContext.title}</b><strong>{activeProductContext.price}</strong><small>Seller: {activeProductContext.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
+            {(selected.disappearing_seconds || 0) > 0 && <div className="chat-disappearing-banner">Disappearing messages are on. New messages disappear after {selected.disappearing_seconds === 86400 ? '24 hours' : selected.disappearing_seconds === 604800 ? '7 days' : '90 days'}.</div>}
+             {activeProductContext && selected.other?.id === activeProductContext.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{activeProductContext.image && <img src={activeProductContext.image} alt={activeProductContext.title}/>}<div><b>{activeProductContext.title}</b><strong>{activeProductContext.price}</strong><small>Seller: {activeProductContext.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
             {selected.status === 'pending' && selected.requested_by === userId && <div className="chat-request-note">Your message request is waiting for {displayName(selected.other)}. You can send one introductory message until it is accepted.</div>}
             <div className="chat-messages">
