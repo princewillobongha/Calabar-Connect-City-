@@ -113,6 +113,8 @@ export default function App() {
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [viewedPostIds, setViewedPostIds] = useState<Set<string>>(() => new Set());
+  const [followedAuthorIds, setFollowedAuthorIds] = useState<Set<string>>(() => new Set());
   const [active, setActive] = useState('Discover');
   const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem('ccc-theme') === 'dark'; } catch { return false; } });
   useEffect(() => { document.documentElement.classList.toggle('dark-mode', darkMode); try { localStorage.setItem('ccc-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
@@ -130,7 +132,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 5000);
+    const timer = window.setTimeout(() => setNotice(''), 3000);
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
@@ -316,6 +318,41 @@ export default function App() {
       authListener.subscription.unsubscribe();
     };
   }, []);
+  useEffect(() => {
+    const viewerId = user?.userId || user?.id;
+    if (!viewerId) { setViewedPostIds(new Set()); setFollowedAuthorIds(new Set()); return; }
+    let live = true;
+    void Promise.all([
+      supabase.from('community_post_views').select('post_id').eq('viewer_id', viewerId),
+      supabase.from('community_follows').select('followed_id').eq('follower_id', viewerId),
+    ]).then(([views, follows]) => {
+      if (!live) return;
+      if (!views.error) setViewedPostIds(new Set((views.data || []).map((row:any) => row.post_id)));
+      if (!follows.error) setFollowedAuthorIds(new Set((follows.data || []).map((row:any) => row.followed_id)));
+    });
+    return () => { live = false; };
+  }, [user?.userId, user?.id]);
+  useEffect(() => {
+    if (active !== 'Community') return;
+    let live = true;
+    void api.get('/api/posts').then(result => {
+      if (live) setPosts(Array.from(new Map((result.data?.items || []).map((item:any) => [item.id, item])).values()) as Post[]);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [active]);
+  const rankedCommunityPosts = useMemo(() => {
+    const now = Date.now();
+    return [...posts].sort((left:any, right:any) => {
+      const score = (post:any) => {
+        const ageHours = Math.max(0, (now - new Date(post.created_at || now).getTime()) / 3600000);
+        return (post.pinned_at ? 100000 : 0)
+          + (viewedPostIds.has(post.id) ? 0 : 1000)
+          + (followedAuthorIds.has(post.author_id) ? 250 : 0)
+          + 100 / (1 + ageHours / 8);
+      };
+      return score(right) - score(left);
+    });
+  }, [posts, viewedPostIds, followedAuthorIds]);
   const filteredMarketplace = useMemo(() => {
     const term = marketplaceQuery.trim().toLowerCase();
     const categoryNeedle = ({'Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Jobs & Opportunities':'job'} as Record<string,string>)[category] || category.toLowerCase();
@@ -641,7 +678,14 @@ export default function App() {
   const voteGroupPoll = async (poll:any, optionIndex:number) => {if(!requireMember('Sign in to vote in a poll.'))return;try{const {error}=await supabase.from('community_group_poll_votes').upsert({poll_id:poll.id,user_id:user?.userId||user?.id,option_index:optionIndex},{onConflict:'poll_id,user_id'});if(error)throw error;await openGroup(selectedGroup);setNotice('Your vote has been saved.');}catch(e:any){setNotice(e?.message||'Could not save your vote.');}};
   const deleteGroupPost = async (post:any) => {if(!selectedGroup||!window.confirm('Delete this post from the group?'))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/posts/'+post.id);await openGroup(selectedGroup);setNotice('Group post deleted.');}catch(e:any){setNotice(e?.message||'Could not delete this group post.');}};
   const removeGroupMember = async (member:any) => {if(!selectedGroup||!window.confirm('Remove this member from the group?'))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/members/'+member.user_id);await openGroup(selectedGroup);setNotice('Member removed from the group.');}catch(e:any){setNotice(e?.message||'Could not remove this member.');}};
-  const openPost = async (post:any) => {setCommentDraft('');setSelectedPostComments([]);setSelectedPost(post);};
+  const openPost = async (post:any) => {
+    setCommentDraft('');setSelectedPostComments([]);setSelectedPost(post);
+    const viewerId = user?.userId || user?.id;
+    if (viewerId && post?.id) {
+      setViewedPostIds(previous => new Set(previous).add(post.id));
+      void supabase.from('community_post_views').upsert({ viewer_id: viewerId, post_id: post.id, created_at: new Date().toISOString() }, { onConflict: 'viewer_id,post_id' });
+    }
+  };
   const togglePostComments = async (post:any) => {
     if(!isAdmin){setNotice('Admin access required.');return;}
     const enabled=!post.comments_enabled;
@@ -1429,7 +1473,7 @@ export default function App() {
               <div className="community-intro"><div className="community-avatar"><MessageCircle size={23}/></div><div><b>What's happening in your Calabar?</b><p>Share a tip, ask a question, or give a local business a shout-out.</p></div></div>
               <div className="feed-list">
                 {posts.length ? (
-                  [...posts].sort((a,b)=>Number(!!b.pinned_at)-Number(!!a.pinned_at)).map(p => (
+                  rankedCommunityPosts.map(p => (
                     <article className={'feed-card '+(p.pinned_at?'feed-card-pinned':'')} key={p.id} onClick={e=>{if(!(e.target as HTMLElement).closest('button,input,form,a'))void openPost(p);}} onKeyDown={e=>{if(e.key==='Enter'&&!(e.target as HTMLElement).closest('button,input,form,a'))void openPost(p);}} tabIndex={0}>
                       {p.pinned_at&&<span className="post-pin-indicator" aria-label="Pinned post" title="Pinned post"><Pin size={17}/></span>}
                       <button className="feed-avatar feed-avatar-button" aria-label={'View '+(p.author||'member')+' profile'} onClick={()=>p.author_id&&void openPublicProfile(p.author_id)}>{p.avatar_url ? <img src={p.avatar_url} alt="" /> : (p.author || 'C').slice(0, 1).toUpperCase()}</button>
@@ -1644,7 +1688,7 @@ export default function App() {
       {reportChat && <div className="modal-backdrop" onClick={()=>setReportChat(null)}><div className="modal form-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setReportChat(null)}><X size={18}/></button><h2>Private report conversation</h2><p>Visible only to the reporting member and the admin.</p><div className="report-chat-messages">{reportChatMessages.map((m:any)=><p key={m.id}><b>{m.sender_id===user?.userId||m.sender_id===user?.id?'You':(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'?'Reporting member':'Admin'}</b><br/>{m.message}<small>{new Date(m.created_at).toLocaleString()}</small></p>)}</div><form onSubmit={e=>{e.preventDefault();void sendReportReply();}}><textarea value={reportChatText} onChange={e=>setReportChatText(e.target.value)} placeholder="Reply to this report…" required/><button className="primary-btn full-btn" type="submit"><Send size={16}/> Send reply</button></form></div></div>}
       {followList && <div className="modal-backdrop" onClick={()=>setFollowList(null)}><div className="modal form-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setFollowList(null)}><X size={18}/></button><h2>{followList.title}</h2>{followList.items.map((p:any)=><button className="my-group-choice" key={p.id} onClick={()=>{setFollowList(null);void openPublicProfile(p.id,p);}}>{p.avatar_url?<img src={p.avatar_url} alt=""/>:<span className="avatar">{(p.display_name||p.username||'M').slice(0,1)}</span>}<span><b>{p.display_name||p.username||'Member'}</b><small>@{p.username||'member'}</small></span><ChevronRight size={16}/></button>)}{!followList.items.length&&<p>No members here yet.</p>}</div></div>}
       {showSubscriptions && <div className="modal-backdrop" onClick={()=>setShowSubscriptions(false)}><div className="modal form-modal subscription-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowSubscriptions(false)}><X size={18}/></button><h2>Verification subscription</h2> <div className="subscription-plans"><button className="subscription-plan" onClick={()=>requestSubscription(2,3500)}><b>2 months</b><strong>₦3,500</strong><span>Request verification</span></button><button className="subscription-plan" onClick={()=>requestSubscription(6,8500)}><b>6 months</b><strong>₦8,500</strong><span>Request verification</span></button><button className="subscription-plan" onClick={()=>requestSubscription(12,22500)}><b>12 months · Yearly</b><strong>₦22,500</strong><span>Request verification</span></button></div></div></div>}
-      {showCart && <div className="modal-backdrop" onClick={()=>setShowCart(false)}><div className="modal form-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowCart(false)}><X size={18}/></button><h2>Your cart</h2>{cart.length===0?<div className="empty-state"><ShoppingCart size={26}/><h3>Your cart is empty</h3><p>Open a marketplace item and add it to your cart.</p></div>:<>{cart.map((item,i)=><div className="cart-row" key={item.id+'-'+i}>{item.image&&<img src={item.image} alt={item.title}/>}<div><b>{item.title}</b><p>{item.price}</p></div><button className="text-link" onClick={()=>setCart(v=>v.filter((_,idx)=>idx!==i))}>Remove</button></div>)}<button className="primary-btn full-btn" onClick={()=>{setShowCart(false);setNotice('Cart items are saved on this device. Contact the seller from each listing to arrange your order.');}}>Continue</button></>}</div></div>}
+      {showCart && <div className="modal-backdrop cart-fullscreen-backdrop" onClick={()=>setShowCart(false)}><div className="modal form-modal cart-fullscreen-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowCart(false)}><X size={18}/></button><h2>Your cart</h2>{cart.length===0?<div className="empty-state"><ShoppingCart size={26}/><h3>Your cart is empty</h3><p>Open a marketplace item and add it to your cart.</p></div>:<><div className="cart-fullscreen-items">{cart.map((item,i)=><div className="cart-row cart-row-clickable" key={item.id+'-'+i}><button type="button" className="cart-item-open" onClick={()=>{setShowCart(false);setSelectedListing(item);}}>{item.image&&<img src={item.image} alt={item.title}/>}<span><b>{item.title}</b><small>{item.price}</small><small>Tap to view this marketplace listing</small></span></button><button className="text-link" onClick={()=>setCart(v=>v.filter((_,idx)=>idx!==i))}>Remove</button></div>)}</div><button className="primary-btn full-btn" onClick={()=>{setShowCart(false);setActive('Marketplace');setSelectedListing(null);}}>Continue shopping</button></>}</div></div>}
       {selectedPost && <div className="modal-backdrop" onClick={()=>setSelectedPost(null)}><div className="modal post-detail-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelectedPost(null)}><X size={18}/></button><div className="post-detail-author">{selectedPost.pinned_at&&<span className="post-pin-indicator detail-pin-indicator" aria-label="Pinned post" title="Pinned post"><Pin size={17}/></span>}<button className="post-detail-avatar-button" onClick={()=>selectedPost.author_id&&void openPublicProfile(selectedPost.author_id)}>{selectedPost.avatar_url?<img src={selectedPost.avatar_url} alt=""/>:<span className="avatar">{(selectedPost.author||'M').slice(0,1).toUpperCase()}</span>}</button><div><button className="post-author-link" onClick={()=>selectedPost.author_id&&void openPublicProfile(selectedPost.author_id)}>{selectedPost.author||'Calabar member'} {selectedPost.is_verified&&<BadgeCheck size={16} className="verified-badge"/>}</button><small>{selectedPost.created_at?new Date(selectedPost.created_at).toLocaleString():'Just now'}</small></div></div><p className="post-detail-text">{selectedPost.text}</p>{selectedPost.image_url&&<img className="post-detail-image" src={selectedPost.image_url} alt="Post"/>}<div className="post-actions post-detail-actions"><button className={'text-link '+(selectedPost.liked_by_me?'liked-action':'')} onClick={()=>void toggleLike(selectedPost)}><Heart size={17} fill={selectedPost.liked_by_me?'currentColor':'none'}/> {selectedPost.liked_by_me?'Liked':'Like'} {selectedPost.like_count||0}</button><button className="text-link" onClick={()=>{setReportTarget({type:'community_post',id:selectedPost.id,label:'community post'});setSelectedPost(null);}}>Report</button>{(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'&&<button className="text-link" onClick={async()=>{try{const z=await api.post('/api/posts/'+selectedPost.id+'/pin',{});const pinnedAt=z.data?.pinned?new Date().toISOString():null;setSelectedPost((p:any)=>({...p,pinned_at:pinnedAt}));setPosts(items=>items.map((p:any)=>p.id===selectedPost.id?({...p,pinned_at:pinnedAt}):p));setNotice(z.data?.pinned?'Post pinned.':'Post unpinned.');}catch(e:any){setNotice(e?.message||'Could not pin post.');}}}>{selectedPost.pinned_at?'Unpin':'Pin post'}</button>}{(((user?.email||'').toLowerCase()==='princewillobongha@gmail.com')||selectedPost.author_id===user?.userId||selectedPost.author_id===user?.id)&&<button className="text-link danger-link" onClick={()=>void deletePost(selectedPost)}>Delete post</button>}</div>{selectedPost.comments_enabled?<section className="post-comments-section"><div className="post-comments-heading"><h3>Comments <span>{selectedPostComments.length}</span></h3><p>One comment per member. Replies to comments are disabled.</p></div><div className="post-comments-list">{selectedPostComments.map((c:any)=><article className="post-comment" key={c.id}>{c.author_profile?.avatar_url?<img src={c.author_profile.avatar_url} alt=""/>:<span className="post-comment-avatar">{(c.author_profile?.display_name||c.author_profile?.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{c.author_profile?.display_name||c.author_profile?.username||'Calabar member'} {c.author_profile?.is_verified&&<BadgeCheck size={14} className="verified-badge"/>}</b>{c.author_profile?.username&&<small>@{c.author_profile.username}</small>}<p>{c.text}</p><time>{new Date(c.created_at).toLocaleString()}</time></div></article>)}{!selectedPostComments.length&&<p className="muted">Be the first to comment.</p>}</div>{user&&selectedPostComments.some((c:any)=>c.author_id===(user?.userId||user?.id))?<p className="comment-once-note">You have already commented on this post.</p>:<div className="post-comment-compose"><textarea value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} rows={3} maxLength={1000} placeholder="Write one comment…"/><button className="primary-btn" disabled={commentBusy||!commentDraft.trim()} onClick={()=>void submitPostComment()}>{commentBusy?'Posting…':'Comment'} <Send size={15}/></button></div>}</section>:isAdmin?<p className="muted">Comments are closed. You can open them from Announcements & posts in the admin dashboard.</p>:null}</div></div>}
       {myGroupsOpen && <div className="modal-backdrop" onClick={()=>setMyGroupsOpen(false)}><div className="modal form-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setMyGroupsOpen(false)}><X size={18}/></button><h2>My groups</h2><p>Choose a group you have joined to open its community.</p>{memberItems.map((g:any)=><button className="my-group-choice" key={g.id} onClick={()=>{setMyGroupsOpen(false);void openGroup(g);}}>{g.avatar_url?<img src={g.avatar_url} alt=""/>:<span className="avatar"><Users size={16}/></span>}<span><b>{g.name}</b><small>{g.description||'Community group'}</small></span><ChevronRight size={16}/></button>)}{!memberItems.length&&<p>You have not joined any groups yet.</p>}</div></div>}
       {showProfile && <div className="modal-backdrop" onClick={()=>setShowProfile(false)}><div className="modal form-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowProfile(false)}><X size={18}/></button><h2>Edit profile</h2>{profile.avatar_url&&<img src={profile.avatar_url} className="profile-preview" alt="Profile"/>}<label>Profile picture<input type="file" accept="image/*" onChange={async e=>{const f=e.target.files?.[0];if(f)try{const avatarUrl=await uploadImage(f);setProfile((p:any)=>({...p,avatar_url:avatarUrl}));}catch(err:any){setNotice(err?.message||'Image upload failed.');}}}/></label><label>Username<input value={profile.username||''} onChange={e=>{setProfile((p:any)=>({...p,username:e.target.value.toLowerCase().replace(/\s+/g,'_')}));setUsernameStatus('');setUsernameSuggestions([]);}} onBlur={()=>void checkUsernameAvailability()} minLength={3} maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby="username-help" required/><small id="username-help" className={'username-validation '+(usernameStatus.includes('taken')||usernameStatus.includes('Use ')||usernameStatus.includes('correct')?'username-invalid':'')}>{usernameStatus||'3–20 characters. Use lowercase letters, numbers and underscores.'}</small>{usernameSuggestions.length>0&&<div className="username-suggestions"><span>Try one of these:</span>{usernameSuggestions.map(suggestion=><button type="button" key={suggestion} onClick={()=>{setProfile((p:any)=>({...p,username:suggestion}));setUsernameStatus('');setUsernameSuggestions([]);}}>{suggestion}</button>)}</div>}</label><label>Display name<input value={profile.display_name||''} onChange={e=>setProfile((p:any)=>({...p,display_name:e.target.value}))} required/></label><label>Bio<textarea value={profile.bio||''} onChange={e=>setProfile((p:any)=>({...p,bio:e.target.value}))}/></label><label>Location<input value={profile.city||profile.location||''} onChange={e=>setProfile((p:any)=>({...p,city:e.target.value,location:e.target.value}))} placeholder="Calabar, Cross River"/></label><button className="primary-btn full-btn" onClick={()=>void saveProfile()}>Save profile</button></div></div>}

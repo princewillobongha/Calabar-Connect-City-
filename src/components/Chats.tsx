@@ -5,10 +5,10 @@ import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
 type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody' };
-type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; sender?: Member; listing_id?: string | null };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
 type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
 type ChatProduct = ProductEnquiry & { description?: string; location?: string };
-type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; other?: Member; preview?: ChatMessage; unread?: number };
+type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; disappearing_seconds?: number; other?: Member; preview?: ChatMessage; unread?: number };
 
 const displayName = (member?: Member | null) => member?.display_name || member?.username || 'Calabar member';
 const initials = (member?: Member | null) => displayName(member).trim().slice(0, 1).toUpperCase() || 'M';
@@ -36,7 +36,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
-  const [listFilter, setListFilter] = useState<'all' | 'unread'>('all');
   const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -130,13 +129,18 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (error) throw error;
       if (profileError) throw profileError;
       setPrivacy(ownProfile?.message_privacy || 'everyone');
-      const conversationRows = (rows || []) as any[];
+      const allConversationRows = (rows || []) as any[];
+      if (!allConversationRows.length) { setConversations([]); return; }
+      const { data: userStates, error: stateError } = await supabase.from('conversation_user_state').select('conversation_id,cleared_at,deleted_at').eq('user_id', userId);
+      if (stateError) throw stateError;
+      const stateMap = new Map((userStates || []).map((state:any) => [state.conversation_id, state]));
+      const conversationRows = allConversationRows.filter(row => !stateMap.get(row.id)?.deleted_at);
       if (!conversationRows.length) { setConversations([]); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
       const ids = conversationRows.map(row => row.id);
       const [{ data: members, error: memberError }, { data: recent, error: recentError }, { data: unreadRows, error: unreadError }] = await Promise.all([
         supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible').in('id', otherIds),
-        supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(500),
+        supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(500),
         supabase.from('messages').select('id,conversation_id').in('conversation_id', ids).neq('sender_id', userId).is('read_at', null),
       ]);
       if (memberError) throw memberError;
@@ -144,9 +148,9 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (unreadError) throw unreadError;
       const memberMap = new Map((members || []).map((member: any) => [member.id, member]));
       const previewMap = new Map<string, ChatMessage>();
-      for (const message of (recent || []) as ChatMessage[]) if (!previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message);
+      for (const message of (recent || []) as ChatMessage[]) { const state:any = stateMap.get(message.conversation_id); if ((!state?.cleared_at || new Date(message.created_at) > new Date(state.cleared_at)) && !previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message); }
       const unreadMap = new Map<string, number>();
-      for (const row of unreadRows || []) unreadMap.set(row.conversation_id, (unreadMap.get(row.conversation_id) || 0) + 1);
+      for (const row of unreadRows || []) { const state:any = stateMap.get(row.conversation_id); const message:any = (recent || []).find((item:any) => item.id === row.id); if (!state?.cleared_at || (message && new Date(message.created_at) > new Date(state.cleared_at))) unreadMap.set(row.conversation_id, (unreadMap.get(row.conversation_id) || 0) + 1); }
       const next = conversationRows.map(row => ({
         ...row,
         other: memberMap.get(row.user_a === userId ? row.user_b : row.user_a),
@@ -170,7 +174,10 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true);
     try {
-      const { data, error } = await supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at').eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(300);
+      const { data: state } = await supabase.from('conversation_user_state').select('cleared_at').eq('user_id', userId).eq('conversation_id', conversationId).maybeSingle();
+      let messageQuery = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').eq('conversation_id', conversationId);
+      if (state?.cleared_at) messageQuery = messageQuery.gt('created_at', state.cleared_at);
+      const { data, error } = await messageQuery.order('created_at', { ascending: true }).limit(300);
       if (error) throw error;
       const rows = (data || []) as ChatMessage[];
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
@@ -262,7 +269,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     const term = search.trim().toLowerCase();
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
   });
-  const filteredConversations = visibleConversations.filter(item => listFilter === 'all' || (item.unread || 0) > 0);
+  const filteredConversations = visibleConversations;
   const latestMessage = messages[messages.length - 1];
   const waitingForReply = !!latestMessage && latestMessage.sender_id === userId;
 
@@ -399,6 +406,60 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     }
   };
 
+  const clearConversation = async () => {
+    if (!selected || busy) return;
+    if (!window.confirm('Clear all messages from this conversation on your account? The other person will keep their copy.')) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc('clear_direct_conversation', { p_conversation_id: selected.id });
+      if (error) throw error;
+      setMessages([]);
+      setActionOpen(false);
+      await loadInbox();
+      onNotice('Conversation cleared on your account.');
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not clear this conversation.');
+    } finally { setBusy(false); }
+  };
+
+  const deleteConversation = async () => {
+    if (!selected || busy) return;
+    if (!window.confirm('Delete this conversation from your inbox? The other person keeps their copy. It may return if they message you again.')) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc('delete_direct_conversation', { p_conversation_id: selected.id });
+      if (error) throw error;
+      setSelected(null);
+      setMessages([]);
+      setActionOpen(false);
+      await loadInbox();
+      onNotice('Conversation deleted from your inbox.');
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not delete this conversation.');
+    } finally { setBusy(false); }
+  };
+
+  const updateDisappearing = async (duration: number) => {
+    if (!selected || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc('set_conversation_disappearing', {
+        p_conversation_id: selected.id,
+        p_duration_seconds: duration,
+      });
+      if (error) throw error;
+      setSelected(previous => previous ? { ...previous, disappearing_seconds: duration } : previous);
+      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, disappearing_seconds: duration } : item));
+      setActionOpen(false);
+      const label = duration === 0 ? 'Off' : duration === 86400 ? '24 hours' : duration === 604800 ? '7 days' : '90 days';
+      onNotice('Disappearing messages changed to ' + label + '. New messages in this chat will follow this timer.');
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not update disappearing messages.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const blockMember = async () => {
     if (!selected || !userId || busy) return;
     if (!window.confirm('Block ' + displayName(selected.other) + '? They will no longer be able to message you.')) return;
@@ -514,7 +575,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       {settingsOpen && <div className="chat-settings-sheet">
         <div className="chat-settings-sheet-head"><b>Message settings</b><button onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></div>
         <div className="chat-privacy-panel"><div><b>Who can start a conversation?</b><p>People you don't follow may appear as message requests.</p></div><select value={privacy} onChange={event => void updatePrivacy(event.target.value as any)}><option value="everyone">Everyone (requests allowed)</option><option value="following">People I follow only</option><option value="nobody">Nobody new</option></select></div>
-        <div className="chat-settings-actions"><b>Notifications</b><p>Get a browser alert when a new message arrives while this site is open.</p><button onClick={() => void enableNotifications()}>Enable notifications</button></div>
+        <div className="chat-settings-actions"><b>Notifications</b><p>Get a browser alert when a new message arrives while this site is open.</p><button onClick={() => void enableNotifications()}>Enable notifications</button><button onClick={() => void markAllRead()} disabled={busy}>Mark all messages as read</button></div>
         <div className="chat-blocked-list"><b>Blocked accounts</b>{blockedLoading ? <p>Loading blocked accounts…</p> : blockedMembers.length ? blockedMembers.map(member => <div key={member.id}><span className="chat-avatar">{member.avatar_url?<img src={member.avatar_url} alt=""/>:initials(member)}</span><span><strong>{displayName(member)}</strong><small>{member.username?"@"+member.username:"Member"}</small></span><button disabled={busy} onClick={() => void unblockMember(member)}>Unblock</button></div>) : <p>You haven't blocked anyone.</p>}</div>
       </div>}
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
@@ -540,10 +601,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           {selected ? <>
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => setSelected(null)} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
-              <div className="chat-recipient-identity"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
-              <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
+              <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></span></button>
+              <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><label className="chat-disappearing-setting"><span>Disappearing messages</span><select disabled={busy} value={selected.disappearing_seconds || 0} onChange={event => void updateDisappearing(Number(event.target.value))}><option value={0}>Off</option><option value={86400}>24 hours</option><option value={604800}>7 days</option><option value={7776000}>90 days</option></select></label><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void clearConversation()}><X size={15}/> Clear conversation</button><button onClick={() => void blockMember()}><ShieldAlert size={15}/> Block messages</button><button className="chat-danger-action" onClick={() => void deleteConversation()}><X size={15}/> Delete conversation</button></div>}</div>
             </div>
-            {activeProductContext && selected.other?.id === activeProductContext.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{activeProductContext.image && <img src={activeProductContext.image} alt={activeProductContext.title}/>}<div><b>{activeProductContext.title}</b><strong>{activeProductContext.price}</strong><small>Seller: {activeProductContext.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
+            {(selected.disappearing_seconds || 0) > 0 && <div className="chat-disappearing-banner">Disappearing messages are on. New messages disappear after {selected.disappearing_seconds === 86400 ? '24 hours' : selected.disappearing_seconds === 604800 ? '7 days' : '90 days'}.</div>}
+             {activeProductContext && selected.other?.id === activeProductContext.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{activeProductContext.image && <img src={activeProductContext.image} alt={activeProductContext.title}/>}<div><b>{activeProductContext.title}</b><strong>{activeProductContext.price}</strong><small>Seller: {activeProductContext.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
             {selected.status === 'pending' && selected.requested_by === userId && <div className="chat-request-note">Your message request is waiting for {displayName(selected.other)}. You can send one introductory message until it is accepted.</div>}
             <div className="chat-messages">
