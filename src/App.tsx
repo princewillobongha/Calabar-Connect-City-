@@ -130,7 +130,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 10000);
+    const timer = window.setTimeout(() => setNotice(''), 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
