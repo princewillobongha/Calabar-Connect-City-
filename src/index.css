@@ -45,7 +45,15 @@ select:focus-visible {
   outline-offset: 2px;
 }
 .app-shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+}
+.main-content {
+  flex: 1 0 auto;
+  width: 100%;
 }
 .topbar {
   height: 78px;
@@ -2793,9 +2801,10 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble { bac
     inset: 0 !important;
     display: flex !important;
     width: 100% !important;
-    height: 100dvh !important;
+    height: var(--chat-visual-height, 100dvh) !important;
     min-height: 0 !important;
     flex-direction: column !important;
+    transform: translateY(var(--chat-visual-offset, 0px)) !important;
     padding-top: env(safe-area-inset-top) !important;
     padding-bottom: env(safe-area-inset-bottom) !important;
     overflow: hidden !important;
@@ -2900,5 +2909,44 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble { bac
   }
   .chats-x-layout .chat-floating-plus {
     display: none !important;
+  }
+}
+
+
+/* Keyboard-aware conversation layout and full-height app pages across the site. */
+html, body, #root {
+  min-height: 100%;
+}
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.app-shell > .main-content {
+  flex: 1 0 auto;
+}
+@media (max-width: 760px) {
+  .chats-x-layout:has(.chats-layout.conversation-open) {
+    top: var(--chat-visual-offset, 0px) !important;
+    bottom: auto !important;
+    height: var(--chat-visual-height, 100dvh) !important;
+    transform: none !important;
+  }
+  .chats-x-layout .chats-layout.conversation-open .chat-conversation-head {
+    position: relative !important;
+    top: auto !important;
+    flex-shrink: 0 !important;
+    min-height: 72px !important;
+  }
+  .chats-x-layout .chats-layout.conversation-open .chat-messages {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chats-x-layout .chats-layout.conversation-open .chat-composer {
+    position: relative !important;
+    flex-shrink: 0 !important;
+    bottom: auto !important;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
   }
 }
