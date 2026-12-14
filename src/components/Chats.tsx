@@ -5,7 +5,9 @@ import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
 type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody' };
-type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; sender?: Member };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; sender?: Member; listing_id?: string | null };
+type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
+type ChatProduct = ProductEnquiry & { description?: string; location?: string };
 type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; other?: Member; preview?: ChatMessage; unread?: number };
 
 const displayName = (member?: Member | null) => member?.display_name || member?.username || 'Calabar member';
@@ -13,7 +15,7 @@ const initials = (member?: Member | null) => displayName(member).trim().slice(0,
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 
-export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void }) {
+export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -69,6 +71,50 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
     else if (next > lastListScroll.current + 3) setComposeVisible(false);
     lastListScroll.current = next;
   };
+
+  useEffect(() => {
+    if (!productEnquiry || !userId) return;
+    let cancelled = false;
+    const openProductConversation = async () => {
+      if (productEnquiry.sale_status === 'sold') { onNotice('This item has been marked SOLD by the seller.'); onProductEnquiryHandled?.(); return; }
+      const sellerId = productEnquiry.vendor_owner_id;
+      if (!sellerId || sellerId === userId) { onNotice('You cannot contact yourself about your own listing.'); onProductEnquiryHandled?.(); return; }
+      try {
+        const [{ data: seller, error: sellerError }, { data: existing, error: existingError }] = await Promise.all([
+          supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible,message_privacy').eq('id', sellerId).single(),
+          supabase.from('conversations').select('*').or('and(user_a.eq.' + userId + ',user_b.eq.' + sellerId + '),and(user_a.eq.' + sellerId + ',user_b.eq.' + userId + ')').maybeSingle()
+        ]);
+        if (sellerError) throw sellerError;
+        if (existingError) throw existingError;
+        let conversation = existing;
+        if (conversation?.status === 'declined') throw new Error('This seller declined the earlier message request. They must start a new conversation.');
+        if (!conversation) {
+          const { data: follows, error: followError } = await supabase.from('community_follows').select('follower_id').eq('follower_id', sellerId).eq('followed_id', userId).maybeSingle();
+          if (followError) throw followError;
+          const privacy = seller.message_privacy || 'everyone';
+          const direct = !!follows;
+          if (privacy === 'nobody' || (!direct && privacy === 'following')) throw new Error('This seller is not accepting new message requests right now.');
+          const [user_a, user_b] = [userId, sellerId].sort();
+          const { data: created, error: createError } = await supabase.from('conversations').insert({ user_a, user_b, requested_by: userId, status: direct ? 'accepted' : 'pending' }).select('*').single();
+          if (createError) throw createError;
+          conversation = created;
+        }
+        if (cancelled) return;
+        setSelected({ ...conversation, other: seller } as Conversation);
+        setTab('inbox');
+        setSearch('');
+        setDraft('Hi ' + displayName(seller) + ', I found your listing "' + productEnquiry.title + '" on Calabar Connect City (' + productEnquiry.price + '). I’m interested. Is it still available? Please share the next steps. Thank you.');
+        setComposeOpen(false);
+        onProductEnquiryHandled?.();
+        void loadInbox();
+      } catch (error: any) {
+        if (!cancelled) onNotice(error?.message || 'Could not open the seller conversation.');
+        onProductEnquiryHandled?.();
+      }
+    };
+    void openProductConversation();
+    return () => { cancelled = true; };
+  }, [productEnquiry?.id, userId]);
 
   const loadInbox = useCallback(async () => {
     if (!userId) { setConversations([]); setLoading(false); return; }
@@ -276,7 +322,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
         if (uploadError) throw uploadError;
       }
       const { data: sent, error } = await supabase.from('messages').insert({
-        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath,
+        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: productEnquiry?.id || null,
       }).select('*').single();
       if (error) {
         if (imagePath) await supabase.storage.from('direct-messages').remove([imagePath]);
@@ -468,6 +514,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
               <div className="chat-recipient-identity"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
               <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
             </div>
+            {productEnquiry && selected.other?.id === productEnquiry.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{productEnquiry.image && <img src={productEnquiry.image} alt={productEnquiry.title}/>}<div><b>{productEnquiry.title}</b><strong>{productEnquiry.price}</strong><small>Seller: {productEnquiry.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
             {selected.status === 'pending' && selected.requested_by === userId && <div className="chat-request-note">Your message request is waiting for {displayName(selected.other)}. You can send one introductory message until it is accepted.</div>}
             <div className="chat-messages">
