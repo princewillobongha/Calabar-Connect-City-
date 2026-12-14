@@ -2685,3 +2685,5 @@ html.dark-mode .kyc-gate-status { background: #202a25; border-color: #435249; co
  .chats-x-layout.conversation-open .chat-conversation{display:flex}
  .chats-x-layout .chat-floating-plus{right:18px;bottom:88px}
 }
+
+body:has(.chats-x-layout) .topbar{display:none!important}
