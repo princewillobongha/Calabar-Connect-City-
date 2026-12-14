@@ -2773,3 +2773,132 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble { bac
  .chat-compose-fullscreen .chat-name-profile { padding:0; border:0; background:transparent; color:inherit; font:inherit; font-weight:700; text-align:left; }
  .chat-compose-fullscreen .chat-person-item .chat-avatar { flex:0 0 54px; width:54px; height:54px; }
 }
+
+
+/* Focused, full-screen direct conversation: X-style navigation without changing the site theme. */
+@media (max-width: 760px) {
+  .app-shell:has(.chats-x-layout .chats-layout.conversation-open) .bottom-nav,
+  .app-shell:has(.chats-x-layout .chats-layout.conversation-open) .site-footer {
+    display: none !important;
+  }
+  .app-shell:has(.chats-x-layout .chats-layout.conversation-open) .main-content {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    padding-bottom: 0 !important;
+    overflow: hidden !important;
+  }
+  .chats-x-layout:has(.chats-layout.conversation-open) {
+    position: fixed !important;
+    z-index: 90 !important;
+    inset: 0 !important;
+    display: flex !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    flex-direction: column !important;
+    padding-top: env(safe-area-inset-top) !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+    overflow: hidden !important;
+    background: var(--surface, #fff) !important;
+  }
+  .chats-x-layout:has(.chats-layout.conversation-open) > .chats-x-header,
+  .chats-x-layout:has(.chats-layout.conversation-open) > .chat-settings-sheet {
+    display: none !important;
+  }
+  .chats-x-layout .chats-layout.conversation-open {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .chats-x-layout .chats-layout.conversation-open .chats-inbox {
+    display: none !important;
+  }
+  .chats-x-layout .chats-layout.conversation-open .chat-conversation {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    background: var(--surface, #fff) !important;
+  }
+  .chats-x-layout .chat-conversation-head {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5 !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    min-height: 68px !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 8px 14px !important;
+    background: var(--surface, #fff) !important;
+    border-bottom: 1px solid var(--line, #e5e9e2) !important;
+  }
+  .chat-recipient-identity {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+  }
+  .chat-recipient-identity > b {
+    display: block !important;
+    overflow: hidden !important;
+    color: inherit !important;
+    font-size: 16px !important;
+    font-weight: 750 !important;
+    line-height: 1.25 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .chat-recipient-identity > small {
+    overflow: hidden !important;
+    color: var(--muted, #778078) !important;
+    font-size: 12px !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .chats-x-layout .chat-messages {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 14px 14px 18px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  .chats-x-layout .chat-composer {
+    position: sticky !important;
+    z-index: 6 !important;
+    bottom: 0 !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: flex-end !important;
+    gap: 8px !important;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) !important;
+    background: var(--surface, #fff) !important;
+    border-top: 1px solid var(--line, #e5e9e2) !important;
+  }
+  .chats-x-layout .chat-composer textarea {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-height: 120px !important;
+    margin: 0 !important;
+    resize: none !important;
+  }
+  .chats-x-layout .chat-composer .chat-send {
+    position: static !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+  }
+  .chats-x-layout .chat-floating-plus {
+    display: none !important;
+  }
+}
