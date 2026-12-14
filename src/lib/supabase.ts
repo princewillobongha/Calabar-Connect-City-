@@ -77,30 +77,6 @@ async function get(path: string) {
     for(const rating of (ratings||[]) as any[]){const entry=ratingMap.get(rating.profile_id)||{sum:0,count:0};entry.sum+=Number(rating.rating);entry.count++;ratingMap.set(rating.profile_id,entry);}
     return {data:{items:rows.map((x:any)=>{const ownerId=x.vendor?.owner_id;const owner=ownerMap.get(ownerId)||{};const rating=ratingMap.get(ownerId)||{sum:0,count:0};return asItem({...x,owner_profile:{...owner,rating_average:rating.count?rating.sum/rating.count:0,rating_count:rating.count}});})}};
   }
-  const contactMatch = path.match(/^\/api\/listings\/([^/]+)\/contact$/);
-  if (contactMatch) {
-    const customer=await currentUser();
-    const {data:listing,error:listingError}=await supabase.from('listings').select('id,title,price_ngn,sale_status,vendor_id,vendor:vendors(owner_id,whatsapp_url)').eq('id',contactMatch[1]).single();
-    if(listingError) fail(listingError.message);
-    if((listing as any).sale_status==='sold') fail('This item has been marked SOLD by the seller.');
-    const ownerId=(listing as any).vendor?.owner_id;
-    const {data:profile,error:profileError}=ownerId?await supabase.from('profiles').select('whatsapp_url,display_name,username,is_verified,verified_until').eq('id',ownerId).maybeSingle():{data:null,error:null};
-    if(profileError) fail(profileError.message);
-    const sellerVerified=!!profile?.is_verified&&(!profile?.verified_until||new Date(profile.verified_until).getTime()>Date.now());
-    if(!sellerVerified) fail('You cannot contact this seller yet because this seller is not verified. Please choose a verified seller.');
-    const raw=String(profile?.whatsapp_url||(listing as any).vendor?.whatsapp_url||'').trim();
-    const url=normalizeWhatsApp(raw);
-    if(!url) fail('This seller has not added a valid WhatsApp contact yet. Ask them to add it under Edit profile.');
-    if(ownerId!==customer.id) {
-      const price=(listing as any).price_ngn?('₦'+Number((listing as any).price_ngn).toLocaleString('en-NG')):'the listed price';
-      const message='Hi '+(profile?.display_name||profile?.username||'seller')+', I found your listing "'+(listing as any).title+'" on Calabar Connect City ('+price+'). I am interested. Is it available? Please share the next steps. Thank you.';
-      const {error:orderError}=await supabase.from('vendor_enquiries').insert({vendor_id:(listing as any).vendor_id,customer_id:customer.id,listing_id:(listing as any).id,message,status:'new'});
-      if(orderError) fail(orderError.message);
-      // The database trigger creates the seller's tappable listing-enquiry notification.
-      return {data:{url:url+'?text='+encodeURIComponent(message)}};
-    }
-    return {data:{url}};
-  }
   const groupDetailMatch=path.match(/^\/api\/groups\/(?!mine$)([^/]+)$/);
   if(groupDetailMatch){
     const groupId=groupDetailMatch[1];
