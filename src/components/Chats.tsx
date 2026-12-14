@@ -29,8 +29,13 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   const [attachment, setAttachment] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
+  const [ownMember, setOwnMember] = useState<Member | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [listFilter, setListFilter] = useState<'all' | 'unread'>('all');
+  const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
+  const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -40,11 +45,12 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
     try {
       const [{ data: rows, error }, { data: ownProfile, error: profileError }] = await Promise.all([
         supabase.from('conversations').select('*').or('user_a.eq.' + userId + ',user_b.eq.' + userId).in('status', ['accepted', 'pending']).order('created_at', { ascending: false }).limit(150),
-        supabase.from('profiles').select('message_privacy').eq('id', userId).maybeSingle(),
+        supabase.from('profiles').select('message_privacy,avatar_url,username,display_name').eq('id', userId).maybeSingle(),
       ]);
       if (error) throw error;
       if (profileError) throw profileError;
       setPrivacy(ownProfile?.message_privacy || 'everyone');
+      setOwnMember({ id: userId, ...ownProfile });
       const conversationRows = (rows || []) as any[];
       if (!conversationRows.length) { setConversations([]); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
@@ -122,11 +128,18 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
         const conversationId = payload.new?.conversation_id || payload.old?.conversation_id;
         void loadInbox();
         if (selected?.id && conversationId === selected.id) void loadMessages(selected.id);
+        if (payload.eventType === 'INSERT' && payload.new?.sender_id !== userId) {
+          const senderName = selected?.id === conversationId ? displayName(selected.other) : 'Someone';
+          onNotice('New message from ' + senderName);
+          if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+            new Notification('New message from ' + senderName, { body: payload.new?.body || 'You received a photo.', tag: 'chat-' + conversationId });
+          }
+        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => { void loadInbox(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [userId, loadInbox, loadMessages, selected?.id]);
+  }, [userId, loadInbox, loadMessages, selected?.id, selected?.other?.id, selected?.other?.display_name, selected?.other?.username, onNotice]);
 
   useEffect(() => {
     if (selected?.id) void loadMessages(selected.id);
@@ -140,6 +153,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
   });
   const unreadTotal = conversations.reduce((sum, item) => sum + (item.unread || 0), 0);
+  const filteredConversations = visibleConversations.filter(item => listFilter === 'all' || (item.unread || 0) > 0);
 
   const loadFollowing = async (term = '') => {
     if (!userId) return;
@@ -307,6 +321,64 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
     }
   };
 
+
+  const loadBlockedMembers = async () => {
+    if (!userId) return;
+    setBlockedLoading(true);
+    try {
+      const { data: blocks, error } = await supabase.from('user_blocks').select('blocked_id').eq('blocker_id', userId);
+      if (error) throw error;
+      const ids = [...new Set((blocks || []).map((row: any) => row.blocked_id).filter(Boolean))];
+      if (!ids.length) { setBlockedMembers([]); return; }
+      const { data, error: peopleError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', ids);
+      if (peopleError) throw peopleError;
+      setBlockedMembers((data || []) as Member[]);
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not load blocked members.');
+    } finally {
+      setBlockedLoading(false);
+    }
+  };
+
+  const unblockMember = async (member: Member) => {
+    if (!userId || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from('user_blocks').delete().eq('blocker_id', userId).eq('blocked_id', member.id);
+      if (error) throw error;
+      setBlockedMembers(current => current.filter(item => item.id !== member.id));
+      onNotice(displayName(member) + ' has been unblocked.');
+      await loadInbox();
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not unblock this member.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const enableNotifications = async () => {
+    if (!('Notification' in window)) { onNotice('This browser does not support desktop notifications.'); return; }
+    const permission = await Notification.requestPermission();
+    onNotice(permission === 'granted' ? 'Message notifications are enabled on this device.' : 'Notifications are blocked. Allow them in your browser site settings.');
+  };
+
+  const markAllRead = async () => {
+    if (!userId || busy) return;
+    const conversationIds = conversations.map(item => item.id);
+    if (!conversationIds.length) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null);
+      if (error) throw error;
+      await loadInbox();
+      onNotice('All messages marked as read.');
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not mark messages as read.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const updatePrivacy = async (value: 'everyone' | 'following' | 'nobody') => {
     if (!userId) return;
     setPrivacy(value);
@@ -322,18 +394,33 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   if (!userId) return <section className="chats-page"><div className="chats-signin"><MessageCircle size={34}/><h1>Your messages</h1><p>Sign in to chat privately with people in your Calabar Connect network.</p><button className="primary-btn" onClick={onSignIn}>Sign in to continue</button></div></section>;
 
   return (
-    <section className="chats-page">
-      <div className="chats-heading">
-        <div><span className="eyebrow muted">YOUR PRIVATE INBOX</span><h1>Messages</h1><p>Chat with people, buyers and sellers in your network.</p></div>
-        <button className="chats-settings-button" onClick={() => setSettingsOpen(value => !value)} aria-label="Message privacy settings"><ShieldCheck size={18}/></button>
-      </div>
-      {settingsOpen && <div className="chat-privacy-panel"><div><b>Who can start a conversation?</b><p>People you don't follow may appear as message requests.</p></div><select value={privacy} onChange={event => void updatePrivacy(event.target.value as any)}><option value="everyone">Everyone (requests allowed)</option><option value="following">People I follow only</option><option value="nobody">Nobody new</option></select></div>}
+    <section className="chats-page chats-x-layout">
+      <header className="chats-x-header">
+        <div className="chats-x-profile"><span className="chat-avatar chat-header-avatar">{ownMember?.avatar_url ? <img src={ownMember.avatar_url} alt="Your profile"/> : initials(ownMember)}</span></div>
+        <h1>Chat</h1>
+        <div className="chat-filter-wrap">
+          <button className="chat-filter-button" onClick={() => setFilterOpen(value => !value)} aria-expanded={filterOpen}>{listFilter === "unread" ? "Unread" : tab === "requests" ? "Requests" : "All"} <span>⌄</span></button>
+          {filterOpen && <div className="chat-filter-menu">
+            <button onClick={() => {setListFilter("all");setTab("inbox");setFilterOpen(false);}}><MessageCircle size={19}/> All</button>
+            <button onClick={() => {setListFilter("unread");setTab("inbox");setFilterOpen(false);}}>◉ Unread</button>
+            <button onClick={() => {setListFilter("all");setTab("requests");setFilterOpen(false);}}>♧ Requests {inboundRequests.length>0&&<i>{inboundRequests.length}</i>}</button>
+            <button onClick={() => {setSettingsOpen(value => !value);setFilterOpen(false);void loadBlockedMembers();}}><ShieldCheck size={19}/> Settings</button>
+            <button onClick={() => {setFilterOpen(false);void markAllRead();}}>☷ Mark all as read</button>
+          </div>}
+        </div>
+      </header>
+      {settingsOpen && <div className="chat-settings-sheet">
+        <div className="chat-settings-sheet-head"><b>Message settings</b><button onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></div>
+        <div className="chat-privacy-panel"><div><b>Who can start a conversation?</b><p>People you don't follow may appear as message requests.</p></div><select value={privacy} onChange={event => void updatePrivacy(event.target.value as any)}><option value="everyone">Everyone (requests allowed)</option><option value="following">People I follow only</option><option value="nobody">Nobody new</option></select></div>
+        <div className="chat-settings-actions"><b>Notifications</b><p>Get a browser alert when a new message arrives while this site is open.</p><button onClick={() => void enableNotifications()}>Enable notifications</button></div>
+        <div className="chat-blocked-list"><b>Blocked accounts</b>{blockedLoading ? <p>Loading blocked accounts…</p> : blockedMembers.length ? blockedMembers.map(member => <div key={member.id}><span className="chat-avatar">{member.avatar_url?<img src={member.avatar_url} alt=""/>:initials(member)}</span><span><strong>{displayName(member)}</strong><small>{member.username?"@"+member.username:"Member"}</small></span><button disabled={busy} onClick={() => void unblockMember(member)}>Unblock</button></div>) : <p>You haven't blocked anyone.</p>}</div>
+      </div>}
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
-          <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search conversations and people"/></label>
-          <div className="chat-tabs"><button className={tab === 'inbox' ? 'active' : ''} onClick={() => { setTab('inbox'); setSelected(null); }}>Inbox {unreadTotal > 0 && <i>{unreadTotal > 99 ? '99+' : unreadTotal}</i>}</button><button className={tab === 'requests' ? 'active' : ''} onClick={() => { setTab('requests'); setSelected(null); }}>Requests {inboundRequests.length > 0 && <i>{inboundRequests.length}</i>}</button></div>
+          <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
+          <div className="chat-tabs"><button className={tab === 'inbox' ? 'active' : ''} onClick={() => { setTab('inbox'); setSelected(null); }}>Conversations {unreadTotal > 0 && <i>{unreadTotal > 99 ? '99+' : unreadTotal}</i>}</button><button className={tab === 'requests' ? 'active' : ''} onClick={() => { setTab('requests'); setSelected(null); }}>Requests {inboundRequests.length > 0 && <i>{inboundRequests.length}</i>}</button></div>
           <div className="chat-list">
-            {loading ? <div className="chat-empty">Loading your conversations…</div> : visibleConversations.length ? visibleConversations.map(item => (
+            {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <button key={item.id} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onClick={() => setSelected(item)}>
                 <span className="chat-avatar">{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</span>
                 <span className="chat-list-copy"><b>{displayName(item.other)} {item.other?.is_verified && <ShieldCheck size={13}/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
