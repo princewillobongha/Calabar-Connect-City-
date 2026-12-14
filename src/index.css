@@ -3033,7 +3033,7 @@ html.dark-mode .chats-x-layout .chat-followed-start:hover { background: #18221c;
 /* App notices are short, centered overlays rather than banners at the top of the page. */
 .notice {
   position:fixed !important;
-  z-index:10000 !important;
+  z-index:2147483000 !important;
   top:50% !important;
   left:50% !important;
   transform:translate(-50%,-50%) !important;
