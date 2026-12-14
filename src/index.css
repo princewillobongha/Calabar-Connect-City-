@@ -3006,3 +3006,17 @@ body {
   margin: 9px 0 0;
   line-height: 1.45;
 }
+
+
+/* Following members are available as one-tap new conversations. */
+.chats-x-layout .chat-followed-start {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line, #edf0eb);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.chats-x-layout .chat-followed-start:hover { background: var(--soft, #f7f9f6); }
+.chats-x-layout .chat-start-label { color: var(--accent, #24744e) !important; font-weight: 650; }
+html.dark-mode .chats-x-layout .chat-followed-start:hover { background: #18221c; }
