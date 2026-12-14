@@ -70,6 +70,70 @@ $$;
 revoke all on function public.set_conversation_disappearing(uuid, integer) from public;
 grant execute on function public.set_conversation_disappearing(uuid, integer) to authenticated;
 
+create table if not exists public.conversation_user_state (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  cleared_at timestamptz,
+  deleted_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, conversation_id)
+);
+alter table public.conversation_user_state enable row level security;
+drop policy if exists "Users manage their own conversation state" on public.conversation_user_state;
+create policy "Users manage their own conversation state"
+  on public.conversation_user_state for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+create or replace function public.clear_direct_conversation(p_conversation_id uuid)
+returns void language plpgsql security definer set search_path = public as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.conversations
+    where id = p_conversation_id and (user_a = auth.uid() or user_b = auth.uid())
+  ) then raise exception 'Conversation not found'; end if;
+  insert into public.conversation_user_state(user_id, conversation_id, cleared_at, deleted_at, updated_at)
+  values(auth.uid(), p_conversation_id, now(), null, now())
+  on conflict(user_id, conversation_id) do update
+    set cleared_at = excluded.cleared_at, deleted_at = null, updated_at = now();
+end;
+$;
+
+create or replace function public.delete_direct_conversation(p_conversation_id uuid)
+returns void language plpgsql security definer set search_path = public as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.conversations
+    where id = p_conversation_id and (user_a = auth.uid() or user_b = auth.uid())
+  ) then raise exception 'Conversation not found'; end if;
+  insert into public.conversation_user_state(user_id, conversation_id, cleared_at, deleted_at, updated_at)
+  values(auth.uid(), p_conversation_id, now(), now(), now())
+  on conflict(user_id, conversation_id) do update
+    set cleared_at = excluded.cleared_at, deleted_at = excluded.deleted_at, updated_at = now();
+end;
+$;
+
+revoke all on function public.clear_direct_conversation(uuid) from public;
+revoke all on function public.delete_direct_conversation(uuid) from public;
+grant execute on function public.clear_direct_conversation(uuid) to authenticated;
+grant execute on function public.delete_direct_conversation(uuid) to authenticated;
+
+create or replace function public.restore_deleted_conversation_for_recipient()
+returns trigger language plpgsql security definer set search_path = public as $
+begin
+  if new.conversation_id is not null then
+    update public.conversation_user_state
+       set deleted_at = null, updated_at = now()
+     where conversation_id = new.conversation_id and user_id <> new.sender_id and deleted_at is not null;
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists messages_restore_deleted_conversation on public.messages;
+create trigger messages_restore_deleted_conversation
+after insert on public.messages
+for each row execute function public.restore_deleted_conversation_for_recipient();
+
 create table if not exists public.community_post_views (
   user_id uuid not null references auth.users(id) on delete cascade,
   post_id uuid not null references public.community_posts(id) on delete cascade,
