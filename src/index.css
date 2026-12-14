@@ -2950,3 +2950,59 @@ body {
     padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Marketplace-to-chat product enquiry card */
+.chat-product-context {
+  margin: 10px 14px 4px;
+  padding: 12px;
+  border: 1px solid var(--line, #e3e8e2);
+  border-radius: 16px;
+  background: var(--surface-soft, rgba(120, 150, 120, .08));
+}
+.chat-product-context-label {
+  margin-bottom: 8px;
+  color: var(--muted, #758078);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.chat-product-context-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.chat-product-context-row > img {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.chat-product-context-row > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.chat-product-context-row b {
+  overflow: hidden;
+  color: var(--text, inherit);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-product-context-row strong {
+  color: var(--accent, #197a55);
+  font-size: 13px;
+}
+.chat-product-context-row small,
+.chat-product-context > p {
+  color: var(--muted, #758078);
+  font-size: 11px;
+}
+.chat-product-context > p {
+  margin: 9px 0 0;
+  line-height: 1.45;
+}
