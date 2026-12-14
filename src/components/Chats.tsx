@@ -18,6 +18,7 @@ const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [activeProductContext, setActiveProductContext] = useState<ChatProduct | null>(null);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -100,6 +101,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           conversation = created;
         }
         if (cancelled) return;
+        setActiveProductContext(productEnquiry);
         setSelected({ ...conversation, other: seller } as Conversation);
         setTab('inbox');
         setSearch('');
@@ -322,7 +324,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (uploadError) throw uploadError;
       }
       const { data: sent, error } = await supabase.from('messages').insert({
-        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: productEnquiry?.id || null,
+        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: activeProductContext?.id || null,
       }).select('*').single();
       if (error) {
         if (imagePath) await supabase.storage.from('direct-messages').remove([imagePath]);
@@ -514,7 +516,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
               <div className="chat-recipient-identity"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
               <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
             </div>
-            {productEnquiry && selected.other?.id === productEnquiry.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{productEnquiry.image && <img src={productEnquiry.image} alt={productEnquiry.title}/>}<div><b>{productEnquiry.title}</b><strong>{productEnquiry.price}</strong><small>Seller: {productEnquiry.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
+            {activeProductContext && selected.other?.id === activeProductContext.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{activeProductContext.image && <img src={activeProductContext.image} alt={activeProductContext.title}/>}<div><b>{activeProductContext.title}</b><strong>{activeProductContext.price}</strong><small>Seller: {activeProductContext.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
             {selected.status === 'pending' && selected.requested_by === userId && <div className="chat-request-note">Your message request is waiting for {displayName(selected.other)}. You can send one introductory message until it is accepted.</div>}
             <div className="chat-messages">
