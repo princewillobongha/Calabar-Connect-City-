@@ -323,7 +323,7 @@ export default function App() {
     if (!viewerId) { setViewedPostIds(new Set()); setFollowedAuthorIds(new Set()); return; }
     let live = true;
     void Promise.all([
-      supabase.from('community_post_views').select('post_id').eq('user_id', viewerId),
+      supabase.from('community_post_views').select('post_id').eq('viewer_id', viewerId),
       supabase.from('community_follows').select('followed_id').eq('follower_id', viewerId),
     ]).then(([views, follows]) => {
       if (!live) return;
@@ -683,7 +683,7 @@ export default function App() {
     const viewerId = user?.userId || user?.id;
     if (viewerId && post?.id) {
       setViewedPostIds(previous => new Set(previous).add(post.id));
-      void supabase.from('community_post_views').upsert({ user_id: viewerId, post_id: post.id, viewed_at: new Date().toISOString() }, { onConflict: 'user_id,post_id' });
+      void supabase.from('community_post_views').upsert({ viewer_id: viewerId, post_id: post.id, created_at: new Date().toISOString() }, { onConflict: 'viewer_id,post_id' });
     }
   };
   const togglePostComments = async (post:any) => {
