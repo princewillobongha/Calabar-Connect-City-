@@ -187,8 +187,11 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
       const recipientPrivacy = recipient?.message_privacy || 'everyone';
       const recipientFollowsRequester = !!follows;
       const canRequest = recipientPrivacy === 'everyone' || (recipientPrivacy === 'following' && recipientFollowsRequester);
+      if (recipientPrivacy === 'nobody') {
+        throw new Error('This member is not accepting new conversations.');
+      }
       if (!canMessageDirectly && !canRequest) {
-        throw new Error(recipientPrivacy === 'nobody' ? 'This member is not accepting new message requests.' : 'This member only accepts requests from people they follow.');
+        throw new Error('This member only accepts requests from people they follow.');
       }
       const [user_a, user_b] = [userId, member.id].sort();
       const { data: created, error: createError } = await supabase.from('conversations').insert({
