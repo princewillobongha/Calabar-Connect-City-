@@ -29,6 +29,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   const [attachment, setAttachment] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
+  const [ownMember, setOwnMember] = useState<Member | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -44,11 +45,12 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
     try {
       const [{ data: rows, error }, { data: ownProfile, error: profileError }] = await Promise.all([
         supabase.from('conversations').select('*').or('user_a.eq.' + userId + ',user_b.eq.' + userId).in('status', ['accepted', 'pending']).order('created_at', { ascending: false }).limit(150),
-        supabase.from('profiles').select('message_privacy').eq('id', userId).maybeSingle(),
+        supabase.from('profiles').select('message_privacy,avatar_url,username,display_name').eq('id', userId).maybeSingle(),
       ]);
       if (error) throw error;
       if (profileError) throw profileError;
       setPrivacy(ownProfile?.message_privacy || 'everyone');
+      setOwnMember({ id: userId, ...ownProfile });
       const conversationRows = (rows || []) as any[];
       if (!conversationRows.length) { setConversations([]); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
@@ -392,7 +394,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   return (
     <section className="chats-page chats-x-layout">
       <header className="chats-x-header">
-        <div className="chats-x-profile"><span className="chat-avatar chat-header-avatar">{initials()}</span></div>
+        <div className="chats-x-profile"><span className="chat-avatar chat-header-avatar">{ownMember?.avatar_url ? <img src={ownMember.avatar_url} alt="Your profile"/> : initials(ownMember)}</span></div>
         <h1>Chat</h1>
         <div className="chat-filter-wrap">
           <button className="chat-filter-button" onClick={() => setFilterOpen(value => !value)} aria-expanded={filterOpen}>{listFilter === "unread" ? "Unread" : tab === "requests" ? "Requests" : "All"} <span>⌄</span></button>
@@ -407,9 +409,9 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
       </header>
       {settingsOpen && <div className="chat-settings-sheet">
         <div className="chat-settings-sheet-head"><b>Message settings</b><button onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></div>
-        <div className="chat-privacy-panel"><div><b>Who can start a conversation?</b><p>People you don\'t follow may appear as message requests.</p></div><select value={privacy} onChange={event => void updatePrivacy(event.target.value as any)}><option value="everyone">Everyone (requests allowed)</option><option value="following">People I follow only</option><option value="nobody">Nobody new</option></select></div>
+        <div className="chat-privacy-panel"><div><b>Who can start a conversation?</b><p>People you don't follow may appear as message requests.</p></div><select value={privacy} onChange={event => void updatePrivacy(event.target.value as any)}><option value="everyone">Everyone (requests allowed)</option><option value="following">People I follow only</option><option value="nobody">Nobody new</option></select></div>
         <div className="chat-settings-actions"><b>Notifications</b><p>Get a browser alert when a new message arrives while this site is open.</p><button onClick={() => void enableNotifications()}>Enable notifications</button></div>
-        <div className="chat-blocked-list"><b>Blocked accounts</b>{blockedLoading ? <p>Loading blocked accounts…</p> : blockedMembers.length ? blockedMembers.map(member => <div key={member.id}><span className="chat-avatar">{member.avatar_url?<img src={member.avatar_url} alt=""/>:initials(member)}</span><span><strong>{displayName(member)}</strong><small>{member.username?"@"+member.username:"Member"}</small></span><button disabled={busy} onClick={() => void unblockMember(member)}>Unblock</button></div>) : <p>You haven\'t blocked anyone.</p>}</div>
+        <div className="chat-blocked-list"><b>Blocked accounts</b>{blockedLoading ? <p>Loading blocked accounts…</p> : blockedMembers.length ? blockedMembers.map(member => <div key={member.id}><span className="chat-avatar">{member.avatar_url?<img src={member.avatar_url} alt=""/>:initials(member)}</span><span><strong>{displayName(member)}</strong><small>{member.username?"@"+member.username:"Member"}</small></span><button disabled={busy} onClick={() => void unblockMember(member)}>Unblock</button></div>) : <p>You haven't blocked anyone.</p>}</div>
       </div>}
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
