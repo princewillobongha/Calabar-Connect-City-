@@ -134,20 +134,29 @@ create trigger messages_restore_deleted_conversation
 after insert on public.messages
 for each row execute function public.restore_deleted_conversation_for_recipient();
 
+-- Keep the existing production table contract (viewer_id, created_at).
 create table if not exists public.community_post_views (
-  user_id uuid not null references auth.users(id) on delete cascade,
+  viewer_id uuid not null references auth.users(id) on delete cascade,
   post_id uuid not null references public.community_posts(id) on delete cascade,
-  viewed_at timestamptz not null default now(),
-  primary key (user_id, post_id)
+  created_at timestamptz not null default now(),
+  primary key (viewer_id, post_id)
 );
-create index if not exists community_post_views_user_viewed_idx
-  on public.community_post_views(user_id, viewed_at desc);
+create index if not exists community_post_views_viewer_created_idx
+  on public.community_post_views(viewer_id, created_at desc);
 alter table public.community_post_views enable row level security;
-drop policy if exists "Users manage their own community post views" on public.community_post_views;
-create policy "Users manage their own community post views"
-  on public.community_post_views for all to authenticated
-  using (user_id = auth.uid())
-  with check (user_id = auth.uid());
+drop policy if exists "members read community post views" on public.community_post_views;
+drop policy if exists "members record own community post views" on public.community_post_views;
+drop policy if exists "members update own community post views" on public.community_post_views;
+create policy "members read own community post views"
+  on public.community_post_views for select to authenticated
+  using (viewer_id = auth.uid());
+create policy "members record own community post views"
+  on public.community_post_views for insert to authenticated
+  with check (viewer_id = auth.uid());
+create policy "members update own community post views"
+  on public.community_post_views for update to authenticated
+  using (viewer_id = auth.uid())
+  with check (viewer_id = auth.uid());
 
 create or replace function public.purge_expired_direct_messages()
 returns integer
