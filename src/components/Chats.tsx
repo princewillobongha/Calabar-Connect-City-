@@ -390,18 +390,33 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   if (!userId) return <section className="chats-page"><div className="chats-signin"><MessageCircle size={34}/><h1>Your messages</h1><p>Sign in to chat privately with people in your Calabar Connect network.</p><button className="primary-btn" onClick={onSignIn}>Sign in to continue</button></div></section>;
 
   return (
-    <section className="chats-page">
-      <div className="chats-heading">
-        <div><span className="eyebrow muted">YOUR PRIVATE INBOX</span><h1>Messages</h1><p>Chat with people, buyers and sellers in your network.</p></div>
-        <button className="chats-settings-button" onClick={() => setSettingsOpen(value => !value)} aria-label="Message privacy settings"><ShieldCheck size={18}/></button>
-      </div>
-      {settingsOpen && <div className="chat-privacy-panel"><div><b>Who can start a conversation?</b><p>People you don't follow may appear as message requests.</p></div><select value={privacy} onChange={event => void updatePrivacy(event.target.value as any)}><option value="everyone">Everyone (requests allowed)</option><option value="following">People I follow only</option><option value="nobody">Nobody new</option></select></div>}
+    <section className="chats-page chats-x-layout">
+      <header className="chats-x-header">
+        <div className="chats-x-profile"><span className="chat-avatar chat-header-avatar">{initials()}</span></div>
+        <h1>Chat</h1>
+        <div className="chat-filter-wrap">
+          <button className="chat-filter-button" onClick={() => setFilterOpen(value => !value)} aria-expanded={filterOpen}>{listFilter === "unread" ? "Unread" : tab === "requests" ? "Requests" : "All"} <span>⌄</span></button>
+          {filterOpen && <div className="chat-filter-menu">
+            <button onClick={() => {setListFilter("all");setTab("inbox");setFilterOpen(false);}}><MessageCircle size={19}/> All</button>
+            <button onClick={() => {setListFilter("unread");setTab("inbox");setFilterOpen(false);}}>◉ Unread</button>
+            <button onClick={() => {setListFilter("all");setTab("requests");setFilterOpen(false);}}>♧ Requests {inboundRequests.length>0&&<i>{inboundRequests.length}</i>}</button>
+            <button onClick={() => {setSettingsOpen(value => !value);setFilterOpen(false);void loadBlockedMembers();}}><ShieldCheck size={19}/> Settings</button>
+            <button onClick={() => {setFilterOpen(false);void markAllRead();}}>☷ Mark all as read</button>
+          </div>}
+        </div>
+      </header>
+      {settingsOpen && <div className="chat-settings-sheet">
+        <div className="chat-settings-sheet-head"><b>Message settings</b><button onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></div>
+        <div className="chat-privacy-panel"><div><b>Who can start a conversation?</b><p>People you don\'t follow may appear as message requests.</p></div><select value={privacy} onChange={event => void updatePrivacy(event.target.value as any)}><option value="everyone">Everyone (requests allowed)</option><option value="following">People I follow only</option><option value="nobody">Nobody new</option></select></div>
+        <div className="chat-settings-actions"><b>Notifications</b><p>Get a browser alert when a new message arrives while this site is open.</p><button onClick={() => void enableNotifications()}>Enable notifications</button></div>
+        <div className="chat-blocked-list"><b>Blocked accounts</b>{blockedLoading ? <p>Loading blocked accounts…</p> : blockedMembers.length ? blockedMembers.map(member => <div key={member.id}><span className="chat-avatar">{member.avatar_url?<img src={member.avatar_url} alt=""/>:initials(member)}</span><span><strong>{displayName(member)}</strong><small>{member.username?"@"+member.username:"Member"}</small></span><button disabled={busy} onClick={() => void unblockMember(member)}>Unblock</button></div>) : <p>You haven\'t blocked anyone.</p>}</div>
+      </div>}
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
-          <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search conversations and people"/></label>
-          <div className="chat-tabs"><button className={tab === 'inbox' ? 'active' : ''} onClick={() => { setTab('inbox'); setSelected(null); }}>Inbox {unreadTotal > 0 && <i>{unreadTotal > 99 ? '99+' : unreadTotal}</i>}</button><button className={tab === 'requests' ? 'active' : ''} onClick={() => { setTab('requests'); setSelected(null); }}>Requests {inboundRequests.length > 0 && <i>{inboundRequests.length}</i>}</button></div>
+          <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
+          <div className="chat-tabs"><button className={tab === 'inbox' ? 'active' : ''} onClick={() => { setTab('inbox'); setSelected(null); }}>Conversations {unreadTotal > 0 && <i>{unreadTotal > 99 ? '99+' : unreadTotal}</i>}</button><button className={tab === 'requests' ? 'active' : ''} onClick={() => { setTab('requests'); setSelected(null); }}>Requests {inboundRequests.length > 0 && <i>{inboundRequests.length}</i>}</button></div>
           <div className="chat-list">
-            {loading ? <div className="chat-empty">Loading your conversations…</div> : visibleConversations.length ? visibleConversations.map(item => (
+            {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <button key={item.id} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onClick={() => setSelected(item)}>
                 <span className="chat-avatar">{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</span>
                 <span className="chat-list-copy"><b>{displayName(item.other)} {item.other?.is_verified && <ShieldCheck size={13}/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
