@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowLeft, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, ShieldAlert, ShieldCheck, UserRound, UsersRound, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, Settings, ShieldAlert, ShieldCheck, UserRound, UsersRound, ChevronRight, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
@@ -36,7 +36,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
   const [listFilter, setListFilter] = useState<'all' | 'unread'>('all');
   const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
@@ -207,9 +206,23 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload: any) => {
         const conversationId = payload.new?.conversation_id || payload.old?.conversation_id;
         void loadInbox();
-        if (selected?.id && conversationId === selected.id) void loadMessages(selected.id);
-        if (payload.eventType === 'INSERT' && payload.new?.sender_id !== userId) {
-          // Unread conversation count is shown on the Chats tab; do not create a separate notification.
+        if (payload.eventType === 'INSERT' && payload.new?.sender_id !== userId && selected?.id === conversationId) {
+          const incoming = payload.new as ChatMessage;
+          void (async () => {
+            let image_display_url = incoming.image_url || undefined;
+            if (incoming.image_url && !incoming.image_url.startsWith('http://') && !incoming.image_url.startsWith('https://')) {
+              const { data: signed } = await supabase.storage.from('direct-messages').createSignedUrl(incoming.image_url, 3600);
+              image_display_url = signed?.signedUrl;
+            }
+            const { data: sender } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').eq('id', incoming.sender_id).maybeSingle();
+            setMessages(previous => [...previous.filter(message => message.id !== incoming.id), { ...incoming, sender: sender || undefined, image_display_url }].sort((left, right) => new Date(left.created_at).getTime() - new Date(right.created_at).getTime()));
+            await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('id', incoming.id).is('read_at', null);
+            window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 30);
+          })();
+        } else if (payload.eventType === 'UPDATE' && selected?.id === conversationId) {
+          setMessages(previous => previous.map(message => message.id === payload.new.id ? { ...message, ...payload.new } : message));
+        } else if (payload.eventType === 'DELETE' && selected?.id === conversationId) {
+          setMessages(previous => previous.filter(message => message.id !== payload.old.id));
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => { void loadInbox(); })
@@ -495,17 +508,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   return (
     <section ref={chatViewportRef} className="chats-page chats-x-layout">
       <header className="chats-x-header">
-        <h1>Chat</h1>
-        <div className="chat-filter-wrap">
-          <button className="chat-filter-button" onClick={() => setFilterOpen(value => !value)} aria-expanded={filterOpen}>{listFilter === "unread" ? "Unread" : tab === "requests" ? "Requests" : "All"} <span>⌄</span></button>
-          {filterOpen && <div className="chat-filter-menu">
-            <button onClick={() => {setListFilter("all");setTab("inbox");setFilterOpen(false);}}><MessageCircle size={19}/> All</button>
-            <button onClick={() => {setListFilter("unread");setTab("inbox");setFilterOpen(false);}}>◉ Unread</button>
-            <button onClick={() => {setListFilter("all");setTab("requests");setFilterOpen(false);}}>♧ Requests {inboundRequests.length>0&&<i>{inboundRequests.length}</i>}</button>
-            <button onClick={() => {setSettingsOpen(value => !value);setFilterOpen(false);void loadBlockedMembers();}}><ShieldCheck size={19}/> Settings</button>
-            <button onClick={() => {setFilterOpen(false);void markAllRead();}}>☷ Mark all as read</button>
-          </div>}
-        </div>
+        <label className="chat-search chat-header-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
+        <button type="button" className="chat-settings-icon" onClick={() => {setSettingsOpen(value => !value);void loadBlockedMembers();}} aria-label="Chat settings" title="Chat settings"><Settings size={21}/></button>
       </header>
       {settingsOpen && <div className="chat-settings-sheet">
         <div className="chat-settings-sheet-head"><b>Message settings</b><button onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></div>
@@ -515,8 +519,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       </div>}
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
-          <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
-          
           <div className="chat-list" onScroll={handleListScroll}>
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
@@ -538,7 +540,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           {selected ? <>
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => setSelected(null)} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
-              <button type="button" className="chat-avatar chat-profile-open" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label="Open member profile">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt=""/> : initials(selected.other)}</button>
               <div className="chat-recipient-identity"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
               <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
             </div>
