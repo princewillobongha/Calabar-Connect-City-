@@ -176,7 +176,7 @@ $$;
 
 revoke all on function public.purge_expired_direct_messages() from public, anon, authenticated;
 
--- Install a daily cleanup job when pg_cron is available in this Supabase project.
+-- Install a periodic cleanup job when pg_cron is available in this Supabase project.
 do $$
 begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
