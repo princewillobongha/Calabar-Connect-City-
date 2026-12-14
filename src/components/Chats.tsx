@@ -36,7 +36,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
-  const [listFilter, setListFilter] = useState<'all' | 'unread'>('all');
   const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -270,7 +269,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     const term = search.trim().toLowerCase();
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
   });
-  const filteredConversations = visibleConversations.filter(item => listFilter === 'all' || (item.unread || 0) > 0);
+  const filteredConversations = visibleConversations;
   const latestMessage = messages[messages.length - 1];
   const waitingForReply = !!latestMessage && latestMessage.sender_id === userId;
 
@@ -581,7 +580,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       </div>}
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
-          <div className="chat-list-filters" role="group" aria-label="Filter conversations"><button type="button" className={listFilter === 'all' ? 'active' : ''} onClick={() => setListFilter('all')}>All</button><button type="button" className={listFilter === 'unread' ? 'active' : ''} onClick={() => setListFilter('unread')}>Unread</button></div>
           <div className="chat-list" onScroll={handleListScroll}>
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
