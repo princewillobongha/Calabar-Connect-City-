@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowLeft, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, ShieldAlert, ShieldCheck, UserRound, UsersRound, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, Settings, ShieldAlert, ShieldCheck, UserRound, UsersRound, ChevronRight, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
@@ -36,7 +36,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
   const [listFilter, setListFilter] = useState<'all' | 'unread'>('all');
   const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
@@ -509,16 +508,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   return (
     <section ref={chatViewportRef} className="chats-page chats-x-layout">
       <header className="chats-x-header">
-        <div className="chat-filter-wrap">
-          <button className="chat-filter-button" onClick={() => setFilterOpen(value => !value)} aria-expanded={filterOpen}>{listFilter === "unread" ? "Unread" : tab === "requests" ? "Requests" : "All"} <span>⌄</span></button>
-          {filterOpen && <div className="chat-filter-menu">
-            <button onClick={() => {setListFilter("all");setTab("inbox");setFilterOpen(false);}}><MessageCircle size={19}/> All</button>
-            <button onClick={() => {setListFilter("unread");setTab("inbox");setFilterOpen(false);}}>◉ Unread</button>
-            <button onClick={() => {setListFilter("all");setTab("requests");setFilterOpen(false);}}>♧ Requests {inboundRequests.length>0&&<i>{inboundRequests.length}</i>}</button>
-            <button onClick={() => {setSettingsOpen(value => !value);setFilterOpen(false);void loadBlockedMembers();}}><ShieldCheck size={19}/> Settings</button>
-            <button onClick={() => {setFilterOpen(false);void markAllRead();}}>☷ Mark all as read</button>
-          </div>}
-        </div>
+        <label className="chat-search chat-header-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
+        <button type="button" className="chat-settings-icon" onClick={() => {setSettingsOpen(value => !value);void loadBlockedMembers();}} aria-label="Chat settings" title="Chat settings"><Settings size={21}/></button>
       </header>
       {settingsOpen && <div className="chat-settings-sheet">
         <div className="chat-settings-sheet-head"><b>Message settings</b><button onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></div>
@@ -528,8 +519,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       </div>}
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
-          <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
-          
           <div className="chat-list" onScroll={handleListScroll}>
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
