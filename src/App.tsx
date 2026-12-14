@@ -1457,7 +1457,7 @@ export default function App() {
               </div>
             </>
           )}
-          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} onNotice={setNotice} onSignIn={() => setShowAuth(true)} />}
+          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} />}
           {!memberPanel && active === 'Jobs' && (
             <>
               <div className="page-title">
