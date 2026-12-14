@@ -3078,3 +3078,9 @@ html.dark-mode .chats-x-header .chat-settings-icon:hover { background:#1c2b23; }
 .chat-recipient-profile-copy { display:grid; gap:4px; min-width:0; }
 .chat-recipient-profile-copy > b { font-size:13px; }
 .chat-recipient-profile-copy > small { color:var(--muted,#829087); font-size:10px; }
+
+.chat-list-filters { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line,#e6ebe5); }
+.chat-list-filters button { border:0; border-radius:999px; padding:7px 13px; background:var(--soft,#f1f4ef); color:var(--muted,#647168); font-size:12px; font-weight:600; cursor:pointer; }
+.chat-list-filters button.active { background:var(--accent-soft,#e6f1e8); color:var(--accent,#2d6942); }
+html.dark-mode .chat-list-filters button { background:#24352b; color:#d7e2da; }
+html.dark-mode .chat-list-filters button.active { background:#315b3f; color:#fff; }
