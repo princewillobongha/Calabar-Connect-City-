@@ -128,6 +128,11 @@ export default function App() {
   const [showPostForm, setShowPostForm] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 10000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const [productEnquiry, setProductEnquiry] = useState<Listing | null>(null);
   const [imagePreview, setImagePreview] = useState<{src:string; alt:string} | null>(null);
@@ -146,6 +151,7 @@ export default function App() {
   const [memberPanel, setMemberPanel] = useState<'friends' | 'notifications' | null>(null);
   const [memberItems, setMemberItems] = useState<any[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadChats, setUnreadChats] = useState(0);
   const [verificationSearch, setVerificationSearch] = useState('');
   const [recipientId, setRecipientId] = useState('');
   const [authEmail, setAuthEmail] = useState(() => { try { return localStorage.getItem('ccc-auth-email') || ''; } catch { return ''; } });
@@ -248,7 +254,7 @@ export default function App() {
   useEffect(() => {
     const id=user?.userId||user?.id; if(!id) { setUnreadNotifications(0); return; }
     let live=true;
-    const refresh=async()=>{try{const r=await api.get('/api/notifications');const items=r.data?.items||[];if(live){setUnreadNotifications(items.filter((n:any)=>!n.read).length);if(memberPanel==='notifications')setMemberItems(items);}}catch{}};
+    const refresh=async()=>{try{const r=await api.get('/api/notifications');const items=r.data?.items||[];if(live){const feedItems=items.filter((n:any)=>n.kind!=='direct_message');setUnreadNotifications(feedItems.filter((n:any)=>!n.read).length);if(memberPanel==='notifications')setMemberItems(feedItems);}}catch{}};
     void refresh();
     const channel=supabase.channel('calabar-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+id},()=>{void refresh();}).subscribe();
     return ()=>{live=false;void supabase.removeChannel(channel);};
@@ -788,6 +794,7 @@ export default function App() {
     setMemberPanel(null);
     setMenuOpen(false);
     const target=String(item?.target_url||'');
+    if (target.startsWith('chat://') || target.startsWith('messages://') || target.startsWith('conversation://')) { setActive('Chats'); return; }
     if (target.startsWith('kyc://')) { await loadKycStatus(); setActive('KYC'); setNotice('Your KYC status is shown here.'); return; }
     if (target.startsWith('admin-message://')) {
       const targetId=target.slice('admin-message://'.length);
@@ -843,9 +850,11 @@ export default function App() {
       return;
     }
     if (!target) {
-      setNotice('This is an informational notification without a linked page.');
+      setNotice('This is an informational notification.');
     } else {
-      setNotice('This notification has an unrecognized link, so it could not be opened. Your notification is still saved; please open the related section from the menu or contact support.');
+      // Unknown legacy links should fail gracefully instead of presenting a broken-link error.
+      setActive('Chats');
+      setNotice('This notification is saved. Open Chats or the related section to continue.');
     }
   };
   const openMemberPanel = async (kind: 'friends' | 'notifications') => {
@@ -863,8 +872,9 @@ export default function App() {
       }
       const path = kind === 'friends' ? '/api/friends' : '/api/notifications';
       const result = await api.get(path);
-      setMemberItems(result.data?.items || []);
-      if(kind==='notifications')setUnreadNotifications((result.data?.items||[]).filter((n:any)=>!n.read).length);
+      const panelItems=kind==='notifications'?(result.data?.items||[]).filter((n:any)=>n.kind!=='direct_message'):(result.data?.items||[]);
+      setMemberItems(panelItems);
+      if(kind==='notifications')setUnreadNotifications(panelItems.filter((n:any)=>!n.read).length);
     } catch {
       setNotice('Could not load this area. Please try again.');
     }
@@ -1459,7 +1469,7 @@ export default function App() {
               </div>
             </>
           )}
-          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} />}
+          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} onUnreadChats={setUnreadChats} />}
           {!memberPanel && active === 'Jobs' && (
             <>
               <div className="page-title">
@@ -1823,7 +1833,7 @@ export default function App() {
         <button className={active==='Community'?'active':''} onClick={()=>{setActive('Community');setSelectedGroup(null);setMemberPanel(null);}}><Heart size={19}/><span>Community</span></button>
         <button className={active==='Marketplace'?'active':''} onClick={()=>{setActive('Marketplace');setSelectedGroup(null);setMemberPanel(null);}}><ShoppingBag size={19}/><span>Market</span></button>
         <button className={memberPanel==='notifications'?'active':''} onClick={()=>void openMemberPanel('notifications')}><Bell size={19}/><span>Notifications</span>{unreadNotifications>0&&<i className="bottom-notification-count">{unreadNotifications>99?'99+':unreadNotifications}</i>}</button>
-        <button className={active==='Chats'?'active':''} onClick={()=>setActive('Chats')}><MessageCircle size={19}/><span>Chats</span></button>
+        <button className={active==='Chats'?'active':''} onClick={()=>setActive('Chats')}><MessageCircle size={19}/><span>Chats</span>{unreadChats>0&&<i className="bottom-notification-count">{unreadChats>99?'99+':unreadChats}</i>}</button>
       </nav>
       <footer className="site-footer">
         <div className="site-footer-copy"><span>© 2026 Calabar Connect City</span><span>Built for local discovery in Calabar, Cross River State.</span></div>
