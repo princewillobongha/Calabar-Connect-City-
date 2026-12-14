@@ -126,11 +126,18 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
         const conversationId = payload.new?.conversation_id || payload.old?.conversation_id;
         void loadInbox();
         if (selected?.id && conversationId === selected.id) void loadMessages(selected.id);
+        if (payload.eventType === 'INSERT' && payload.new?.sender_id !== userId) {
+          const senderName = selected?.id === conversationId ? displayName(selected.other) : 'Someone';
+          onNotice('New message from ' + senderName);
+          if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+            new Notification('New message from ' + senderName, { body: payload.new?.body || 'You received a photo.', tag: 'chat-' + conversationId });
+          }
+        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => { void loadInbox(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [userId, loadInbox, loadMessages, selected?.id]);
+  }, [userId, loadInbox, loadMessages, selected?.id, selected?.other, onNotice]);
 
   useEffect(() => {
     if (selected?.id) void loadMessages(selected.id);
