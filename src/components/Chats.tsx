@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowLeft, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, ShieldAlert, ShieldCheck, UserRound, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, ShieldAlert, ShieldCheck, UserRound, UsersRound, ChevronRight, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
@@ -13,7 +13,7 @@ const initials = (member?: Member | null) => displayName(member).trim().slice(0,
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 
-export default function Chats({ userId, onNotice, onSignIn }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void }) {
+export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -38,6 +38,14 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const lastListScroll = useRef(0);
+  const [composeVisible, setComposeVisible] = useState(true);
+  const handleListScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const next = event.currentTarget.scrollTop;
+    if (next < 12 || next < lastListScroll.current - 3) setComposeVisible(true);
+    else if (next > lastListScroll.current + 3) setComposeVisible(false);
+    lastListScroll.current = next;
+  };
 
   const loadInbox = useCallback(async () => {
     if (!userId) { setConversations([]); setLoading(false); return; }
@@ -396,7 +404,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   return (
     <section className="chats-page chats-x-layout">
       <header className="chats-x-header">
-        <div className="chats-x-profile"><span className="chat-avatar chat-header-avatar">{ownMember?.avatar_url ? <img src={ownMember.avatar_url} alt="Your profile"/> : initials(ownMember)}</span></div>
+        <div className="chats-x-profile"><button type="button" className="chat-profile-open chat-avatar chat-header-avatar" onClick={() => userId && onOpenProfile(userId)} aria-label="Open your profile">{ownMember?.avatar_url ? <img src={ownMember.avatar_url} alt="Your profile"/> : initials(ownMember)}</button></div>
         <h1>Chat</h1>
         <div className="chat-filter-wrap">
           <button className="chat-filter-button" onClick={() => setFilterOpen(value => !value)} aria-expanded={filterOpen}>{listFilter === "unread" ? "Unread" : tab === "requests" ? "Requests" : "All"} <span>⌄</span></button>
@@ -419,13 +427,13 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
         <div className="chats-inbox">
           <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
           <div className="chat-tabs"><button className={tab === 'inbox' ? 'active' : ''} onClick={() => { setTab('inbox'); setSelected(null); }}>Conversations {unreadTotal > 0 && <i>{unreadTotal > 99 ? '99+' : unreadTotal}</i>}</button><button className={tab === 'requests' ? 'active' : ''} onClick={() => { setTab('requests'); setSelected(null); }}>Requests {inboundRequests.length > 0 && <i>{inboundRequests.length}</i>}</button></div>
-          <div className="chat-list">
+          <div className="chat-list" onScroll={handleListScroll}>
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
-              <button key={item.id} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onClick={() => setSelected(item)}>
-                <span className="chat-avatar">{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</span>
-                <span className="chat-list-copy"><b>{displayName(item.other)} {item.other?.is_verified && <ShieldCheck size={13}/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
+              <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
+                <button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }} aria-label={'Open ' + displayName(item.other) + ' profile'}>{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</button>
+                <span className="chat-list-copy"><b><button type="button" className="chat-name-profile" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }}>{displayName(item.other)}</button> {item.other?.is_verified && <ShieldCheck size={13}/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
-              </button>
+              </div>
             )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : 'Start a conversation with someone you follow.'}</p></div>}
           </div>
         </div>
@@ -433,8 +441,8 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
           {selected ? <>
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => setSelected(null)} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
-              <span className="chat-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt=""/> : initials(selected.other)}</span>
-              <div><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
+              <button type="button" className="chat-avatar chat-profile-open" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label="Open member profile">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt=""/> : initials(selected.other)}</button>
+              <div><b><button type="button" className="chat-name-profile" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)}>{displayName(selected.other)}</button></b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
               <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
             </div>
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
@@ -456,11 +464,11 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
           </> : <div className="chat-welcome"><MessageCircle size={38}/><h2>Your conversations, all in one place.</h2><p>Choose a chat or start a new conversation with someone you follow.</p><button className="primary-btn" onClick={() => setComposeOpen(true)}><Plus size={17}/> New message</button></div>}
         </div>
       </div>
-      <button className="chat-floating-plus" onClick={() => setComposeOpen(true)} aria-label="Start a new message"><Plus size={25}/></button>
+      <button className={"chat-floating-plus " + (composeVisible ? "is-visible" : "is-hidden")} onClick={() => setComposeOpen(true)} aria-label="Start a new message"><Plus size={25}/></button>
       {composeOpen && <div className="chat-modal-backdrop" onClick={() => setComposeOpen(false)}><div className="chat-compose-modal" onClick={event => event.stopPropagation()}>
         <div className="chat-compose-head"><div><b>New message</b><small>Choose someone you follow or search all members.</small></div><button onClick={() => setComposeOpen(false)} aria-label="Close"><X size={19}/></button></div>
         <label className="chat-search"><Search size={17}/><input value={composeSearch} onChange={event => setComposeSearch(event.target.value)} placeholder="Search people"/></label>
-        <div className="chat-compose-list">{peopleLoading ? <div className="chat-empty">Finding people…</div> : people.length ? people.map(member => <button key={member.id} className="chat-person-item" disabled={busy} onClick={() => void startConversation(member)}><span className="chat-avatar">{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</span><span><b>{displayName(member)}</b><small>{member.username ? '@' + member.username : 'Calabar Connect member'}</small></span><Plus size={17}/></button>) : <div className="chat-empty"><UserRound size={26}/><b>No people found</b><p>Follow members or try another name.</p></div>}</div>
+        <div className="chat-compose-list"><button type="button" className="chat-create-group-row" onClick={() => onNotice("Group conversations are not yet supported in direct messages.")}><span><UsersRound size={22}/></span><b>Create a group</b><ChevronRight size={21}/></button>{peopleLoading ? <div className="chat-empty">Finding people…</div> : people.length ? people.map(member => <button key={member.id} className="chat-person-item" disabled={busy} onClick={() => void startConversation(member)}><button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); onOpenProfile(member.id); }} aria-label={'Open ' + displayName(member) + ' profile'}>{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</button><span><b>{displayName(member)}</b><small>{member.username ? '@' + member.username : 'Calabar Connect member'}</small></span><Plus size={17}/></button>) : <div className="chat-empty"><UserRound size={26}/><b>No people found</b><p>Follow members or try another name.</p></div>}</div>
       </div></div>}
     </section>
   );
