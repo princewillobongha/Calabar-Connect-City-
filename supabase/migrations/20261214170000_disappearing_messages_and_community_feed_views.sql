@@ -86,7 +86,7 @@ create policy "Users manage their own conversation state"
   with check (user_id = auth.uid());
 
 create or replace function public.clear_direct_conversation(p_conversation_id uuid)
-returns void language plpgsql security definer set search_path = public as $
+returns void language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.conversations
@@ -100,7 +100,7 @@ end;
 $;
 
 create or replace function public.delete_direct_conversation(p_conversation_id uuid)
-returns void language plpgsql security definer set search_path = public as $
+returns void language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.conversations
@@ -119,7 +119,7 @@ grant execute on function public.clear_direct_conversation(uuid) to authenticate
 grant execute on function public.delete_direct_conversation(uuid) to authenticated;
 
 create or replace function public.restore_deleted_conversation_for_recipient()
-returns trigger language plpgsql security definer set search_path = public as $
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.conversation_id is not null then
     update public.conversation_user_state
