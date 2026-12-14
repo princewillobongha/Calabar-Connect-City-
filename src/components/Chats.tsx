@@ -230,7 +230,6 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
         if (imagePath) await supabase.storage.from('direct-messages').remove([imagePath]);
         throw error;
       }
-      const otherId = selected.user_a === userId ? selected.user_b : selected.user_a;
       // A database trigger creates the recipient notification atomically and securely.
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
