@@ -129,6 +129,7 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [notice, setNotice] = useState('');
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
+  const [productEnquiry, setProductEnquiry] = useState<Listing | null>(null);
   const [imagePreview, setImagePreview] = useState<{src:string; alt:string} | null>(null);
   const [form, setForm] = useState({
     title: '',
@@ -670,7 +671,7 @@ export default function App() {
   const requestSubscription = (months:number,price:number) => {const name=user?.name||'Calabar Connect City member';const message='Hello Calabar Connect City Admin, my name is '+name+'. I would like to request the '+months+'-month verification subscription for ₦'+price.toLocaleString('en-NG')+'. Please share the next steps for payment and verification. Thank you.';window.open('https://wa.me/2349017751552?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');setShowSubscriptions(false);};
   const toggleLike = async (post:any) => {if(!requireMember('Sign in to like posts.'))return;try{const r=await api.post('/api/posts/'+post.id+'/like',{});setPosts(v=>v.map(p=>p.id===post.id?{...p,liked_by_me:!!r.data?.liked,like_count:Math.max(0,(p.like_count||0)+(r.data?.liked?1:-1))}:p));if(selectedPost?.id===post.id)setSelectedPost((p:any)=>({...p,liked_by_me:!!r.data?.liked,like_count:Math.max(0,(p.like_count||0)+(r.data?.liked?1:-1))}));}catch(e:any){setNotice(e?.message||'Could not update like.');}};
   const toggleFollow = async (id:string) => { if(!requireMember('follow members'))return; try { const r=await api.post('/api/follows/toggle',{followed_id:id}); const following=!!r.data?.following; setIsFollowingProfile(following); setPublicProfile((p:any)=>p&&p.id===id?({...p,followers_count:Math.max(0,(p.followers_count||0)+(following?1:-1))}):p); setNotice(following?'You are now following this member.':'You unfollowed this member.'); } catch(e:any) { setNotice(e?.message||'Could not update follow status.'); } };
-  const contactSeller = async (listing:Listing) => { if(listing.sale_status==='sold'){setNotice('This item has been marked SOLD by the seller.');return;} if(!requireMember('contact a seller'))return; const popup=window.open('about:blank','_blank'); try { const r=await api.get('/api/listings/'+listing.id+'/contact'); const url=String(r.data?.url||''); if(!url) { popup?.close(); setNotice('This seller has not added a WhatsApp contact yet.'); return; } if(popup) popup.location.href=url; else window.location.href=url; } catch(e:any) { popup?.close(); const message=e?.message||'Could not open seller contact.'; if(message.toLowerCase().includes('not verified')) { window.alert(message); setSelectedListing(null); } else setNotice(message); } };
+  const contactSeller = (listing:Listing) => { if(listing.sale_status==='sold'){setNotice('This item has been marked SOLD by the seller.');return;} if(!requireMember('contact a seller'))return; if(!listing.vendor_owner_id){setNotice('We could not identify this seller. Please try again later.');return;} if(!listing.is_verified){setNotice('You can contact this seller after their account has been verified.');return;} setProductEnquiry(listing); setSelectedListing(null); setActive('Chats'); setNotice('Opening your private conversation with the seller…'); };
   const createGroup = async () => { if(!requireMember('Sign in to create a group.'))return; if(groupName.trim().length<3){setNotice('Group name must be at least 3 characters.');return;} setBusy(true); try { const avatar_url=groupImage?await uploadImage(groupImage):null; const r=await api.post('/api/groups',{name:groupName,description:groupDescription,avatar_url}); setGroups(p=>[r.data.item,...p]); setShowGroupForm(false); setGroupName(''); setGroupDescription(''); setGroupImage(null); setNotice('Group created successfully.'); await openGroup(r.data.item); } catch(e:any) { setNotice(e?.message||'Could not create group.'); } finally {setBusy(false);} };
   const canCreateContent = async (restrictionType:'community'|'groups'|'marketplace') => {
     if(isAdmin)return true;
@@ -1457,7 +1458,7 @@ export default function App() {
               </div>
             </>
           )}
-          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} />}
+          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} />}
           {!memberPanel && active === 'Jobs' && (
             <>
               <div className="page-title">
