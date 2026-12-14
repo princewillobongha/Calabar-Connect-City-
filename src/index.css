@@ -3061,3 +3061,20 @@ html.dark-mode .chats-x-layout .chat-followed-start:hover { background: #18221c;
 .chats-x-header .chat-settings-icon { display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--text,inherit); cursor:pointer; }
 .chats-x-header .chat-settings-icon:hover { background:var(--soft,#f2f5f0); }
 html.dark-mode .chats-x-header .chat-settings-icon:hover { background:#1c2b23; }
+
+
+/* Full-screen cart and tappable chat identity. */
+.cart-fullscreen-backdrop { padding:0 !important; align-items:stretch !important; justify-content:stretch !important; }
+.cart-fullscreen-modal { width:100% !important; max-width:none !important; height:100dvh !important; max-height:none !important; margin:0 !important; border-radius:0 !important; overflow-y:auto !important; padding:clamp(20px,4vw,40px) !important; }
+.cart-fullscreen-modal .cart-fullscreen-items { display:grid; gap:12px; margin:20px 0; }
+.cart-fullscreen-modal .cart-row-clickable { display:flex; align-items:center; gap:14px; padding:12px; border:1px solid var(--line,#e4e9e3); border-radius:14px; }
+.cart-fullscreen-modal .cart-item-open { display:flex; align-items:center; flex:1; min-width:0; gap:13px; border:0; padding:0; text-align:left; background:transparent; color:inherit; cursor:pointer; }
+.cart-fullscreen-modal .cart-item-open img { width:76px; height:76px; flex:0 0 76px; object-fit:cover; border-radius:10px; }
+.cart-fullscreen-modal .cart-item-open span { display:grid; gap:5px; min-width:0; }
+.cart-fullscreen-modal .cart-item-open small { color:var(--muted,#758078); }
+.chat-recipient-profile-button { display:flex; align-items:center; gap:10px; flex:1; min-width:0; border:0; padding:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.chat-recipient-avatar { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; overflow:hidden; border-radius:50%; background:var(--soft,#eef2ed); font-weight:700; }
+.chat-recipient-avatar img { width:100%; height:100%; object-fit:cover; }
+.chat-recipient-profile-copy { display:grid; gap:4px; min-width:0; }
+.chat-recipient-profile-copy > b { font-size:13px; }
+.chat-recipient-profile-copy > small { color:var(--muted,#829087); font-size:10px; }
