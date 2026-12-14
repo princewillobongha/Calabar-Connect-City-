@@ -19,6 +19,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeProductContext, setActiveProductContext] = useState<ChatProduct | null>(null);
+  const [pendingProductMessage, setPendingProductMessage] = useState(false);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -102,6 +103,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         }
         if (cancelled) return;
         setActiveProductContext(productEnquiry);
+        setPendingProductMessage(true);
         setSelected({ ...conversation, other: seller } as Conversation);
         setTab('inbox');
         setSearch('');
@@ -324,7 +326,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (uploadError) throw uploadError;
       }
       const { data: sent, error } = await supabase.from('messages').insert({
-        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: activeProductContext?.id || null,
+        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: pendingProductMessage ? (activeProductContext?.id || null) : null,
       }).select('*').single();
       if (error) {
         if (imagePath) await supabase.storage.from('direct-messages').remove([imagePath]);
@@ -334,6 +336,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
       setDraft('');
+      setPendingProductMessage(false);
       setAttachment(null);
       if (fileRef.current) fileRef.current.value = '';
       void loadInbox();
