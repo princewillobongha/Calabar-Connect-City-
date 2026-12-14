@@ -139,7 +139,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => { void loadInbox(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [userId, loadInbox, loadMessages, selected?.id, selected?.other, onNotice]);
+  }, [userId, loadInbox, loadMessages, selected?.id, selected?.other?.id, selected?.other?.display_name, selected?.other?.username, onNotice]);
 
   useEffect(() => {
     if (selected?.id) void loadMessages(selected.id);
@@ -364,9 +364,11 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
 
   const markAllRead = async () => {
     if (!userId || busy) return;
+    const conversationIds = conversations.map(item => item.id);
+    if (!conversationIds.length) return;
     setBusy(true);
     try {
-      const { error } = await supabase.from('messages').update({ read_at: new Date().toISOString() }).neq('sender_id', userId).is('read_at', null);
+      const { error } = await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('conversation_id', conversationIds).neq('sender_id', userId).is('read_at', null);
       if (error) throw error;
       await loadInbox();
       onNotice('All messages marked as read.');
