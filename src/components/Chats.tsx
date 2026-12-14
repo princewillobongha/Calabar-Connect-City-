@@ -37,9 +37,32 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
   const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const chatViewportRef = useRef<HTMLElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const lastListScroll = useRef(0);
   const [composeVisible, setComposeVisible] = useState(true);
+  useEffect(() => {
+    if (!selected) return;
+    const root = chatViewportRef.current;
+    const viewport = window.visualViewport;
+    if (!root || !viewport) return;
+    const syncViewport = () => {
+      root.style.setProperty('--chat-visual-height', viewport.height + 'px');
+      root.style.setProperty('--chat-visual-offset', viewport.offsetTop + 'px');
+    };
+    syncViewport();
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      root.style.removeProperty('--chat-visual-height');
+      root.style.removeProperty('--chat-visual-offset');
+    };
+  }, [selected?.id]);
+
   const handleListScroll = (event: React.UIEvent<HTMLDivElement>) => {
     const next = event.currentTarget.scrollTop;
     if (next < 12 || next < lastListScroll.current - 3) setComposeVisible(true);
@@ -402,7 +425,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
   if (!userId) return <section className="chats-page"><div className="chats-signin"><MessageCircle size={34}/><h1>Your messages</h1><p>Sign in to chat privately with people in your Calabar Connect network.</p><button className="primary-btn" onClick={onSignIn}>Sign in to continue</button></div></section>;
 
   return (
-    <section className="chats-page chats-x-layout">
+    <section ref={chatViewportRef} className="chats-page chats-x-layout">
       <header className="chats-x-header">
         <div className="chats-x-profile"><button type="button" className="chat-profile-open chat-avatar chat-header-avatar" onClick={() => userId && onOpenProfile(userId)} aria-label="Open your profile">{ownMember?.avatar_url ? <img src={ownMember.avatar_url} alt="Your profile"/> : initials(ownMember)}</button></div>
         <h1>Chat</h1>
@@ -426,12 +449,12 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
           <label className="chat-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
-          <div className="chat-tabs"><button className={tab === 'inbox' ? 'active' : ''} onClick={() => { setTab('inbox'); setSelected(null); }}>Conversations {unreadTotal > 0 && <i>{unreadTotal > 99 ? '99+' : unreadTotal}</i>}</button><button className={tab === 'requests' ? 'active' : ''} onClick={() => { setTab('requests'); setSelected(null); }}>Requests {inboundRequests.length > 0 && <i>{inboundRequests.length}</i>}</button></div>
+          
           <div className="chat-list" onScroll={handleListScroll}>
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
                 <button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }} aria-label={'Open ' + displayName(item.other) + ' profile'}>{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</button>
-                <span className="chat-list-copy"><b><button type="button" className="chat-name-profile" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }}>{displayName(item.other)}</button> {item.other?.is_verified && <ShieldCheck size={13}/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
+                <span className="chat-list-copy"><b><span className="chat-name-profile">{displayName(item.other)}</span> {item.other?.is_verified && <ShieldCheck size={13}/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
               </div>
             )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : 'Start a conversation with someone you follow.'}</p></div>}
@@ -442,7 +465,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => setSelected(null)} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
               <button type="button" className="chat-avatar chat-profile-open" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label="Open member profile">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt=""/> : initials(selected.other)}</button>
-              <div><b><button type="button" className="chat-name-profile" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)}>{displayName(selected.other)}</button></b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
+              <div className="chat-recipient-identity"><b>{displayName(selected.other)}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></div>
               <div className="chat-more-wrap"><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void blockMember()}><X size={15}/> Block member</button></div>}</div>
             </div>
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
@@ -464,11 +487,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile }: { u
           </> : <div className="chat-welcome"><MessageCircle size={38}/><h2>Your conversations, all in one place.</h2><p>Choose a chat or start a new conversation with someone you follow.</p><button className="primary-btn" onClick={() => setComposeOpen(true)}><Plus size={17}/> New message</button></div>}
         </div>
       </div>
-      <button className={"chat-floating-plus " + (composeVisible ? "is-visible" : "is-hidden")} onClick={() => setComposeOpen(true)} aria-label="Start a new message"><Plus size={25}/></button>
+      {!selected && <button className={"chat-floating-plus " + (composeVisible ? "is-visible" : "is-hidden")} onClick={() => setComposeOpen(true)} aria-label="Start a new message"><Plus size={25}/></button>}
       {composeOpen && <div className="chat-modal-backdrop chat-compose-screen" onClick={() => setComposeOpen(false)}><div className="chat-compose-modal chat-compose-fullscreen" onClick={event => event.stopPropagation()}>
         <div className="chat-compose-head chat-compose-x-head"><button type="button" className="chat-compose-cancel" onClick={() => setComposeOpen(false)}>Cancel</button><b>New message</b><span/></div>
         <label className="chat-search chat-compose-to"><b>To:</b><input value={composeSearch} onChange={event => setComposeSearch(event.target.value)} placeholder="Name, handle, or number"/></label>
-        <div className="chat-compose-list"><button type="button" className="chat-create-group-row" onClick={() => onNotice("Group conversations are not yet supported in direct messages.")}><span><UsersRound size={22}/></span><b>Create a group</b><ChevronRight size={21}/></button>{peopleLoading ? <div className="chat-empty">Finding people…</div> : people.length ? people.map(member => <div key={member.id} className="chat-person-item" role="button" tabIndex={0} onKeyDown={event => { if(event.key === 'Enter' || event.key === ' ') void startConversation(member); }} onClick={() => void startConversation(member)}><button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); onOpenProfile(member.id); }} aria-label={'Open ' + displayName(member) + ' profile'}>{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</button><span><b><button type="button" className="chat-name-profile" onClick={event => { event.stopPropagation(); onOpenProfile(member.id); }}>{displayName(member)}</button></b><small>{member.username ? '@' + member.username : 'Calabar Connect member'}</small></span><Plus size={17}/></div>) : <div className="chat-empty"><UserRound size={26}/><b>No people found</b><p>Follow members or try another name.</p></div>}</div>
+        <div className="chat-compose-list"><button type="button" className="chat-create-group-row" onClick={() => onNotice("Group conversations are not yet supported in direct messages.")}><span><UsersRound size={22}/></span><b>Create a group</b><ChevronRight size={21}/></button>{peopleLoading ? <div className="chat-empty">Finding people…</div> : people.length ? people.map(member => <div key={member.id} className="chat-person-item" role="button" tabIndex={0} onKeyDown={event => { if(event.key === 'Enter' || event.key === ' ') void startConversation(member); }} onClick={() => void startConversation(member)}><button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); onOpenProfile(member.id); }} aria-label={'Open ' + displayName(member) + ' profile'}>{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</button><span><b className="chat-name-profile">{displayName(member)}</b><small>{member.username ? '@' + member.username : 'Calabar Connect member'}</small></span><Plus size={17}/></div>) : <div className="chat-empty"><UserRound size={26}/><b>No people found</b><p>Follow members or try another name.</p></div>}</div>
       </div></div>}
     </section>
   );
