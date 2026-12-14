@@ -34,7 +34,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [attachment, setAttachment] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
-  const [ownMember, setOwnMember] = useState<Member | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -132,7 +131,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (error) throw error;
       if (profileError) throw profileError;
       setPrivacy(ownProfile?.message_privacy || 'everyone');
-      setOwnMember({ id: userId, ...ownProfile });
       const conversationRows = (rows || []) as any[];
       if (!conversationRows.length) { setConversations([]); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
@@ -211,7 +209,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         void loadInbox();
         if (selected?.id && conversationId === selected.id) void loadMessages(selected.id);
         if (payload.eventType === 'INSERT' && payload.new?.sender_id !== userId) {
-          const senderName = selected?.id === conversationId ? displayName(selected.other) : 'Someone';
           // Unread conversation count is shown on the Chats tab; do not create a separate notification.
         }
       })
