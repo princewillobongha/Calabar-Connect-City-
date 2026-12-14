@@ -254,7 +254,7 @@ export default function App() {
   useEffect(() => {
     const id=user?.userId||user?.id; if(!id) { setUnreadNotifications(0); return; }
     let live=true;
-    const refresh=async()=>{try{const r=await api.get('/api/notifications');const items=r.data?.items||[];if(live){setUnreadNotifications(items.filter((n:any)=>!n.read).length);if(memberPanel==='notifications')setMemberItems(items);}}catch{}};
+    const refresh=async()=>{try{const r=await api.get('/api/notifications');const items=r.data?.items||[];if(live){const feedItems=items.filter((n:any)=>n.kind!=='direct_message');setUnreadNotifications(feedItems.filter((n:any)=>!n.read).length);if(memberPanel==='notifications')setMemberItems(feedItems);}}catch{}};
     void refresh();
     const channel=supabase.channel('calabar-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+id},()=>{void refresh();}).subscribe();
     return ()=>{live=false;void supabase.removeChannel(channel);};
@@ -872,8 +872,9 @@ export default function App() {
       }
       const path = kind === 'friends' ? '/api/friends' : '/api/notifications';
       const result = await api.get(path);
-      setMemberItems(result.data?.items || []);
-      if(kind==='notifications')setUnreadNotifications((result.data?.items||[]).filter((n:any)=>!n.read).length);
+      const panelItems=kind==='notifications'?(result.data?.items||[]).filter((n:any)=>n.kind!=='direct_message'):(result.data?.items||[]);
+      setMemberItems(panelItems);
+      if(kind==='notifications')setUnreadNotifications(panelItems.filter((n:any)=>!n.read).length);
     } catch {
       setNotice('Could not load this area. Please try again.');
     }
