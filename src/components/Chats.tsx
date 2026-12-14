@@ -211,7 +211,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           const incoming = payload.new as ChatMessage;
           void (async () => {
             let image_display_url = incoming.image_url || undefined;
-            if (incoming.image_url && !/^https?:\\/\\//i.test(incoming.image_url)) {
+            if (incoming.image_url && !incoming.image_url.startsWith('http://') && !incoming.image_url.startsWith('https://')) {
               const { data: signed } = await supabase.storage.from('direct-messages').createSignedUrl(incoming.image_url, 3600);
               image_display_url = signed?.signedUrl;
             }
