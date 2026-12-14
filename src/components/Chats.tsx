@@ -185,8 +185,10 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
       if (followsError) throw followsError;
       const canMessageDirectly = !!follows;
       const recipientPrivacy = recipient?.message_privacy || 'everyone';
-      if (!canMessageDirectly && recipientPrivacy !== 'everyone') {
-        throw new Error(recipientPrivacy === 'nobody' ? 'This member is not accepting new message requests.' : 'This member only accepts messages from people they follow.');
+      const recipientFollowsRequester = !!follows;
+      const canRequest = recipientPrivacy === 'everyone' || (recipientPrivacy === 'following' && recipientFollowsRequester);
+      if (!canMessageDirectly && !canRequest) {
+        throw new Error(recipientPrivacy === 'nobody' ? 'This member is not accepting new message requests.' : 'This member only accepts requests from people they follow.');
       }
       const [user_a, user_b] = [userId, member.id].sort();
       const { data: created, error: createError } = await supabase.from('conversations').insert({
@@ -229,11 +231,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
         throw error;
       }
       const otherId = selected.user_a === userId ? selected.user_b : selected.user_a;
-      const notificationResult = await supabase.from('notifications').insert({
-        user_id: otherId, actor_id: userId, kind: 'direct_message', title: 'New message',
-        body: body ? body.slice(0, 140) : 'Sent you a photo', target_url: 'chat://' + selected.id,
-      });
-      if (notificationResult.error) onNotice('Your message was sent, but the notification could not be delivered.');
+      // A database trigger creates the recipient notification atomically and securely.
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
       setDraft('');
