@@ -3084,3 +3084,8 @@ html.dark-mode .chats-x-header .chat-settings-icon:hover { background:#1c2b23; }
 .chat-list-filters button.active { background:var(--accent-soft,#e6f1e8); color:var(--accent,#2d6942); }
 html.dark-mode .chat-list-filters button { background:#24352b; color:#d7e2da; }
 html.dark-mode .chat-list-filters button.active { background:#315b3f; color:#fff; }
+
+.chat-disappearing-setting { display:grid; gap:7px; padding:10px 12px; border-bottom:1px solid var(--line,#e4e9e3); color:var(--muted,#748078); font-size:12px; }
+.chat-disappearing-setting select { width:100%; border:1px solid var(--line,#dfe5df); border-radius:9px; padding:8px 10px; background:var(--surface,#fff); color:inherit; }
+.chat-disappearing-banner { padding:9px 14px; text-align:center; background:var(--soft,#f2f5f0); color:var(--muted,#66746b); font-size:11px; border-bottom:1px solid var(--line,#e6ebe5); }
+html.dark-mode .chat-disappearing-banner { background:#1c2a22; color:#d4e0d7; border-color:#304236; }
