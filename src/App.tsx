@@ -1250,22 +1250,6 @@ export default function App() {
               </section>
             </>
           )}
-          {!memberPanel && active === 'Chats' && (
-            <section className="member-panel chats-page">
-              <div className="page-title">
-                <div>
-                  <div className="eyebrow muted">CALABAR CONNECT CITY</div>
-                  <h1>Messages</h1>
-                  <p>Private conversations with people in your network.</p>
-                </div>
-              </div>
-              <div className="empty-state">
-                <MessageCircle size={30}/>
-                <h3>Your chats will appear here</h3>
-                <p>We're preparing the secure messaging inbox, message requests and new-chat flow.</p>
-              </div>
-            </section>
-          )}
           {!memberPanel && active === 'Search' && <section className="search-page"><div className="page-title"><div><h1>Calabar Connect City</h1></div></div><form className="search-page-form" onSubmit={e=>{e.preventDefault();void searchPeople();}}><Search size={20}/><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} placeholder="Search Calabar Connect City"/><button className="primary-btn" type="submit">Search</button></form><div className="search-results-list">{people.filter((person:any)=>person.id!==(user?.userId||user?.id)).map((person:any)=><article className="search-person-card" key={person.id}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{person.display_name||person.full_name||person.username} {person.is_verified&&<BadgeCheck size={15} className="verified-badge"/>}</b><small>@{person.username||'member'}</small><p>{person.bio||person.city||'Calabar Connect City member'}</p><div className="people-card-actions"><button className="primary-btn" onClick={()=>void openPublicProfile(person.id)}>View profile</button><button className="ghost-btn" onClick={()=>void togglePersonFollow(person)}>{person.is_following?'Following · Unfollow':'Follow'}</button></div></div></article>)}{people.length===0&&<div className="empty-state"><Search size={28}/><h3>{peopleQuery?'No members found':'No members yet'}</h3><p>{peopleQuery?'Try a different name or username.':'New members will appear here when they create accounts.'}</p></div>}</div></section>}
           {!memberPanel && active === 'Businesses' && (
             <section className="business-directory-page">
