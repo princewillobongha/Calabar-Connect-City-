@@ -97,7 +97,7 @@ begin
   on conflict(user_id, conversation_id) do update
     set cleared_at = excluded.cleared_at, deleted_at = null, updated_at = now();
 end;
-$;
+$$;
 
 create or replace function public.delete_direct_conversation(p_conversation_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
@@ -111,7 +111,7 @@ begin
   on conflict(user_id, conversation_id) do update
     set cleared_at = excluded.cleared_at, deleted_at = excluded.deleted_at, updated_at = now();
 end;
-$;
+$$;
 
 revoke all on function public.clear_direct_conversation(uuid) from public;
 revoke all on function public.delete_direct_conversation(uuid) from public;
@@ -128,7 +128,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists messages_restore_deleted_conversation on public.messages;
 create trigger messages_restore_deleted_conversation
 after insert on public.messages
