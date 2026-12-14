@@ -31,6 +31,10 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
   const [privacy, setPrivacy] = useState<'everyone' | 'following' | 'nobody'>('everyone');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [listFilter, setListFilter] = useState<'all' | 'unread'>('all');
+  const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
+  const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -140,6 +144,7 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
   });
   const unreadTotal = conversations.reduce((sum, item) => sum + (item.unread || 0), 0);
+  const filteredConversations = visibleConversations.filter(item => listFilter === 'all' || (item.unread || 0) > 0);
 
   const loadFollowing = async (term = '') => {
     if (!userId) return;
@@ -302,6 +307,62 @@ export default function Chats({ userId, onNotice, onSignIn }: { userId?: string;
       onNotice('Report submitted to the Calabar Connect City safety team.');
     } catch (error: any) {
       onNotice(error?.message || 'Could not submit your report.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+
+  const loadBlockedMembers = async () => {
+    if (!userId) return;
+    setBlockedLoading(true);
+    try {
+      const { data: blocks, error } = await supabase.from('user_blocks').select('blocked_id').eq('blocker_id', userId);
+      if (error) throw error;
+      const ids = [...new Set((blocks || []).map((row: any) => row.blocked_id).filter(Boolean))];
+      if (!ids.length) { setBlockedMembers([]); return; }
+      const { data, error: peopleError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', ids);
+      if (peopleError) throw peopleError;
+      setBlockedMembers((data || []) as Member[]);
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not load blocked members.');
+    } finally {
+      setBlockedLoading(false);
+    }
+  };
+
+  const unblockMember = async (member: Member) => {
+    if (!userId || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from('user_blocks').delete().eq('blocker_id', userId).eq('blocked_id', member.id);
+      if (error) throw error;
+      setBlockedMembers(current => current.filter(item => item.id !== member.id));
+      onNotice(displayName(member) + ' has been unblocked.');
+      await loadInbox();
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not unblock this member.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const enableNotifications = async () => {
+    if (!('Notification' in window)) { onNotice('This browser does not support desktop notifications.'); return; }
+    const permission = await Notification.requestPermission();
+    onNotice(permission === 'granted' ? 'Message notifications are enabled on this device.' : 'Notifications are blocked. Allow them in your browser site settings.');
+  };
+
+  const markAllRead = async () => {
+    if (!userId || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from('messages').update({ read_at: new Date().toISOString() }).neq('sender_id', userId).is('read_at', null);
+      if (error) throw error;
+      await loadInbox();
+      onNotice('All messages marked as read.');
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not mark messages as read.');
     } finally {
       setBusy(false);
     }
