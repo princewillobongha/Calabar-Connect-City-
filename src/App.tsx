@@ -113,6 +113,8 @@ export default function App() {
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [viewedPostIds, setViewedPostIds] = useState<Set<string>>(() => new Set());
+  const [followedAuthorIds, setFollowedAuthorIds] = useState<Set<string>>(() => new Set());
   const [active, setActive] = useState('Discover');
   const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem('ccc-theme') === 'dark'; } catch { return false; } });
   useEffect(() => { document.documentElement.classList.toggle('dark-mode', darkMode); try { localStorage.setItem('ccc-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
@@ -316,6 +318,41 @@ export default function App() {
       authListener.subscription.unsubscribe();
     };
   }, []);
+  useEffect(() => {
+    const viewerId = user?.userId || user?.id;
+    if (!viewerId) { setViewedPostIds(new Set()); setFollowedAuthorIds(new Set()); return; }
+    let live = true;
+    void Promise.all([
+      supabase.from('community_post_views').select('post_id').eq('user_id', viewerId),
+      supabase.from('community_follows').select('followed_id').eq('follower_id', viewerId),
+    ]).then(([views, follows]) => {
+      if (!live) return;
+      if (!views.error) setViewedPostIds(new Set((views.data || []).map((row:any) => row.post_id)));
+      if (!follows.error) setFollowedAuthorIds(new Set((follows.data || []).map((row:any) => row.followed_id)));
+    });
+    return () => { live = false; };
+  }, [user?.userId, user?.id]);
+  useEffect(() => {
+    if (active !== 'Community') return;
+    let live = true;
+    void api.get('/api/posts').then(result => {
+      if (live) setPosts(Array.from(new Map((result.data?.items || []).map((item:any) => [item.id, item])).values()) as Post[]);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [active]);
+  const rankedCommunityPosts = useMemo(() => {
+    const now = Date.now();
+    return [...posts].sort((left:any, right:any) => {
+      const score = (post:any) => {
+        const ageHours = Math.max(0, (now - new Date(post.created_at || now).getTime()) / 3600000);
+        return (post.pinned_at ? 100000 : 0)
+          + (viewedPostIds.has(post.id) ? 0 : 1000)
+          + (followedAuthorIds.has(post.author_id) ? 250 : 0)
+          + 100 / (1 + ageHours / 8);
+      };
+      return score(right) - score(left);
+    });
+  }, [posts, viewedPostIds, followedAuthorIds]);
   const filteredMarketplace = useMemo(() => {
     const term = marketplaceQuery.trim().toLowerCase();
     const categoryNeedle = ({'Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Jobs & Opportunities':'job'} as Record<string,string>)[category] || category.toLowerCase();
@@ -641,7 +678,14 @@ export default function App() {
   const voteGroupPoll = async (poll:any, optionIndex:number) => {if(!requireMember('Sign in to vote in a poll.'))return;try{const {error}=await supabase.from('community_group_poll_votes').upsert({poll_id:poll.id,user_id:user?.userId||user?.id,option_index:optionIndex},{onConflict:'poll_id,user_id'});if(error)throw error;await openGroup(selectedGroup);setNotice('Your vote has been saved.');}catch(e:any){setNotice(e?.message||'Could not save your vote.');}};
   const deleteGroupPost = async (post:any) => {if(!selectedGroup||!window.confirm('Delete this post from the group?'))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/posts/'+post.id);await openGroup(selectedGroup);setNotice('Group post deleted.');}catch(e:any){setNotice(e?.message||'Could not delete this group post.');}};
   const removeGroupMember = async (member:any) => {if(!selectedGroup||!window.confirm('Remove this member from the group?'))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/members/'+member.user_id);await openGroup(selectedGroup);setNotice('Member removed from the group.');}catch(e:any){setNotice(e?.message||'Could not remove this member.');}};
-  const openPost = async (post:any) => {setCommentDraft('');setSelectedPostComments([]);setSelectedPost(post);};
+  const openPost = async (post:any) => {
+    setCommentDraft('');setSelectedPostComments([]);setSelectedPost(post);
+    const viewerId = user?.userId || user?.id;
+    if (viewerId && post?.id) {
+      setViewedPostIds(previous => new Set(previous).add(post.id));
+      void supabase.from('community_post_views').upsert({ user_id: viewerId, post_id: post.id, viewed_at: new Date().toISOString() }, { onConflict: 'user_id,post_id' });
+    }
+  };
   const togglePostComments = async (post:any) => {
     if(!isAdmin){setNotice('Admin access required.');return;}
     const enabled=!post.comments_enabled;
@@ -1429,7 +1473,7 @@ export default function App() {
               <div className="community-intro"><div className="community-avatar"><MessageCircle size={23}/></div><div><b>What's happening in your Calabar?</b><p>Share a tip, ask a question, or give a local business a shout-out.</p></div></div>
               <div className="feed-list">
                 {posts.length ? (
-                  [...posts].sort((a,b)=>Number(!!b.pinned_at)-Number(!!a.pinned_at)).map(p => (
+                  rankedCommunityPosts.map(p => (
                     <article className={'feed-card '+(p.pinned_at?'feed-card-pinned':'')} key={p.id} onClick={e=>{if(!(e.target as HTMLElement).closest('button,input,form,a'))void openPost(p);}} onKeyDown={e=>{if(e.key==='Enter'&&!(e.target as HTMLElement).closest('button,input,form,a'))void openPost(p);}} tabIndex={0}>
                       {p.pinned_at&&<span className="post-pin-indicator" aria-label="Pinned post" title="Pinned post"><Pin size={17}/></span>}
                       <button className="feed-avatar feed-avatar-button" aria-label={'View '+(p.author||'member')+' profile'} onClick={()=>p.author_id&&void openPublicProfile(p.author_id)}>{p.avatar_url ? <img src={p.avatar_url} alt="" /> : (p.author || 'C').slice(0, 1).toUpperCase()}</button>
