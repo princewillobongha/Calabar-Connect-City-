@@ -117,7 +117,7 @@ export default function App() {
   const [followedAuthorIds, setFollowedAuthorIds] = useState<Set<string>>(() => new Set());
   const [active, setActive] = useState('Discover');
   const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem('ccc-theme') === 'dark'; } catch { return false; } });
-  useEffect(() => { document.documentElement.classList.toggle('dark-mode', darkMode); try { localStorage.setItem('ccc-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
+  useEffect(() => { document.documentElement.classList.toggle('dark-mode', darkMode); document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'; try { localStorage.setItem('ccc-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
   const [category, setCategory] = useState('All');
 
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
@@ -994,6 +994,7 @@ export default function App() {
         <a className="brand brand-logo-only" href="#home" aria-label="Calabar Connect City home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark">Calabar Connect City</span></a>
   
         <div className="top-actions">
+          <button className="icon-btn theme-toggle" type="button" onClick={() => setDarkMode(v => !v)} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} title={darkMode ? "Switch to light mode" : "Switch to dark mode"}>{darkMode ? <Sun size={19}/> : <Moon size={19}/>}<span className="theme-toggle-label">{darkMode ? "Light mode" : "Dark mode"}</span></button>
           <button className="icon-btn header-search" aria-label="Search members" onClick={()=>{setActive('Search');setSelectedGroup(null);setMemberPanel(null);setPeopleQuery('');void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.'));}}>
             <Search size={19}/>
           </button>
@@ -1110,7 +1111,7 @@ export default function App() {
         </aside>
         <main className="main-content">
           {memberPanel && (
-            <section className="member-panel">
+            <section className={"member-panel " + (memberPanel === "notifications" ? "notification-fullscreen" : "")}>
               <div className="page-title">
                 <div>
                   <div className="eyebrow muted">YOUR ACCOUNT</div>
