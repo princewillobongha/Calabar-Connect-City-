@@ -4,7 +4,7 @@ import { ArrowLeft, BadgeCheck, Check, CheckCheck, ImagePlus, MessageCircle, Mor
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
-type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody' };
+type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; verified_until?: string | null; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody' };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
 type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
 type ChatProduct = ProductEnquiry & { description?: string; location?: string };
@@ -13,7 +13,7 @@ type Conversation = { id: string; user_a: string; user_b: string; status: 'pendi
 const displayName = (member?: Member | null) => member?.display_name || member?.username || 'Calabar member';
 const initials = (member?: Member | null) => displayName(member).trim().slice(0, 1).toUpperCase() || 'M';
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
+const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';\nconst isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
 
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -48,7 +48,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const settingsSheetRef = useRef<HTMLDivElement | null>(null);
   const inboxLoadedRef = useRef(false);
   const selectedConversationRef = useRef<Conversation | null>(null);
-  const conversationsRef = useRef<Conversation[]>([]);
+  const conversationsRef = useRef<Conversation[]>([]);\n  const clearedAtByConversationRef = useRef<Map<string, string | null>>(new Map());
   useEffect(() => { selectedConversationRef.current = selected; }, [selected]);
   useEffect(() => { conversationsRef.current = conversations; }, [conversations]);
   const chatViewportRef = useRef<HTMLElement | null>(null);
@@ -99,7 +99,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (!sellerId || sellerId === userId) { onNotice('You cannot contact yourself about your own listing.'); onProductEnquiryHandled?.(); return; }
       try {
         const [{ data: seller, error: sellerError }, { data: existing, error: existingError }] = await Promise.all([
-          supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible,message_privacy').eq('id', sellerId).single(),
+          supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible,message_privacy').eq('id', sellerId).single(),
           supabase.from('conversations').select('*').or('and(user_a.eq.' + userId + ',user_b.eq.' + sellerId + '),and(user_a.eq.' + sellerId + ',user_b.eq.' + userId + ')').maybeSingle()
         ]);
         if (sellerError) throw sellerError;
@@ -151,13 +151,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       setPrivacy(ownProfile?.message_privacy || 'everyone');
       const allConversationRows = (rows || []) as any[];
       if (!allConversationRows.length) { setConversations([]); setSelected(null); return; }
-      const stateMap = new Map((userStates || []).map((state:any) => [state.conversation_id, state]));
+      const stateMap = new Map((userStates || []).map((state:any) => [state.conversation_id, state]));\n      clearedAtByConversationRef.current = new Map((userStates || []).map((state:any) => [state.conversation_id, state.cleared_at || null]));
       const conversationRows = allConversationRows.filter(row => !stateMap.get(row.id)?.deleted_at);
       if (!conversationRows.length) { setConversations([]); setSelected(null); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
       const ids = conversationRows.map(row => row.id);
       const [{ data: members, error: memberError }, { data: recent, error: recentError }, { data: unreadRows, error: unreadError }] = await Promise.all([
-        supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible').in('id', otherIds),
+        supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', otherIds),
         supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(300),
         supabase.from('messages').select('conversation_id,created_at').in('conversation_id', ids).neq('sender_id', userId).is('read_at', null),
       ]);
@@ -199,46 +199,47 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
 
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true);
+    setMessages([]);
     try {
-      const { data: state } = await supabase.from('conversation_user_state').select('cleared_at').eq('user_id', userId).eq('conversation_id', conversationId).maybeSingle();
+      // Reuse cleared_at fetched with the inbox instead of waiting for another request.
+      const clearedAt = clearedAtByConversationRef.current.get(conversationId);
       let messageQuery = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').eq('conversation_id', conversationId);
-      if (state?.cleared_at) messageQuery = messageQuery.gt('created_at', state.cleared_at);
+      if (clearedAt) messageQuery = messageQuery.gt('created_at', clearedAt);
       const { data, error } = await messageQuery.order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
       const pageRows = (data || []) as ChatMessage[];
       const rows = pageRows.slice().reverse();
       oldestMessageCursorRef.current = rows[0]?.created_at || null;
       setHasMoreMessages(pageRows.length === 60);
-      const senderIds = [...new Set(rows.map(row => row.sender_id))];
-      const senderRequest = senderIds.length
-        ? supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', senderIds)
-        : Promise.resolve({ data: [] as Member[], error: null });
-      const hydratedRowsRequest = Promise.all(rows.map(async row => {
-        let image_display_url = row.image_url || undefined;
-        if (row.image_url && !/^https?:\/\//i.test(row.image_url)) {
-          const { data: signed, error: signedError } = await supabase.storage.from('direct-messages').createSignedUrl(row.image_url, 3600);
-          image_display_url = signedError ? undefined : signed?.signedUrl;
-        }
-        return { ...row, image_display_url };
-      }));
-      const [{ data: senderRows, error: senderError }, hydratedRows] = await Promise.all([senderRequest, hydratedRowsRequest]);
-      if (senderError) throw senderError;
-      const senderMap = new Map<string, Member>(((senderRows || []) as Member[]).map(member => [member.id, member]));
-      const hydrated = hydratedRows.map(row => ({ ...row, sender: senderMap.get(row.sender_id) }));
-      setMessages(hydrated);
+
+      // Show text immediately; private image signing continues in the background.
+      setMessages(rows.map(row => ({ ...row, image_display_url: row.image_url || undefined })));
+      setMessagesLoading(false);
       const readAt = new Date().toISOString();
       setConversations(previous => previous.map(item => item.id === conversationId ? { ...item, unread: 0 } : item));
       setMessages(previous => previous.map(message => message.sender_id !== userId && !message.read_at ? { ...message, read_at: readAt } : message));
       void supabase.from('messages').update({ read_at: readAt }).eq('conversation_id', conversationId).neq('sender_id', userId).is('read_at', null);
-      window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }), 20);
+      requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }));
+
+      const privateImages = rows.filter(row => row.image_url && !/^https?:\/\//i.test(row.image_url));
+      if (privateImages.length) {
+        void Promise.all(privateImages.map(async row => {
+          const { data: signed } = await supabase.storage.from('direct-messages').createSignedUrl(row.image_url!, 3600);
+          return { id: row.id, url: signed?.signedUrl };
+        })).then(signedRows => {
+          if (selectedConversationRef.current?.id !== conversationId) return;
+          const signedMap = new Map(signedRows.map(item => [item.id, item.url]));
+          setMessages(previous => previous.map(message => signedMap.has(message.id)
+            ? { ...message, image_display_url: signedMap.get(message.id) }
+            : message));
+        });
+      }
     } catch (error: any) {
       onNotice(error?.message || 'Could not load this conversation.');
     } finally {
       setMessagesLoading(false);
     }
-  }, [userId, onNotice]);
-
-  useEffect(() => {
+  }, [userId, onNotice]);useEffect(() => {
     void loadInbox();
     const channel = supabase.channel('direct-chat-live-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload: any) => {
@@ -309,7 +310,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       let senderRows: Member[] = [];
       if (senderIds.length) {
         const { data, error: senderError } = await supabase.from('profiles')
-          .select('id,username,display_name,avatar_url,is_verified')
+          .select('id,username,display_name,avatar_url,is_verified,verified_until')
           .in('id', senderIds);
         if (senderError) throw senderError;
         senderRows = (data || []) as Member[];
@@ -372,7 +373,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (error) throw error;
         const ids = [...new Set((follows || []).map((row: any) => row.followed_id).filter((id: string) => id !== userId))];
         if (!ids.length) { if (live) setFollowedMembers([]); return; }
-        const { data, error: memberError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible').in('id', ids).order('display_name').limit(150);
+        const { data, error: memberError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', ids).order('display_name').limit(150);
         if (memberError) throw memberError;
         if (live) setFollowedMembers((data || []) as Member[]);
       } catch (error: any) { if (live) onNotice(error?.message || 'Could not load the people you follow.'); }
@@ -403,12 +404,12 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (error) throw error;
         const ids = [...new Set((follows || []).map((row: any) => row.followed_id).filter((id: string) => id !== userId))];
         if (!ids.length) { setPeople([]); return; }
-        const { data, error: peopleError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible').in('id', ids).order('display_name').limit(100);
+        const { data, error: peopleError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', ids).order('display_name').limit(100);
         if (peopleError) throw peopleError;
         setPeople((data || []) as Member[]);
       } else {
         const needle = term.trim().replace(/[%,()]/g, ' ').slice(0, 60);
-        const { data, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,presence,presence_visible').neq('id', userId).or('display_name.ilike.%' + needle + '%,username.ilike.%' + needle + '%').order('display_name').limit(50);
+        const { data, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').neq('id', userId).or('display_name.ilike.%' + needle + '%,username.ilike.%' + needle + '%').order('display_name').limit(50);
         if (error) throw error;
         setPeople((data || []) as Member[]);
       }
@@ -624,7 +625,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (error) throw error;
       const ids = [...new Set((blocks || []).map((row: any) => row.blocked_id).filter(Boolean))];
       if (!ids.length) { setBlockedMembers([]); return; }
-      const { data, error: peopleError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', ids);
+      const { data, error: peopleError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').in('id', ids);
       if (peopleError) throw peopleError;
       setBlockedMembers((data || []) as Member[]);
     } catch (error: any) {
@@ -712,7 +713,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
                 <button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }} aria-label={'Open ' + displayName(item.other) + ' profile'}>{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</button>
-                <span className="chat-list-copy"><b><span className="chat-name-profile">{displayName(item.other)}</span> {item.other?.is_verified && <BadgeCheck size={14} className="verified-badge" aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
+                <span className="chat-list-copy"><b><span className="chat-name-profile">{displayName(item.other)}</span> {isAdminVerified(item.other) && <BadgeCheck size={14} className="verified-badge" aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
               </div>
             )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : 'Start a conversation with someone you follow.'}</p></div>}
@@ -729,7 +730,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           {selected ? <>
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => { const list = chatViewportRef.current?.querySelector('.chat-list') as HTMLElement | null; setComposeVisible((list?.scrollTop ?? lastListScroll.current) < 12); setSelected(null); }} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
-              <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b>{displayName(selected.other)} {selected.other?.is_verified && <BadgeCheck size={15} className="verified-badge" aria-label="Verified account"/>}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></span></button>
+              <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b>{displayName(selected.other)} {isAdminVerified(selected.other) && <BadgeCheck size={15} className="verified-badge" aria-label="Verified account"/>}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></span></button>
               <div className="chat-more-wrap" ref={actionMenuRef}><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><label className="chat-disappearing-setting"><span>Disappearing messages</span><select disabled={busy} value={selected.disappearing_seconds || 0} onChange={event => void updateDisappearing(Number(event.target.value))}><option value={0}>Off</option><option value={86400}>24 hours</option><option value={604800}>7 days</option><option value={7776000}>90 days</option></select></label><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void clearConversation()}><X size={15}/> Clear conversation</button><button onClick={() => void blockMember()}><ShieldAlert size={15}/> Block messages</button><button className="chat-danger-action" onClick={() => void deleteConversation()}><X size={15}/> Delete conversation</button></div>}</div>
             </div>
             {(selected.disappearing_seconds || 0) > 0 && <div className="chat-disappearing-banner">Disappearing messages are on. New messages disappear after {selected.disappearing_seconds === 86400 ? '24 hours' : selected.disappearing_seconds === 604800 ? '7 days' : '90 days'}.</div>}
