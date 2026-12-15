@@ -159,14 +159,12 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (!conversationRows.length) { setConversations([]); setSelected(null); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
       const ids = conversationRows.map(row => row.id);
-      const [{ data: members, error: memberError }, { data: recent, error: recentError }, { data: unreadRows, error: unreadError }] = await Promise.all([
+      const [{ data: members, error: memberError }, { data: recent, error: recentError }] = await Promise.all([
         supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', otherIds),
         supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(300),
-        Promise.resolve({ data: null, error: null }),
       ]);
       if (memberError) throw memberError;
       if (recentError) throw recentError;
-      if (unreadError) throw unreadError;
       const memberMap = new Map((members || []).map((member: any) => [member.id, member]));
       const previewMap = new Map<string, ChatMessage>();
       for (const message of (recent || []) as ChatMessage[]) {
