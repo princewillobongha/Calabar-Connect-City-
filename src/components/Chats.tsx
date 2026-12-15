@@ -23,6 +23,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [olderMessagesLoading, setOlderMessagesLoading] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [search, setSearch] = useState('');
   const [composeSearch, setComposeSearch] = useState('');
   const [composeOpen, setComposeOpen] = useState(false);
@@ -39,6 +41,9 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const [blockedMembers, setBlockedMembers] = useState<Member[]>([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messagesViewportRef = useRef<HTMLDivElement | null>(null);
+  const oldestMessageCursorRef = useRef<string | null>(null);
+  const loadingOlderRef = useRef(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const settingsSheetRef = useRef<HTMLDivElement | null>(null);
   const inboxLoadedRef = useRef(false);
@@ -194,7 +199,10 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (state?.cleared_at) messageQuery = messageQuery.gt('created_at', state.cleared_at);
       const { data, error } = await messageQuery.order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
-      const rows = ((data || []) as ChatMessage[]).reverse();
+      const pageRows = (data || []) as ChatMessage[];
+      const rows = pageRows.slice().reverse();
+      oldestMessageCursorRef.current = rows[0]?.created_at || null;
+      setHasMoreMessages(pageRows.length === 60);
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
       let senders: Member[] = [];
       if (senderIds.length) {
@@ -272,8 +280,57 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     return () => { void supabase.removeChannel(channel); };
   }, [userId, loadInbox, onNotice]);
 
+  const loadOlderMessages = useCallback(async () => {
+    const conversationId = selectedConversationRef.current?.id;
+    const cursor = oldestMessageCursorRef.current;
+    if (!conversationId || !cursor || !hasMoreMessages || loadingOlderRef.current) return;
+    loadingOlderRef.current = true;
+    setOlderMessagesLoading(true);
+    const viewport = messagesViewportRef.current;
+    const oldHeight = viewport?.scrollHeight || 0;
+    const oldTop = viewport?.scrollTop || 0;
+    try {
+      let query = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at')
+        .eq('conversation_id', conversationId).lt('created_at', cursor);
+      const { data: state } = await supabase.from('conversation_user_state').select('cleared_at').eq('user_id', userId).eq('conversation_id', conversationId).maybeSingle();
+      if (state?.cleared_at) query = query.gt('created_at', state.cleared_at);
+      const { data, error } = await query.order('created_at', { ascending: false }).limit(60);
+      if (error) throw error;
+      const pageRows = (data || []) as ChatMessage[];
+      if (!pageRows.length) { setHasMoreMessages(false); return; }
+      const rows = pageRows.slice().reverse();
+      const senderIds = [...new Set(rows.map(row => row.sender_id))];
+      const { data: senderRows, error: senderError } = senderIds.length
+        ? await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', senderIds)
+        : { data: [], error: null };
+      if (senderError) throw senderError;
+      const senderMap = new Map<string, Member>((senderRows || []).map((member: any) => [member.id, member]));
+      const hydrated = await Promise.all(rows.map(async row => {
+        let image_display_url = row.image_url || undefined;
+        if (row.image_url && !/^https?:\/\//i.test(row.image_url)) {
+          const { data: signed, error: signedError } = await supabase.storage.from('direct-messages').createSignedUrl(row.image_url, 3600);
+          image_display_url = signedError ? undefined : signed?.signedUrl;
+        }
+        return { ...row, sender: senderMap.get(row.sender_id), image_display_url };
+      }));
+      oldestMessageCursorRef.current = rows[0]?.created_at || cursor;
+      setHasMoreMessages(pageRows.length === 60);
+      setMessages(previous => [...hydrated, ...previous.filter(message => !hydrated.some(older => older.id === message.id))]);
+      requestAnimationFrame(() => {
+        if (viewport) viewport.scrollTop = viewport.scrollHeight - oldHeight + oldTop;
+      });
+    } catch (error: any) {
+      onNotice(error?.message || 'Could not load older messages.');
+    } finally {
+      loadingOlderRef.current = false;
+      setOlderMessagesLoading(false);
+    }
+  }, [userId, hasMoreMessages, onNotice]);
+
   useEffect(() => {
     setActionOpen(false);
+    setHasMoreMessages(false);
+    oldestMessageCursorRef.current = null;
     if (selected?.id) void loadMessages(selected.id);
     else setMessages([]);
   }, [selected?.id, loadMessages]);
@@ -669,7 +726,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
              {activeProductContext && selected.other?.id === activeProductContext.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{activeProductContext.image && <img src={activeProductContext.image} alt={activeProductContext.title}/>}<div><b>{activeProductContext.title}</b><strong>{activeProductContext.price}</strong><small>Seller: {activeProductContext.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
             {selected.status === 'pending' && selected.requested_by === userId && <div className="chat-request-note">Your message request is waiting for {displayName(selected.other)}. You can send one introductory message until it is accepted.</div>}
-            <div className="chat-messages">
+            <div className="chat-messages" ref={messagesViewportRef} onScroll={event => { if (event.currentTarget.scrollTop <= 48 && hasMoreMessages && !olderMessagesLoading) void loadOlderMessages(); }}>
+              {olderMessagesLoading && <div className="chat-history-loading">Loading older messages…</div>}
               {messagesLoading ? <div className="chat-empty">Loading messages…</div> : messages.length ? messages.map(message => {
                 const mine = message.sender_id === userId;
                 return <div key={message.id} className={'chat-message-row ' + (mine ? 'mine' : '')}><div className="chat-message-bubble">{message.body && <p>{message.body}</p>}{message.image_display_url && <img className="chat-message-image" src={message.image_display_url} alt="Shared image"/>}<small>{formatTime(message.created_at)} {mine && (message.read_at ? <CheckCheck size={13}/> : <Check size={13}/>)}</small></div></div>;
