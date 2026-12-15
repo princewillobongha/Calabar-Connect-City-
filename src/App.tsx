@@ -132,7 +132,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 3000);
+    const timer = window.setTimeout(() => setNotice(''), 2000);
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
@@ -298,21 +298,13 @@ export default function App() {
         setUser((previous:any) => ({...u, userId:u.id, email:u.email, name:u.user_metadata?.display_name || u.user_metadata?.full_name || previous?.name || u.email?.split('@')[0] || 'Calabar Member'}));
       } else if (event === 'SIGNED_OUT') setUser(null);
     });
-    Promise.all([
-      auth.getUser().catch((): null => null),
-      api.get('/api/listings').catch(() => ({ data: { items: [] as any[] } })),
-      api.get('/api/groups').catch(() => ({ data: { items: [] as any[] } })),
-      api.get('/api/posts').catch(() => ({ data: { items: [] as any[] } })),
-    ]).then(([u, l, g, p]) => {
-      if (!live) return;
-      if (u) setUser(u);
-      const remoteListings = l.data?.items || [];
-      setListings(remoteListings);
-      const remoteGroups = g.data?.items || [];
-      setGroups(shuffleList(remoteGroups));
-      setPosts(Array.from(new Map((p.data?.items || []).map((item:any)=>[item.id,item])).values()) as Post[]);
-      setLoading(false);
-    });
+    const initialTasks = [
+      auth.getUser().then(u => { if (live && u) setUser(u); }).catch(() => {}),
+      api.get('/api/listings').then(l => { if (live) setListings(l.data?.items || []); }).catch(() => { if (live) setListings([]); }),
+      api.get('/api/groups').then(g => { if (live) setGroups(shuffleList(g.data?.items || [])); }).catch(() => {}),
+      api.get('/api/posts').then(p => { if (live) setPosts(Array.from(new Map((p.data?.items || []).map((item:any)=>[item.id,item])).values()) as Post[]); }).catch(() => {}),
+    ];
+    void Promise.allSettled(initialTasks).then(() => { if (live) setLoading(false); });
     return () => {
       live = false;
       authListener.subscription.unsubscribe();
@@ -1919,7 +1911,7 @@ function ListingGrid({
             onClick={() => onOpen(item)}
             aria-label={'View ' + item.title}
           >
-            {item.image ? <img src={item.image} alt={item.title}/> : <span className="listing-no-image">No photo uploaded</span>}
+            {item.image ? <img src={item.image} alt={item.title} loading="lazy" decoding="async"/> : <span className="listing-no-image">No photo uploaded</span>}
             <span className="listing-tag">{item.category}</span>
             {item.sale_status==='sold'&&<span className="listing-sold-badge">SOLD</span>}
           </button>
