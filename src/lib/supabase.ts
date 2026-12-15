@@ -635,9 +635,27 @@ export const auth = {
   async signIn(email?:string,password?:string,mode:'signin'|'signup'='signin'){
     if(!email||!password) throw new Error('Enter your email and password.');
     const normalizedEmail=email.trim().toLowerCase();
-    let result=await withTimeout(mode==='signup'
-      ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'Calabar Member'},emailRedirectTo:authRedirectUrl}})
-      : supabase.auth.signInWithPassword({email:normalizedEmail,password}),25000);
+    const passwordLogin = () => withTimeout(supabase.auth.signInWithPassword({email:normalizedEmail,password}),25000);
+    let result:any;
+    try {
+      result = await withTimeout(mode==='signup'
+        ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'Calabar Member'},emailRedirectTo:authRedirectUrl}})
+        : supabase.auth.signInWithPassword({email:normalizedEmail,password}),25000);
+    } catch (networkError:any) {
+      const networkFailure = /failed to fetch|networkerror|load failed|fetch failed/i.test(String(networkError?.message||networkError));
+      if (mode==='signin' && networkFailure) {
+        await new Promise(resolve => window.setTimeout(resolve,600));
+        try { result = await passwordLogin(); }
+        catch (retryError:any) {
+          if (/failed to fetch|networkerror|load failed|fetch failed/i.test(String(retryError?.message||retryError))) {
+            throw new Error('We could not connect to the sign-in service. Check your internet connection and try again. Your account has not been changed.');
+          }
+          throw retryError;
+        }
+      } else if (networkFailure) {
+        throw new Error('We could not connect to the sign-in service. Check your internet connection and try again.');
+      } else throw networkError;
+    }
     if(result.error) {
       // If signup hit the outbound-email limit, try a password login once. This
       // never bypasses email verification; it only helps an already-active account.
@@ -656,6 +674,33 @@ export const auth = {
   },
   async resendConfirmation(email:string){const {error}=await withTimeout(supabase.auth.resend({type:'signup',email:email.trim().toLowerCase(),options:{emailRedirectTo:authRedirectUrl}}),25000);if(error)throw error;},
   async signOut(){const {error}=await supabase.auth.signOut();if(error)throw error;}
+};
+
+export const cartApi = {
+  async list() {
+    const user = await currentUser();
+    const {data,error} = await supabase.from('user_cart_items')
+      .select('listing_snapshot')
+      .eq('user_id', user.id)
+      .order('created_at', {ascending:true});
+    return ensure(data,error).map((row:any) => row.listing_snapshot);
+  },
+  async add(item:any) {
+    const user = await currentUser();
+    const {error} = await supabase.from('user_cart_items').upsert({
+      user_id:user.id,
+      listing_id:item.id,
+      listing_snapshot:item,
+      updated_at:new Date().toISOString()
+    }, {onConflict:'user_id,listing_id'});
+    if(error) fail(error.message);
+  },
+  async remove(listingId:string) {
+    const user = await currentUser();
+    const {error} = await supabase.from('user_cart_items')
+      .delete().eq('user_id',user.id).eq('listing_id',listingId);
+    if(error) fail(error.message);
+  }
 };
 async function del(path:string){
   const user=await currentUser();
