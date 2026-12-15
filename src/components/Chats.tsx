@@ -162,7 +162,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const [{ data: members, error: memberError }, { data: recent, error: recentError }, { data: unreadRows, error: unreadError }] = await Promise.all([
         supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', otherIds),
         supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(300),
-        supabase.from('messages').select('conversation_id,created_at').in('conversation_id', ids).neq('sender_id', userId).is('read_at', null),
+        Promise.resolve({ data: null, error: null }),
       ]);
       if (memberError) throw memberError;
       if (recentError) throw recentError;
@@ -173,10 +173,24 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const state:any = stateMap.get(message.conversation_id);
         if ((!state?.cleared_at || new Date(message.created_at) > new Date(state.cleared_at)) && !previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message);
       }
+      // Pending replies are incoming messages newer than the user's latest outgoing reply.
+      // Do not use read_at here: opening a chat or marking messages read must not clear this count.
       const unreadMap = new Map<string, number>();
-      for (const row of unreadRows || []) {
-        const state:any = stateMap.get(row.conversation_id);
-        if (!state?.cleared_at || new Date(row.created_at) > new Date(state.cleared_at)) unreadMap.set(row.conversation_id, (unreadMap.get(row.conversation_id) || 0) + 1);
+      const latestOutgoingAt = new Map<string, number>();
+      for (const message of (recent || []) as ChatMessage[]) {
+        if (message.sender_id === userId) {
+          const sentAt = Date.parse(message.created_at);
+          latestOutgoingAt.set(message.conversation_id, Math.max(latestOutgoingAt.get(message.conversation_id) || 0, sentAt));
+        }
+      }
+      for (const message of (recent || []) as ChatMessage[]) {
+        if (message.sender_id === userId) continue;
+        const state:any = stateMap.get(message.conversation_id);
+        if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
+        const incomingAt = Date.parse(message.created_at);
+        if (incomingAt > (latestOutgoingAt.get(message.conversation_id) || 0)) {
+          unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
+        }
       }
       const next = conversationRows.map(row => ({
         ...row,
@@ -248,10 +262,12 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (payload.eventType === 'INSERT') {
           const incoming = payload.new as ChatMessage;
           const isIncoming = incoming.sender_id !== userId;
+          const isOpen = activeId === conversationId;
           setConversations(previous => {
             const next = previous.map(item => item.id === conversationId ? {
               ...item,
               preview: incoming,
+              // An outgoing message is the reply; a new incoming message starts a new pending count.
               unread: isIncoming ? (item.unread || 0) + 1 : 0,
             } : item);
             return next.sort((a, b) => Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
@@ -491,19 +507,10 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // A database trigger creates the recipient notification atomically and securely.
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
-      // A sent reply resolves all incoming messages that existed before this reply.
-      const repliedAt = sent.created_at || new Date().toISOString();
-      const { error: replyReadError } = await supabase.from('messages').update({ read_at: repliedAt })
-        .eq('conversation_id', selected.id).neq('sender_id', userId).is('read_at', null).lte('created_at', repliedAt);
-      if (replyReadError) {
-        onNotice('Your message was sent, but the pending count could not be cleared. Please refresh Chats.');
-      } else {
-        setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
-      }
-      if (!replyReadError) {
-        setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
-        setMessages(previous => previous.map(message => message.sender_id !== userId && !message.read_at && message.created_at <= repliedAt ? { ...message, read_at: repliedAt } : message));
-      }
+      // Sending a reply resolves all earlier incoming messages in this conversation.
+      // Pending counts are based on message order, not read_at or whether the chat was opened.
+      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
+      setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
       setDraft('');
       setPendingProductMessage(false);
       setAttachment(null);
