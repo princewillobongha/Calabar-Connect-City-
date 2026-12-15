@@ -218,10 +218,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // Show text immediately; private image signing continues in the background.
       setMessages(rows.map(row => ({ ...row, image_display_url: row.image_url || undefined })));
       setMessagesLoading(false);
-      const readAt = new Date().toISOString();
-      setConversations(previous => previous.map(item => item.id === conversationId ? { ...item, unread: 0 } : item));
-      setMessages(previous => previous.map(message => message.sender_id !== userId && !message.read_at ? { ...message, read_at: readAt } : message));
-      void supabase.from('messages').update({ read_at: readAt }).eq('conversation_id', conversationId).neq('sender_id', userId).is('read_at', null);
+      // Opening a conversation does not clear pending replies. Only sending a reply does that.
+      requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }));
       requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }));
 
       const privateImages = rows.filter(row => row.image_url && !/^https?:\/\//i.test(row.image_url));
@@ -256,7 +254,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
             const next = previous.map(item => item.id === conversationId ? {
               ...item,
               preview: incoming,
-              unread: isIncoming && !isOpen ? (item.unread || 0) + 1 : (item.unread || 0),
+              unread: isIncoming ? (item.unread || 0) + 1 : 0,
             } : item);
             return next.sort((a, b) => Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
           });
@@ -271,9 +269,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
                 image_display_url = signed?.signedUrl;
               }
               setMessages(previous => previous.some(message => message.id === incoming.id) ? previous : [...previous, { ...incoming, sender: sender || undefined, image_display_url }]);
-              const readAt = new Date().toISOString();
-              setConversations(previous => previous.map(item => item.id === conversationId ? { ...item, unread: 0 } : item));
-              void supabase.from('messages').update({ read_at: readAt }).eq('id', incoming.id).is('read_at', null);
+              // Keep the pending count until the recipient actually replies.
               window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 20);
             };
             void hydrate();
@@ -497,6 +493,14 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // A database trigger creates the recipient notification atomically and securely.
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
+      // A sent reply resolves all incoming messages that existed before this reply.
+      const repliedAt = sent.created_at || new Date().toISOString();
+      const { error: replyReadError } = await supabase.from('messages').update({ read_at: repliedAt })
+        .eq('conversation_id', selected.id).neq('sender_id', userId).is('read_at', null).lte('created_at', repliedAt);
+      if (replyReadError) throw replyReadError;
+      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
+      setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
+      setMessages(previous => previous.map(message => message.sender_id !== userId && !message.read_at && message.created_at <= repliedAt ? { ...message, read_at: repliedAt } : message));
       setDraft('');
       setPendingProductMessage(false);
       setAttachment(null);
