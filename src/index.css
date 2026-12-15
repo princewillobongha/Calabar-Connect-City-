@@ -3686,3 +3686,88 @@ html.dark-mode .community-post-detail-close { background: #18221c !important; co
     padding-right: max(36px, calc((100vw - 900px) / 2)) !important;
   }
 }
+
+
+/* Final community post reader layout: edge-to-edge page, not a floating card. */
+.community-post-detail-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  display: block !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  background: var(--page, #f7f9f6) !important;
+}
+.community-post-detail-backdrop > .community-post-detail-modal {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: max(68px, calc(20px + env(safe-area-inset-top))) clamp(16px, 4vw, 40px) calc(28px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background: var(--page, #f7f9f6) !important;
+  color: var(--text, #26382d) !important;
+  isolation: isolate !important;
+  pointer-events: auto !important;
+}
+.community-post-detail-close {
+  position: fixed !important;
+  top: max(12px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+  z-index: 2147483002 !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 1px solid var(--line, #dfe7df) !important;
+  border-radius: 50% !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #26382d) !important;
+  box-shadow: 0 3px 14px rgba(0,0,0,.12) !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+.community-post-detail-close svg {
+  display: block !important;
+  pointer-events: none !important;
+}
+.community-post-detail-modal .post-detail-author,
+.community-post-detail-modal .post-detail-text,
+.community-post-detail-modal .post-detail-actions,
+.community-post-detail-modal .post-comments-section {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html.dark-mode .community-post-detail-backdrop,
+html.dark-mode .community-post-detail-backdrop > .community-post-detail-modal {
+  background: #101713 !important;
+  color: #e5eee7 !important;
+}
+html.dark-mode .community-post-detail-close {
+  background: #18221c !important;
+  color: #e5eee7 !important;
+  border-color: #304136 !important;
+}
