@@ -3188,3 +3188,145 @@ html.dark-mode .chat-action-menu .chat-danger-action { color:#ff8585; }
     text-align: left !important;
   }
 }
+
+
+/* Full-screen profile surfaces, including the profile editor. */
+.public-profile-backdrop,
+.profile-editor-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.public-profile-backdrop > .public-profile-modal,
+.profile-editor-backdrop > .profile-editor-modal {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: max(22px, env(safe-area-inset-top)) clamp(16px, 3vw, 36px) calc(28px + env(safe-area-inset-bottom)) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+.public-profile-backdrop > .public-profile-modal .public-profile-cover {
+  margin-top: 0;
+}
+
+/* Reporting stays inside the visible viewport when the mobile keyboard opens. */
+.report-compose-backdrop {
+  position: fixed !important;
+  inset: var(--report-viewport-offset, 0px) 0 auto 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100vw !important;
+  height: var(--report-viewport-height, 100dvh) !important;
+  max-height: var(--report-viewport-height, 100dvh) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+.report-compose-backdrop > .report-compose-modal {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: max(22px, env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+}
+.report-compose-modal h2 { flex: 0 0 auto; padding-right: 38px; }
+.report-compose-modal > p { flex: 0 0 auto; line-height: 1.55; }
+.report-compose-modal .report-compose {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  gap: 14px;
+}
+.report-compose-modal .report-compose textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 140px;
+  max-height: none;
+  resize: none;
+  padding: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-y: auto;
+}
+.report-compose-modal .report-send-button {
+  position: sticky;
+  bottom: 0;
+  flex: 0 0 auto;
+  min-height: 48px;
+}
+html.dark-mode .public-profile-backdrop > .public-profile-modal,
+html.dark-mode .profile-editor-backdrop > .profile-editor-modal,
+html.dark-mode .report-compose-backdrop > .report-compose-modal {
+  background: var(--surface, #101713) !important;
+  color: var(--text, #e5eee7) !important;
+}
+html.dark-mode .public-profile-modal h2 { color: var(--text, #e5eee7); }
+@media (min-width: 761px) {
+  .public-profile-backdrop > .public-profile-modal,
+  .profile-editor-backdrop > .profile-editor-modal,
+  .report-compose-backdrop > .report-compose-modal {
+    padding-left: clamp(28px, 8vw, 120px) !important;
+    padding-right: clamp(28px, 8vw, 120px) !important;
+  }
+}
+
+
+/* Marketplace listing details open as a dedicated full-screen page. */
+.listing-detail-fullscreen-backdrop {
+  position: fixed !important;
+  z-index: 1000 !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-modal {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: max(20px, env(safe-area-inset-top)) clamp(16px, 4vw, 44px) calc(24px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+}
+html.dark-mode .listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-modal {
+  background: var(--surface, #101713) !important;
+  color: var(--text, #e5eee7) !important;
+}
