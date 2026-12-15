@@ -497,10 +497,15 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const repliedAt = sent.created_at || new Date().toISOString();
       const { error: replyReadError } = await supabase.from('messages').update({ read_at: repliedAt })
         .eq('conversation_id', selected.id).neq('sender_id', userId).is('read_at', null).lte('created_at', repliedAt);
-      if (replyReadError) throw replyReadError;
-      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
-      setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
-      setMessages(previous => previous.map(message => message.sender_id !== userId && !message.read_at && message.created_at <= repliedAt ? { ...message, read_at: repliedAt } : message));
+      if (replyReadError) {
+        onNotice('Your message was sent, but the pending count could not be cleared. Please refresh Chats.');
+      } else {
+        setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
+      }
+      if (!replyReadError) {
+        setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
+        setMessages(previous => previous.map(message => message.sender_id !== userId && !message.read_at && message.created_at <= repliedAt ? { ...message, read_at: repliedAt } : message));
+      }
       setDraft('');
       setPendingProductMessage(false);
       setAttachment(null);
