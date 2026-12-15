@@ -13,7 +13,8 @@ type Conversation = { id: string; user_a: string; user_b: string; status: 'pendi
 const displayName = (member?: Member | null) => member?.display_name || member?.username || 'Calabar member';
 const initials = (member?: Member | null) => displayName(member).trim().slice(0, 1).toUpperCase() || 'M';
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';\nconst isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
+const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
+const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
 
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -48,7 +49,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const settingsSheetRef = useRef<HTMLDivElement | null>(null);
   const inboxLoadedRef = useRef(false);
   const selectedConversationRef = useRef<Conversation | null>(null);
-  const conversationsRef = useRef<Conversation[]>([]);\n  const clearedAtByConversationRef = useRef<Map<string, string | null>>(new Map());
+  const conversationsRef = useRef<Conversation[]>([]);
+  const clearedAtByConversationRef = useRef<Map<string, string | null>>(new Map());
   useEffect(() => { selectedConversationRef.current = selected; }, [selected]);
   useEffect(() => { conversationsRef.current = conversations; }, [conversations]);
   const chatViewportRef = useRef<HTMLElement | null>(null);
@@ -151,7 +153,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       setPrivacy(ownProfile?.message_privacy || 'everyone');
       const allConversationRows = (rows || []) as any[];
       if (!allConversationRows.length) { setConversations([]); setSelected(null); return; }
-      const stateMap = new Map((userStates || []).map((state:any) => [state.conversation_id, state]));\n      clearedAtByConversationRef.current = new Map((userStates || []).map((state:any) => [state.conversation_id, state.cleared_at || null]));
+      const stateMap = new Map((userStates || []).map((state:any) => [state.conversation_id, state]));
+      clearedAtByConversationRef.current = new Map((userStates || []).map((state:any) => [state.conversation_id, state.cleared_at || null]));
       const conversationRows = allConversationRows.filter(row => !stateMap.get(row.id)?.deleted_at);
       if (!conversationRows.length) { setConversations([]); setSelected(null); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
