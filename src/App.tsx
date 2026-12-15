@@ -1873,11 +1873,11 @@ export default function App() {
       )}
       {selectedListing && (
         <div
-          className="modal-backdrop"
+          className="modal-backdrop listing-detail-fullscreen-backdrop"
           onClick={() => setSelectedListing(null)}
         >
           <div
-            className="modal detail-modal"
+            className="modal detail-modal listing-detail-fullscreen-modal"
             onClick={e => e.stopPropagation()}
           >
             <button
