@@ -134,17 +134,17 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     if (!userId) { setConversations([]); setLoading(false); return; }
     if (!inboxLoadedRef.current) setLoading(true);
     try {
-      const [{ data: rows, error }, { data: ownProfile, error: profileError }] = await Promise.all([
+      const [{ data: rows, error }, { data: ownProfile, error: profileError }, { data: userStates, error: stateError }] = await Promise.all([
         supabase.from('conversations').select('*').or('user_a.eq.' + userId + ',user_b.eq.' + userId).in('status', ['accepted', 'pending']).order('created_at', { ascending: false }).limit(150),
         supabase.from('profiles').select('message_privacy').eq('id', userId).maybeSingle(),
+        supabase.from('conversation_user_state').select('conversation_id,cleared_at,deleted_at').eq('user_id', userId),
       ]);
       if (error) throw error;
       if (profileError) throw profileError;
+      if (stateError) throw stateError;
       setPrivacy(ownProfile?.message_privacy || 'everyone');
       const allConversationRows = (rows || []) as any[];
       if (!allConversationRows.length) { setConversations([]); setSelected(null); return; }
-      const { data: userStates, error: stateError } = await supabase.from('conversation_user_state').select('conversation_id,cleared_at,deleted_at').eq('user_id', userId);
-      if (stateError) throw stateError;
       const stateMap = new Map((userStates || []).map((state:any) => [state.conversation_id, state]));
       const conversationRows = allConversationRows.filter(row => !stateMap.get(row.id)?.deleted_at);
       if (!conversationRows.length) { setConversations([]); setSelected(null); return; }
@@ -204,21 +204,21 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       oldestMessageCursorRef.current = rows[0]?.created_at || null;
       setHasMoreMessages(pageRows.length === 60);
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
-      let senders: Member[] = [];
-      if (senderIds.length) {
-        const { data: senderRows, error: senderError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', senderIds);
-        if (senderError) throw senderError;
-        senders = (senderRows || []) as Member[];
-      }
-      const senderMap = new Map<string, Member>(senders.map(member => [member.id, member]));
-      const hydrated = await Promise.all(rows.map(async row => {
+      const senderRequest = senderIds.length
+        ? supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', senderIds)
+        : Promise.resolve({ data: [] as Member[], error: null });
+      const hydratedRowsRequest = Promise.all(rows.map(async row => {
         let image_display_url = row.image_url || undefined;
         if (row.image_url && !/^https?:\/\//i.test(row.image_url)) {
           const { data: signed, error: signedError } = await supabase.storage.from('direct-messages').createSignedUrl(row.image_url, 3600);
           image_display_url = signedError ? undefined : signed?.signedUrl;
         }
-        return { ...row, sender: senderMap.get(row.sender_id), image_display_url };
+        return { ...row, image_display_url };
       }));
+      const [{ data: senderRows, error: senderError }, hydratedRows] = await Promise.all([senderRequest, hydratedRowsRequest]);
+      if (senderError) throw senderError;
+      const senderMap = new Map<string, Member>(((senderRows || []) as Member[]).map(member => [member.id, member]));
+      const hydrated = hydratedRows.map(row => ({ ...row, sender: senderMap.get(row.sender_id) }));
       setMessages(hydrated);
       const readAt = new Date().toISOString();
       setConversations(previous => previous.map(item => item.id === conversationId ? { ...item, unread: 0 } : item));
