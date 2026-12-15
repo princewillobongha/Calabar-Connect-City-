@@ -300,11 +300,15 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (!pageRows.length) { setHasMoreMessages(false); return; }
       const rows = pageRows.slice().reverse();
       const senderIds = [...new Set(rows.map(row => row.sender_id))];
-      const { data: senderRows, error: senderError } = senderIds.length
-        ? await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id', senderIds)
-        : { data: [], error: null };
-      if (senderError) throw senderError;
-      const senderMap = new Map<string, Member>((senderRows || []).map((member: any) => [member.id, member]));
+      let senderRows: Member[] = [];
+      if (senderIds.length) {
+        const { data, error: senderError } = await supabase.from('profiles')
+          .select('id,username,display_name,avatar_url,is_verified')
+          .in('id', senderIds);
+        if (senderError) throw senderError;
+        senderRows = (data || []) as Member[];
+      }
+      const senderMap = new Map<string, Member>(senderRows.map(member => [member.id, member]));
       const hydrated = await Promise.all(rows.map(async row => {
         let image_display_url = row.image_url || undefined;
         if (row.image_url && !/^https?:\/\//i.test(row.image_url)) {
