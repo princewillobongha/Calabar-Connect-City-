@@ -220,7 +220,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       setMessagesLoading(false);
       // Opening a conversation does not clear pending replies. Only sending a reply does that.
       requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }));
-      requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }));
 
       const privateImages = rows.filter(row => row.image_url && !/^https?:\/\//i.test(row.image_url));
       if (privateImages.length) {
@@ -249,7 +248,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (payload.eventType === 'INSERT') {
           const incoming = payload.new as ChatMessage;
           const isIncoming = incoming.sender_id !== userId;
-          const isOpen = activeId === conversationId;
           setConversations(previous => {
             const next = previous.map(item => item.id === conversationId ? {
               ...item,
