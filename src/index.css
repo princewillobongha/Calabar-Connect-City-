@@ -3157,3 +3157,34 @@ html.dark-mode .chat-action-menu .chat-danger-action { color:#ff8585; }
 }
 
 .chat-history-loading { padding: 8px 12px; color: var(--muted, #829087); font-size: 11px; text-align: center; }
+
+/* Final mobile conversation-header override: keep the avatar and recipient details side by side. */
+@media (max-width: 760px) {
+  .chats-x-layout .chat-conversation-head > .chat-recipient-identity {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+  .chats-x-layout .chat-conversation-head > .chat-recipient-identity > .chat-recipient-avatar {
+    display: grid !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 !important;
+  }
+  .chats-x-layout .chat-conversation-head > .chat-recipient-identity > .chat-recipient-profile-copy {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+}
