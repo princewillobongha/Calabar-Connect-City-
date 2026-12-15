@@ -1514,7 +1514,6 @@ export default function App() {
                   <Plus size={17} /> Write a post
                 </button>
               </div>
-              <div className="community-intro"><div className="community-avatar"><MessageCircle size={23}/></div><div><b>What's happening in your Calabar?</b><p>Share a tip, ask a question, or give a local business a shout-out.</p></div></div>
               <div className="feed-list">
                 {posts.length ? (
                   rankedCommunityPosts.map(p => (
@@ -1833,8 +1832,8 @@ export default function App() {
         </div>
       )}
       {showPostForm && (
-        <div className="modal-backdrop" onClick={() => setShowPostForm(false)}>
-          <div className="modal form-modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-backdrop community-post-compose-backdrop" onClick={() => setShowPostForm(false)}>
+          <div className="modal form-modal community-post-compose-modal" onClick={e => e.stopPropagation()}>
             <button
               className="modal-close"
               onClick={() => setShowPostForm(false)}
