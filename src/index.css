@@ -3097,6 +3097,12 @@ html.dark-mode .chat-action-menu .chat-danger-action { color:#ff8585; }
 
 
 /* Chat polish: inline recipient identity and close menus on outside interaction. */
+/* Keep the recipient avatar beside the name; override the older vertical header rule. */
+.chats-x-layout .chat-recipient-identity {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
 .chat-recipient-identity,
 .chat-recipient-profile-button {
   display: flex;
