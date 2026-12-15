@@ -43,7 +43,9 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   const settingsSheetRef = useRef<HTMLDivElement | null>(null);
   const inboxLoadedRef = useRef(false);
   const selectedConversationRef = useRef<Conversation | null>(null);
+  const conversationsRef = useRef<Conversation[]>([]);
   useEffect(() => { selectedConversationRef.current = selected; }, [selected]);
+  useEffect(() => { conversationsRef.current = conversations; }, [conversations]);
   const chatViewportRef = useRef<HTMLElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const lastListScroll = useRef(0);
@@ -240,7 +242,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
             } : item);
             return next.sort((a, b) => Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
           });
-          if (!conversations.some(item => item.id === conversationId)) void loadInbox();
+          if (!conversationsRef.current.some(item => item.id === conversationId)) void loadInbox();
           if (isIncoming && isOpen) {
             const sender = selectedConversationRef.current?.other;
             const imageUrl = incoming.image_url || undefined;
@@ -262,7 +264,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           setMessages(previous => previous.map(message => message.id === payload.new.id ? { ...message, ...payload.new } : message));
         } else if (payload.eventType === 'DELETE') {
           if (activeId === conversationId) setMessages(previous => previous.filter(message => message.id !== payload.old.id));
-          if (conversations.some(item => item.id === conversationId && item.preview?.id === payload.old.id)) void loadInbox();
+          if (conversationsRef.current.some(item => item.id === conversationId && item.preview?.id === payload.old.id)) void loadInbox();
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => { void loadInbox(); })
