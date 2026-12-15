@@ -3330,3 +3330,95 @@ html.dark-mode .listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-
   background: var(--surface, #101713) !important;
   color: var(--text, #e5eee7) !important;
 }
+
+
+/* Community post composer: dedicated full-screen writing surface on phones and desktop. */
+.community-post-compose-backdrop {
+  position: fixed !important;
+  z-index: 12000 !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+.community-post-compose-backdrop > .community-post-compose-modal {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: max(24px, env(safe-area-inset-top)) clamp(18px, 5vw, 64px) calc(22px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+}
+.community-post-compose-modal .modal-close {
+  position: sticky !important;
+  top: 0 !important;
+  align-self: flex-end !important;
+  flex: 0 0 auto !important;
+  margin: 0 0 8px auto !important;
+}
+.community-post-compose-modal > .eyebrow,
+.community-post-compose-modal > h2,
+.community-post-compose-modal > p {
+  flex: 0 0 auto !important;
+}
+.community-post-compose-modal > form {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  margin-top: 22px !important;
+}
+.community-post-compose-modal > form > label:first-child {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+}
+.community-post-compose-modal > form textarea {
+  flex: 1 1 auto !important;
+  min-height: min(42vh, 360px) !important;
+  max-height: none !important;
+  resize: none !important;
+  font-size: 16px !important;
+  line-height: 1.55 !important;
+}
+.community-post-compose-modal > form > label:nth-child(2) {
+  flex: 0 0 auto !important;
+  margin-top: 16px !important;
+}
+.community-post-compose-modal > form > .primary-btn {
+  position: sticky !important;
+  bottom: 0 !important;
+  flex: 0 0 auto !important;
+  min-height: 50px !important;
+  margin-top: 18px !important;
+}
+html.dark-mode .community-post-compose-backdrop > .community-post-compose-modal {
+  background: var(--surface, #101713) !important;
+  color: var(--text, #e5eee7) !important;
+}
+html.dark-mode .community-post-compose-modal label {
+  color: var(--text, #e5eee7) !important;
+}
+@media (min-width: 761px) {
+  .community-post-compose-backdrop > .community-post-compose-modal {
+    padding-left: clamp(48px, 12vw, 180px) !important;
+    padding-right: clamp(48px, 12vw, 180px) !important;
+  }
+}
