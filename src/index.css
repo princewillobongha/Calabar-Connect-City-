@@ -3295,3 +3295,38 @@ html.dark-mode .public-profile-modal h2 { color: var(--text, #e5eee7); }
     padding-right: clamp(28px, 8vw, 120px) !important;
   }
 }
+
+
+/* Marketplace listing details open as a dedicated full-screen page. */
+.listing-detail-fullscreen-backdrop {
+  position: fixed !important;
+  z-index: 1000 !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-modal {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: max(20px, env(safe-area-inset-top)) clamp(16px, 4vw, 44px) calc(24px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+}
+html.dark-mode .listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-modal {
+  background: var(--surface, #101713) !important;
+  color: var(--text, #e5eee7) !important;
+}
