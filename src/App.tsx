@@ -33,6 +33,7 @@ import {
   Wrench,
   Eye,
   EyeOff,
+  ImagePlus,
 } from 'lucide-react';
 
 type Listing = {
@@ -168,6 +169,7 @@ export default function App() {
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [listingImage, setListingImage] = useState<File[]>([]);
   const [postImage, setPostImage] = useState<File|null>(null);
+  const [postImagePreview, setPostImagePreview] = useState('');
   const [showProfile, setShowProfile] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [profile, setProfile] = useState<any>({username:'',display_name:'',full_name:'',bio:'',avatar_url:''});
@@ -835,6 +837,12 @@ export default function App() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (!postImage) { setPostImagePreview(''); return; }
+    const previewUrl = URL.createObjectURL(postImage);
+    setPostImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [postImage]);
   const publishPost = async () => {
     if (busy || publishPostLock.current) return;
     if (!requireMember('Sign in to join the conversation.')) return;
@@ -1833,41 +1841,55 @@ export default function App() {
       )}
       {showPostForm && (
         <div className="modal-backdrop community-post-compose-backdrop" onClick={() => setShowPostForm(false)}>
-          <div className="modal form-modal community-post-compose-modal" onClick={e => e.stopPropagation()}>
-            <button
-              className="modal-close"
-              onClick={() => setShowPostForm(false)}
-            >
-              <X size={18} />
-            </button>
-            <span className="eyebrow muted">THE CITY SQUARE</span>
-            <h2>Share with the community</h2>
-            <p>Useful, kind and local — that's the spirit.</p>
+          <section className="community-post-compose-modal" role="dialog" aria-modal="true" aria-label="Create community post" onClick={e => e.stopPropagation()}>
             <form
+              className="community-post-x-form"
               onSubmit={e => {
                 e.preventDefault();
                 publishPost();
               }}
             >
-              <label>
-                Your update
-                <textarea
-                  rows={5}
-                  required
-                  value={postText}
-                  data-mention-target="community"
-                  onChange={e => {setPostText(e.target.value);void updateMentionSuggestions(e.target.value,e.target.selectionStart,'community');}}
-                  placeholder="Ask a question, share a tip or recommend a local business... Type @ to find a member."
-                />
-                {mentionTarget==='community'&&mentionSuggestions.length>0&&<div className="admin-mention-suggestions">{mentionSuggestions.map((p:any)=><button type="button" key={p.id} onClick={()=>chooseMention(p)}>{p.avatar_url?<img src={p.avatar_url} alt=""/>:<span className="admin-mention-avatar">{(p.display_name||p.username||'M').slice(0,1).toUpperCase()}</span>}<span><b>{p.display_name||p.username||'Member'}</b><small>@{p.username||'member'}</small></span></button>)}</div>}
-              </label>
-              <label>Attach a photo<input type="file" accept="image/*" onChange={e=>setPostImage(e.target.files?.[0]||null)} /></label>
-              <button className="primary-btn full-btn" disabled={busy}>
-                {busy ? 'Publishing…' : 'Publish update'}{' '}
-                <ArrowUpRight size={16} />
-              </button>
+              <header className="community-post-compose-header">
+                <button type="button" className="community-post-compose-close" onClick={() => {setShowPostForm(false);setPostImage(null);}} aria-label="Close post composer">
+                  <X size={24} />
+                </button>
+                <span className="community-post-compose-spacer" />
+                <button type="submit" className="community-post-submit" disabled={busy || !postText.trim()}>
+                  {busy ? 'Posting…' : 'Post'}
+                </button>
+              </header>
+              <div className="community-post-compose-body">
+                <div className="community-post-author-avatar">
+                  {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : <span>{(user?.name || user?.email || 'M').slice(0,1).toUpperCase()}</span>}
+                </div>
+                <div className="community-post-compose-editor">
+                  <textarea
+                    rows={5}
+                    required
+                    value={postText}
+                    data-mention-target="community"
+                    onChange={e => {setPostText(e.target.value);void updateMentionSuggestions(e.target.value,e.target.selectionStart,'community');}}
+                    placeholder="What's happening?"
+                    aria-label="What's happening?"
+                  />
+                  {mentionTarget==='community'&&mentionSuggestions.length>0&&<div className="admin-mention-suggestions">{mentionSuggestions.map((p:any)=><button type="button" key={p.id} onClick={()=>chooseMention(p)}>{p.avatar_url?<img src={p.avatar_url} alt=""/>:<span className="admin-mention-avatar">{(p.display_name||p.username||'M').slice(0,1).toUpperCase()}</span>}<span><b>{p.display_name||p.username||'Member'}</b><small>@{p.username||'member'}</small></span></button>)}</div>}
+                  {postImagePreview && (
+                    <div className="community-post-image-preview">
+                      <img src={postImagePreview} alt="Selected post attachment" />
+                      <button type="button" onClick={() => setPostImage(null)} aria-label="Remove attached image"><X size={18}/></button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <footer className="community-post-compose-footer">
+                <label className="community-post-image-picker" aria-label="Add image to post" title="Add image">
+                  <ImagePlus size={23}/>
+                  <input type="file" accept="image/*" onChange={e=>setPostImage(e.target.files?.[0]||null)} />
+                </label>
+                <span className="community-post-compose-hint">Add a photo to your update</span>
+              </footer>
             </form>
-          </div>
+          </section>
         </div>
       )}
       {selectedListing && (
