@@ -644,6 +644,8 @@ export const auth = {
     } catch (networkError:any) {
       const networkFailure = /failed to fetch|networkerror|load failed|fetch failed/i.test(String(networkError?.message||networkError));
       if (mode==='signin' && networkFailure) {
+        // Discard a stale local refresh token before retrying a password sign-in.
+        try { await supabase.auth.signOut({scope:'local'}); } catch {}
         await new Promise(resolve => window.setTimeout(resolve,600));
         try { result = await passwordLogin(); }
         catch (retryError:any) {
