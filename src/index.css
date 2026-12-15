@@ -3330,3 +3330,168 @@ html.dark-mode .listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-
   background: var(--surface, #101713) !important;
   color: var(--text, #e5eee7) !important;
 }
+
+
+/* Consistent application-wide light/dark theme tokens and surfaces. */
+:root {
+  color-scheme: light;
+  --app-bg: #f8f8f5;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-muted: #f4f7f3;
+  --soft: #f4f7f3;
+  --text: #222b24;
+  --muted: #68756b;
+  --line: #e1e8e1;
+  --accent: #24744e;
+  --accent-soft: #e6f1e8;
+}
+html.dark-mode {
+  color-scheme: dark;
+  --app-bg: #101713;
+  --surface: #151e18;
+  --surface-raised: #1b2820;
+  --surface-muted: #202d24;
+  --soft: #202d24;
+  --text: #e7eee9;
+  --muted: #aab8ae;
+  --line: #34463a;
+  --accent: #55a875;
+  --accent-soft: #254b36;
+}
+html, body, #root { min-height:100%; background:var(--app-bg); color:var(--text); }
+body, .app-shell, .page-wrap, .main-content { background-color:var(--app-bg); color:var(--text); }
+.topbar, .sidebar, .mobile-panel, .member-panel, .member-item,
+.modal, .form-modal, .auth-modal, .public-profile-modal, .cart-panel,
+.search-panel, .welcome-card, .listing-card, .category-card,
+.chats-page, .chats-layout, .chats-inbox, .chat-conversation,
+.chat-messages, .chat-compose-fullscreen, .chat-settings-sheet,
+.chat-action-menu, .chat-filter-menu, .chat-compose-x-head,
+.chat-conversation-head, .chat-composer {
+  color:var(--text);
+}
+.theme-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-width:40px; }
+.theme-toggle-label { font-size:12px; font-weight:700; }
+html.dark-mode .topbar, html.dark-mode .sidebar, html.dark-mode .mobile-panel,
+html.dark-mode .member-panel, html.dark-mode .member-item,
+html.dark-mode .modal, html.dark-mode .form-modal, html.dark-mode .auth-modal,
+html.dark-mode .public-profile-modal, html.dark-mode .cart-panel,
+html.dark-mode .search-panel, html.dark-mode .welcome-card,
+html.dark-mode .listing-card, html.dark-mode .category-card,
+html.dark-mode .chats-page, html.dark-mode .chats-layout,
+html.dark-mode .chats-inbox, html.dark-mode .chat-conversation,
+html.dark-mode .chat-messages, html.dark-mode .chat-compose-fullscreen,
+html.dark-mode .chat-settings-sheet, html.dark-mode .chat-action-menu,
+html.dark-mode .chat-filter-menu, html.dark-mode .chat-compose-x-head,
+html.dark-mode .chat-conversation-head, html.dark-mode .chat-composer {
+  background-color:var(--surface) !important;
+  color:var(--text) !important;
+  border-color:var(--line) !important;
+}
+html.dark-mode .main-content, html.dark-mode .page-wrap,
+html.dark-mode .app-shell, html.dark-mode .chats-page,
+html.dark-mode .chats-layout, html.dark-mode .chat-conversation,
+html.dark-mode .chat-messages {
+  background-color:var(--app-bg) !important;
+  color:var(--text) !important;
+}
+html.dark-mode input:not([type="file"]), html.dark-mode textarea,
+html.dark-mode select, html.dark-mode [contenteditable="true"] {
+  background-color:#111a14 !important;
+  color:#f0f5f1 !important;
+  border-color:#405347 !important;
+  caret-color:#f0f5f1;
+}
+html.dark-mode input::placeholder, html.dark-mode textarea::placeholder {
+  color:#9eafa3 !important;
+  opacity:1;
+}
+html:not(.dark-mode) input:not([type="file"]), html:not(.dark-mode) textarea,
+html:not(.dark-mode) select, html:not(.dark-mode) [contenteditable="true"] {
+  color:#222b24;
+  caret-color:#222b24;
+}
+html.dark-mode .chat-composer textarea,
+html.dark-mode .chats-x-layout .chat-composer textarea {
+  background:#111a14 !important;
+  color:#f0f5f1 !important;
+  border-color:#405347 !important;
+}
+html.dark-mode .chat-search,
+html.dark-mode .chat-compose-to,
+html.dark-mode .chat-tabs button,
+html.dark-mode .chat-list-item,
+html.dark-mode .chat-person-item,
+html.dark-mode .chat-create-group-row,
+html.dark-mode .chat-privacy-panel,
+html.dark-mode .chat-settings-actions,
+html.dark-mode .chat-blocked-list {
+  color:var(--text) !important;
+  border-color:var(--line) !important;
+}
+html.dark-mode .chat-search input,
+html.dark-mode .chat-compose-to input {
+  background:transparent !important;
+  color:var(--text) !important;
+}
+html.dark-mode .chat-empty, html.dark-mode .chat-welcome,
+html.dark-mode .chat-list-copy, html.dark-mode .chat-recipient-profile-copy,
+html.dark-mode .chat-conversation-head, html.dark-mode .chat-disappearing-banner {
+  color:var(--text);
+}
+html.dark-mode .chat-message-bubble { background:#24352b !important; color:#f0f5f1 !important; }
+html.dark-mode .chat-message-row.mine .chat-message-bubble { background:#254b36 !important; color:#f0f5f1 !important; }
+html.dark-mode .chat-message-bubble p, html.dark-mode .chat-message-bubble small { color:inherit !important; }
+html.dark-mode .chat-composer, html.dark-mode .chat-conversation-head { background:#151e18 !important; }
+html.dark-mode .chat-attach, html.dark-mode .chat-send { color:#f4fff7; }
+html.dark-mode .notification-fullscreen { background:var(--app-bg) !important; color:var(--text) !important; }
+html.dark-mode .notification-fullscreen .member-item { background:var(--surface-raised) !important; color:var(--text) !important; border-color:var(--line) !important; }
+html.dark-mode .notification-fullscreen .member-item p,
+html.dark-mode .notification-fullscreen .member-item small { color:var(--muted) !important; }
+html.dark-mode .topbar button, html.dark-mode .sidebar button,
+html.dark-mode .mobile-panel button, html.dark-mode .member-panel button { color:inherit; }
+html.dark-mode .page-title h1, html.dark-mode .page-title p,
+html.dark-mode .member-item b, html.dark-mode .member-item p,
+html.dark-mode .section-heading, html.dark-mode .section-heading h2 { color:var(--text); }
+
+/* Notifications open as a dedicated full-screen page on phones and computers. */
+.member-panel.notification-fullscreen {
+  position:fixed !important;
+  z-index:1200 !important;
+  inset:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  width:100vw !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:100dvh !important;
+  margin:0 !important;
+  padding:max(22px, env(safe-area-inset-top)) clamp(16px, 4vw, 48px) calc(24px + env(safe-area-inset-bottom)) !important;
+  overflow-y:auto !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:var(--app-bg) !important;
+  color:var(--text) !important;
+  overscroll-behavior:contain;
+}
+.notification-fullscreen .page-title {
+  position:sticky;
+  top:0;
+  z-index:2;
+  flex:0 0 auto;
+  padding:10px 0 18px;
+  background:var(--app-bg);
+  border-bottom:1px solid var(--line);
+}
+.notification-fullscreen .member-list { width:100%; max-width:1100px; margin:18px auto 0; }
+.notification-fullscreen .member-item { background:var(--surface-raised); border-color:var(--line); color:var(--text); }
+.notification-fullscreen .member-item p { color:var(--muted); }
+.notification-fullscreen .member-item small { color:var(--muted); }
+@media (max-width:760px) {
+  .theme-toggle { min-width:36px; padding:8px; }
+  .theme-toggle-label { display:none; }
+  .member-panel.notification-fullscreen { padding-left:14px !important; padding-right:14px !important; }
+}
+@media (min-width:761px) {
+  .theme-toggle-label { display:inline; }
+}
