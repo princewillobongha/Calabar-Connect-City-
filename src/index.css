@@ -3603,3 +3603,86 @@ html.dark-mode .community-post-compose-editor textarea::placeholder { color: #9e
   .community-post-compose-body { padding-left: max(32px, calc((100vw - 900px) / 2)); padding-right: max(32px, calc((100vw - 900px) / 2)); }
   .community-post-compose-footer { padding-left: max(32px, calc((100vw - 900px) / 2)); padding-right: max(32px, calc((100vw - 900px) / 2)); }
 }
+
+
+/* Community post detail: full-screen reader with reliable close and photo zoom. */
+.community-post-detail-backdrop {
+  position: fixed !important;
+  z-index: 13000 !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: var(--page, #f7f9f6) !important;
+}
+.community-post-detail-backdrop > .community-post-detail-modal {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: max(68px, calc(20px + env(safe-area-inset-top))) clamp(16px, 4vw, 36px) calc(28px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #26382d) !important;
+}
+.community-post-detail-close {
+  position: fixed !important;
+  z-index: 13002 !important;
+  top: max(12px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 42px !important;
+  height: 42px !important;
+  margin: 0 !important;
+  border: 1px solid var(--line, #e2e9e2) !important;
+  border-radius: 50% !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #26382d) !important;
+  box-shadow: 0 3px 14px rgba(0,0,0,.10) !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+.community-post-detail-modal .post-detail-author { padding-top: 4px; }
+.post-detail-image-button {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  margin: 12px auto 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: transparent;
+  cursor: zoom-in;
+}
+.post-detail-image-button .post-detail-image {
+  display: block;
+  width: 100%;
+  max-height: min(62vh, 680px);
+  object-fit: contain;
+  border-radius: 14px;
+}
+html.dark-mode .community-post-detail-backdrop { background: #101713 !important; }
+html.dark-mode .community-post-detail-backdrop > .community-post-detail-modal { background: #18221c !important; color: #e5eee7 !important; }
+html.dark-mode .community-post-detail-close { background: #18221c !important; color: #e5eee7 !important; border-color: #304136 !important; }
+@media (min-width: 761px) {
+  .community-post-detail-backdrop > .community-post-detail-modal {
+    padding-left: max(36px, calc((100vw - 900px) / 2)) !important;
+    padding-right: max(36px, calc((100vw - 900px) / 2)) !important;
+  }
+}
