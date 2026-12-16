@@ -33,6 +33,7 @@ import {
   Wrench,
   Eye,
   EyeOff,
+  ImagePlus,
 } from 'lucide-react';
 
 type Listing = {
@@ -168,6 +169,7 @@ export default function App() {
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [listingImage, setListingImage] = useState<File[]>([]);
   const [postImage, setPostImage] = useState<File|null>(null);
+  const [postImagePreview, setPostImagePreview] = useState('');
   const [showProfile, setShowProfile] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [profile, setProfile] = useState<any>({username:'',display_name:'',full_name:'',bio:'',avatar_url:''});
@@ -237,6 +239,7 @@ export default function App() {
   const [adminKycNote, setAdminKycNote] = useState('');
   const [adminKycBusy, setAdminKycBusy] = useState(false);
   const [selectedPost, setSelectedPost] = useState<any>(null);
+  const postReturnActiveRef = useRef(active);
   const [selectedPostComments, setSelectedPostComments] = useState<any[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
@@ -723,12 +726,18 @@ export default function App() {
   const deleteGroupPost = async (post:any) => {if(!selectedGroup||!window.confirm('Delete this post from the group?'))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/posts/'+post.id);await openGroup(selectedGroup);setNotice('Group post deleted.');}catch(e:any){setNotice(e?.message||'Could not delete this group post.');}};
   const removeGroupMember = async (member:any) => {if(!selectedGroup||!window.confirm('Remove this member from the group?'))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/members/'+member.user_id);await openGroup(selectedGroup);setNotice('Member removed from the group.');}catch(e:any){setNotice(e?.message||'Could not remove this member.');}};
   const openPost = async (post:any) => {
+    postReturnActiveRef.current = active;
     setCommentDraft('');setSelectedPostComments([]);setSelectedPost(post);
     const viewerId = user?.userId || user?.id;
     if (viewerId && post?.id) {
       setViewedPostIds(previous => new Set(previous).add(post.id));
       void supabase.from('community_post_views').upsert({ viewer_id: viewerId, post_id: post.id, created_at: new Date().toISOString() }, { onConflict: 'viewer_id,post_id' });
     }
+  };
+  const closeSelectedPost = () => {
+    const returnTo = postReturnActiveRef.current || 'Community';
+    setSelectedPost(null);
+    if (active !== returnTo) setActive(returnTo);
   };
   const togglePostComments = async (post:any) => {
     if(!isAdmin){setNotice('Admin access required.');return;}
@@ -835,6 +844,12 @@ export default function App() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (!postImage) { setPostImagePreview(''); return; }
+    const previewUrl = URL.createObjectURL(postImage);
+    setPostImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [postImage]);
   const publishPost = async () => {
     if (busy || publishPostLock.current) return;
     if (!requireMember('Sign in to join the conversation.')) return;
@@ -1329,25 +1344,6 @@ export default function App() {
                 />
                 <button className="text-link see-more-marketplace" onClick={()=>setActive('Marketplace')}>See more marketplace listings <ChevronRight size={16}/></button>
               </section>
-              <section className="community-banner">
-                <div className="banner-icon">
-                  <Users size={23} />
-                </div>
-                <div>
-                  <span className="eyebrow">MORE THAN A MARKETPLACE</span>
-                  <h2>Good things happen when we connect.</h2>
-                  <p>
-                    Ask a question, share a recommendation, or find your next
-                    opportunity in the community.
-                  </p>
-                </div>
-                <button
-                  className="light-btn"
-                  onClick={() => setActive('Community')}
-                >
-                  Meet the community <ArrowUpRight size={16} />
-                </button>
-              </section>
             </>
           )}
           {!memberPanel && active === 'Search' && <section className="search-page"><div className="page-title"><div><h1>Calabar Connect City</h1></div></div><form className="search-page-form" onSubmit={e=>{e.preventDefault();void searchPeople();}}><Search size={20}/><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} placeholder="Search Calabar Connect City"/><button className="primary-btn" type="submit">Search</button></form><div className="search-results-list">{people.filter((person:any)=>person.id!==(user?.userId||user?.id)).map((person:any)=><article className="search-person-card" key={person.id}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{person.display_name||person.full_name||person.username} {person.is_verified&&<BadgeCheck size={15} className="verified-badge"/>}</b><small>@{person.username||'member'}</small><p>{person.bio||person.city||'Calabar Connect City member'}</p><div className="people-card-actions"><button className="primary-btn" onClick={()=>void openPublicProfile(person.id)}>View profile</button><button className="ghost-btn" onClick={()=>void togglePersonFollow(person)}>{person.is_following?'Following · Unfollow':'Follow'}</button></div></div></article>)}{people.length===0&&<div className="empty-state"><Search size={28}/><h3>{peopleQuery?'No members found':'No members yet'}</h3><p>{peopleQuery?'Try a different name or username.':'New members will appear here when they create accounts.'}</p></div>}</div></section>}
@@ -1514,7 +1510,6 @@ export default function App() {
                   <Plus size={17} /> Write a post
                 </button>
               </div>
-              <div className="community-intro"><div className="community-avatar"><MessageCircle size={23}/></div><div><b>What's happening in your Calabar?</b><p>Share a tip, ask a question, or give a local business a shout-out.</p></div></div>
               <div className="feed-list">
                 {posts.length ? (
                   rankedCommunityPosts.map(p => (
@@ -1733,7 +1728,7 @@ export default function App() {
       {followList && <div className="modal-backdrop" onClick={()=>setFollowList(null)}><div className="modal form-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setFollowList(null)}><X size={18}/></button><h2>{followList.title}</h2>{followList.items.map((p:any)=><button className="my-group-choice" key={p.id} onClick={()=>{setFollowList(null);void openPublicProfile(p.id,p);}}>{p.avatar_url?<img src={p.avatar_url} alt=""/>:<span className="avatar">{(p.display_name||p.username||'M').slice(0,1)}</span>}<span><b>{p.display_name||p.username||'Member'}</b><small>@{p.username||'member'}</small></span><ChevronRight size={16}/></button>)}{!followList.items.length&&<p>No members here yet.</p>}</div></div>}
       {showSubscriptions && <div className="modal-backdrop" onClick={()=>setShowSubscriptions(false)}><div className="modal form-modal subscription-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowSubscriptions(false)}><X size={18}/></button><h2>Verification subscription</h2> <div className="subscription-plans"><button className="subscription-plan" onClick={()=>requestSubscription(2,3500)}><b>2 months</b><strong>₦3,500</strong><span>Request verification</span></button><button className="subscription-plan" onClick={()=>requestSubscription(6,8500)}><b>6 months</b><strong>₦8,500</strong><span>Request verification</span></button><button className="subscription-plan" onClick={()=>requestSubscription(12,22500)}><b>12 months · Yearly</b><strong>₦22,500</strong><span>Request verification</span></button></div></div></div>}
       {showCart && <div className="modal-backdrop cart-fullscreen-backdrop" onClick={()=>setShowCart(false)}><div className="modal form-modal cart-fullscreen-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowCart(false)}><X size={18}/></button><h2>Your cart</h2>{cart.length===0?<div className="empty-state"><ShoppingCart size={26}/><h3>Your cart is empty</h3><p>Open a marketplace item and add it to your cart.</p></div>:<><div className="cart-fullscreen-items">{cart.map((item,i)=><div className="cart-row cart-row-clickable" key={item.id+'-'+i}><button type="button" className="cart-item-open" onClick={()=>{setShowCart(false);setSelectedListing(item);}}>{item.image&&<img src={item.image} alt={item.title}/>}<span><b>{item.title}</b><small>{item.price}</small><small>Tap to view this marketplace listing</small></span></button><button className="text-link" onClick={()=>void removeFromCart(item.id)}>Remove</button></div>)}</div><button className="primary-btn full-btn" onClick={()=>{setShowCart(false);setActive('Marketplace');setSelectedListing(null);}}>Continue shopping</button></>}</div></div>}
-      {selectedPost && <div className="modal-backdrop" onClick={()=>setSelectedPost(null)}><div className="modal post-detail-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelectedPost(null)}><X size={18}/></button><div className="post-detail-author">{selectedPost.pinned_at&&<span className="post-pin-indicator detail-pin-indicator" aria-label="Pinned post" title="Pinned post"><Pin size={17}/></span>}<button className="post-detail-avatar-button" onClick={()=>selectedPost.author_id&&void openPublicProfile(selectedPost.author_id)}>{selectedPost.avatar_url?<img src={selectedPost.avatar_url} alt=""/>:<span className="avatar">{(selectedPost.author||'M').slice(0,1).toUpperCase()}</span>}</button><div><button className="post-author-link" onClick={()=>selectedPost.author_id&&void openPublicProfile(selectedPost.author_id)}>{selectedPost.author||'Calabar member'} {selectedPost.is_verified&&<BadgeCheck size={16} className="verified-badge"/>}</button><small>{selectedPost.created_at?new Date(selectedPost.created_at).toLocaleString():'Just now'}</small></div></div><p className="post-detail-text">{selectedPost.text}</p>{selectedPost.image_url&&<img className="post-detail-image" src={selectedPost.image_url} alt="Post"/>}<div className="post-actions post-detail-actions"><button className={'text-link '+(selectedPost.liked_by_me?'liked-action':'')} onClick={()=>void toggleLike(selectedPost)}><Heart size={17} fill={selectedPost.liked_by_me?'currentColor':'none'}/> {selectedPost.liked_by_me?'Liked':'Like'} {selectedPost.like_count||0}</button><button className="text-link" onClick={()=>{setReportTarget({type:'community_post',id:selectedPost.id,label:'community post'});setSelectedPost(null);}}>Report</button>{(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'&&<button className="text-link" onClick={async()=>{try{const z=await api.post('/api/posts/'+selectedPost.id+'/pin',{});const pinnedAt=z.data?.pinned?new Date().toISOString():null;setSelectedPost((p:any)=>({...p,pinned_at:pinnedAt}));setPosts(items=>items.map((p:any)=>p.id===selectedPost.id?({...p,pinned_at:pinnedAt}):p));setNotice(z.data?.pinned?'Post pinned.':'Post unpinned.');}catch(e:any){setNotice(e?.message||'Could not pin post.');}}}>{selectedPost.pinned_at?'Unpin':'Pin post'}</button>}{(((user?.email||'').toLowerCase()==='princewillobongha@gmail.com')||selectedPost.author_id===user?.userId||selectedPost.author_id===user?.id)&&<button className="text-link danger-link" onClick={()=>void deletePost(selectedPost)}>Delete post</button>}</div>{selectedPost.comments_enabled?<section className="post-comments-section"><div className="post-comments-heading"><h3>Comments <span>{selectedPostComments.length}</span></h3><p>One comment per member. Replies to comments are disabled.</p></div><div className="post-comments-list">{selectedPostComments.map((c:any)=><article className="post-comment" key={c.id}>{c.author_profile?.avatar_url?<img src={c.author_profile.avatar_url} alt=""/>:<span className="post-comment-avatar">{(c.author_profile?.display_name||c.author_profile?.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{c.author_profile?.display_name||c.author_profile?.username||'Calabar member'} {c.author_profile?.is_verified&&<BadgeCheck size={14} className="verified-badge"/>}</b>{c.author_profile?.username&&<small>@{c.author_profile.username}</small>}<p>{c.text}</p><time>{new Date(c.created_at).toLocaleString()}</time></div></article>)}{!selectedPostComments.length&&<p className="muted">Be the first to comment.</p>}</div>{user&&selectedPostComments.some((c:any)=>c.author_id===(user?.userId||user?.id))?<p className="comment-once-note">You have already commented on this post.</p>:<div className="post-comment-compose"><textarea value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} rows={3} maxLength={1000} placeholder="Write one comment…"/><button className="primary-btn" disabled={commentBusy||!commentDraft.trim()} onClick={()=>void submitPostComment()}>{commentBusy?'Posting…':'Comment'} <Send size={15}/></button></div>}</section>:isAdmin?<p className="muted">Comments are closed. You can open them from Announcements & posts in the admin dashboard.</p>:null}</div></div>}
+      {selectedPost && <div className="modal-backdrop community-post-detail-backdrop" onClick={closeSelectedPost}><section className="modal post-detail-modal community-post-detail-modal" role="dialog" aria-modal="true" aria-label="Community post" onClick={e=>e.stopPropagation()}><button type="button" className="modal-close community-post-detail-close" onPointerDown={e=>{e.stopPropagation();}} onClick={e=>{e.preventDefault();e.stopPropagation();closeSelectedPost();}} aria-label="Close post" title="Close post"><X size={20}/></button><div className="post-detail-author">{selectedPost.pinned_at&&<span className="post-pin-indicator detail-pin-indicator" aria-label="Pinned post" title="Pinned post"><Pin size={17}/></span>}<button className="post-detail-avatar-button" onClick={()=>selectedPost.author_id&&void openPublicProfile(selectedPost.author_id)}>{selectedPost.avatar_url?<img src={selectedPost.avatar_url} alt=""/>:<span className="avatar">{(selectedPost.author||'M').slice(0,1).toUpperCase()}</span>}</button><div><button className="post-author-link" onClick={()=>selectedPost.author_id&&void openPublicProfile(selectedPost.author_id)}>{selectedPost.author||'Calabar member'} {selectedPost.is_verified&&<BadgeCheck size={16} className="verified-badge"/>}</button><small>{selectedPost.created_at?new Date(selectedPost.created_at).toLocaleString():'Just now'}</small></div></div><p className="post-detail-text">{selectedPost.text}</p>{selectedPost.image_url&&<button type="button" className="post-detail-image-button" onClick={()=>setImagePreview({src:selectedPost.image_url,alt:"Community post photo"})} aria-label="Open post photo full screen"><img className="post-detail-image" src={selectedPost.image_url} alt="Post"/></button>}<div className="post-actions post-detail-actions"><button className={'text-link '+(selectedPost.liked_by_me?'liked-action':'')} onClick={()=>void toggleLike(selectedPost)}><Heart size={17} fill={selectedPost.liked_by_me?'currentColor':'none'}/> {selectedPost.liked_by_me?'Liked':'Like'} {selectedPost.like_count||0}</button><button className="text-link" onClick={()=>{setReportTarget({type:'community_post',id:selectedPost.id,label:'community post'});setSelectedPost(null);}}>Report</button>{(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'&&<button className="text-link" onClick={async()=>{try{const z=await api.post('/api/posts/'+selectedPost.id+'/pin',{});const pinnedAt=z.data?.pinned?new Date().toISOString():null;setSelectedPost((p:any)=>({...p,pinned_at:pinnedAt}));setPosts(items=>items.map((p:any)=>p.id===selectedPost.id?({...p,pinned_at:pinnedAt}):p));setNotice(z.data?.pinned?'Post pinned.':'Post unpinned.');}catch(e:any){setNotice(e?.message||'Could not pin post.');}}}>{selectedPost.pinned_at?'Unpin':'Pin post'}</button>}{(((user?.email||'').toLowerCase()==='princewillobongha@gmail.com')||selectedPost.author_id===user?.userId||selectedPost.author_id===user?.id)&&<button className="text-link danger-link" onClick={()=>void deletePost(selectedPost)}>Delete post</button>}</div>{selectedPost.comments_enabled?<section className="post-comments-section"><div className="post-comments-heading"><h3>Comments <span>{selectedPostComments.length}</span></h3><p>One comment per member. Replies to comments are disabled.</p></div><div className="post-comments-list">{selectedPostComments.map((c:any)=><article className="post-comment" key={c.id}>{c.author_profile?.avatar_url?<img src={c.author_profile.avatar_url} alt=""/>:<span className="post-comment-avatar">{(c.author_profile?.display_name||c.author_profile?.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{c.author_profile?.display_name||c.author_profile?.username||'Calabar member'} {c.author_profile?.is_verified&&<BadgeCheck size={14} className="verified-badge"/>}</b>{c.author_profile?.username&&<small>@{c.author_profile.username}</small>}<p>{c.text}</p><time>{new Date(c.created_at).toLocaleString()}</time></div></article>)}{!selectedPostComments.length&&<p className="muted">Be the first to comment.</p>}</div>{user&&selectedPostComments.some((c:any)=>c.author_id===(user?.userId||user?.id))?<p className="comment-once-note">You have already commented on this post.</p>:<div className="post-comment-compose"><textarea value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} rows={3} maxLength={1000} placeholder="Write one comment…"/><button className="primary-btn" disabled={commentBusy||!commentDraft.trim()} onClick={()=>void submitPostComment()}>{commentBusy?'Posting…':'Comment'} <Send size={15}/></button></div>}</section>:isAdmin?<p className="muted">Comments are closed. You can open them from Announcements & posts in the admin dashboard.</p>:null}</section></div>}
       {myGroupsOpen && <div className="modal-backdrop" onClick={()=>setMyGroupsOpen(false)}><div className="modal form-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setMyGroupsOpen(false)}><X size={18}/></button><h2>My groups</h2><p>Choose a group you have joined to open its community.</p>{memberItems.map((g:any)=><button className="my-group-choice" key={g.id} onClick={()=>{setMyGroupsOpen(false);void openGroup(g);}}>{g.avatar_url?<img src={g.avatar_url} alt=""/>:<span className="avatar"><Users size={16}/></span>}<span><b>{g.name}</b><small>{g.description||'Community group'}</small></span><ChevronRight size={16}/></button>)}{!memberItems.length&&<p>You have not joined any groups yet.</p>}</div></div>}
       {showProfile && <div className="modal-backdrop profile-editor-backdrop" onClick={()=>setShowProfile(false)}><div className="modal form-modal profile-editor-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowProfile(false)}><X size={18}/></button><h2>Edit profile</h2>{profile.avatar_url&&<img src={profile.avatar_url} className="profile-preview" alt="Profile"/>}<label>Profile picture<input type="file" accept="image/*" onChange={async e=>{const f=e.target.files?.[0];if(f)try{const avatarUrl=await uploadImage(f);setProfile((p:any)=>({...p,avatar_url:avatarUrl}));}catch(err:any){setNotice(err?.message||'Image upload failed.');}}}/></label><label>Username<input value={profile.username||''} onChange={e=>{setProfile((p:any)=>({...p,username:e.target.value.toLowerCase().replace(/\s+/g,'_')}));setUsernameStatus('');setUsernameSuggestions([]);}} onBlur={()=>void checkUsernameAvailability()} minLength={3} maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby="username-help" required/><small id="username-help" className={'username-validation '+(usernameStatus.includes('taken')||usernameStatus.includes('Use ')||usernameStatus.includes('correct')?'username-invalid':'')}>{usernameStatus||'3–20 characters. Use lowercase letters, numbers and underscores.'}</small>{usernameSuggestions.length>0&&<div className="username-suggestions"><span>Try one of these:</span>{usernameSuggestions.map(suggestion=><button type="button" key={suggestion} onClick={()=>{setProfile((p:any)=>({...p,username:suggestion}));setUsernameStatus('');setUsernameSuggestions([]);}}>{suggestion}</button>)}</div>}</label><label>Display name<input value={profile.display_name||''} onChange={e=>setProfile((p:any)=>({...p,display_name:e.target.value}))} required/></label><label>Bio<textarea value={profile.bio||''} onChange={e=>setProfile((p:any)=>({...p,bio:e.target.value}))}/></label><label>Location<input value={profile.city||profile.location||''} onChange={e=>setProfile((p:any)=>({...p,city:e.target.value,location:e.target.value}))} placeholder="Calabar, Cross River"/></label><button className="primary-btn full-btn" onClick={()=>void saveProfile()}>Save profile</button></div></div>}
       {publicProfile && <div className="modal-backdrop public-profile-backdrop" onClick={()=>setPublicProfile(null)}><div className="modal public-profile-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setPublicProfile(null)}><X size={18}/></button><div className="public-profile-cover"/>{publicProfile.avatar_url&&<button type="button" className="public-profile-avatar-button" onClick={()=>setImagePreview({src:publicProfile.avatar_url,alt:(publicProfile.display_name||publicProfile.username||'Member')+' profile photo'})} aria-label="Open profile photo"><img src={publicProfile.avatar_url} className="public-profile-avatar" alt="Profile"/></button>}<h2>{publicProfile.display_name||publicProfile.username||'Calabar member'} {publicProfile.is_verified&&<BadgeCheck size={20} className="verified-badge"/>}</h2><p className="profile-handle">@{publicProfile.username||'member'}</p><p>{publicProfile.bio||'No bio added yet.'}</p><p className="profile-location"><MapPin size={15}/>{publicProfile.city||'Calabar, Cross River'}</p><div className="profile-follow-counts"><button onClick={async()=>{try{const {data:rows,error}=await supabase.from('community_follows').select('follower_id').eq('followed_id',publicProfile.id);if(error)throw error;const ids=(rows||[]).map((x:any)=>x.follower_id);const psResult:any=ids.length?await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};const {data:ps,error:pe}=psResult;if(pe)throw pe;setPublicProfile(null);setFollowList({title:'Followers',items:ps||[]});}catch(e:any){setNotice(e?.message||'Could not load followers.');}}}><b>{publicProfile.followers_count||0}</b> Followers</button><button onClick={async()=>{try{const {data:rows,error}=await supabase.from('community_follows').select('followed_id').eq('follower_id',publicProfile.id);if(error)throw error;const ids=(rows||[]).map((x:any)=>x.followed_id);const psResult:any=ids.length?await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};const {data:ps,error:pe}=psResult;if(pe)throw pe;setPublicProfile(null);setFollowList({title:'Following',items:ps||[]});}catch(e:any){setNotice(e?.message||'Could not load following.');}}}><b>{publicProfile.following_count||0}</b> Following</button><span><b>{publicProfile.order_count||0}</b> Enquiries</span></div>{(publicProfile.id===user?.userId||publicProfile.id===user?.id)&&<button className="ghost-btn full-btn" onClick={async()=>{try{const r=await api.get('/api/profile');setProfile(r.data?.item||publicProfile);}catch{setProfile(publicProfile);}setShowProfile(true);}}>Edit profile</button>}{publicProfile.id!==user?.userId&&publicProfile.id!==user?.id&&<button className="primary-btn full-btn" onClick={()=>void toggleFollow(publicProfile.id)}>{isFollowingProfile?'Following · Unfollow':'Follow member'}</button>}{publicProfile.id!==user?.userId&&publicProfile.id!==user?.id&&<button className="ghost-btn full-btn" onClick={()=>{setReportTarget({type:'profile',id:publicProfile.id,label:'member profile'});setReportText('');setPublicProfile(null);}}>Report this profile <ShieldCheck size={16}/></button>}{(publicProfile.listings||[]).length>0&&<><h3>Marketplace listings</h3>{(publicProfile.listings||[]).map((listing:any)=><article className="profile-listing-item" key={listing.id} onClick={()=>{setPublicProfile(null);setSelectedListing(listings.find((x:any)=>x.id===listing.id)||null);}}>{listing.image&&<img src={listing.image} alt={listing.title}/>}<div><h4>{listing.title}</h4><b>{money(listing.price)}</b><p>{listing.description}</p><small>{listing.location}</small></div></article>)}</>}<h3>Posts</h3>{(publicProfile.posts||[]).map((post:any)=><article className="member-item profile-post-item" key={post.id} onClick={()=>{setPublicProfile(null);void openPost({...post,author:publicProfile.display_name||publicProfile.username,author_id:publicProfile.id,avatar_url:publicProfile.avatar_url,is_verified:publicProfile.is_verified});}}><p>{post.text}</p>{post.image_url&&<img className="post-photo" src={post.image_url} alt="Post"/>}<small>{post.created_at?new Date(post.created_at).toLocaleDateString():'Recently'} · ♥ {post.like_count||0}</small><button className="text-link" onClick={e=>{e.stopPropagation();setPublicProfile(null);void openPost({...post,author:publicProfile.display_name||publicProfile.username,author_id:publicProfile.id,avatar_url:publicProfile.avatar_url,is_verified:publicProfile.is_verified});}}>Open post</button></article>)}{!(publicProfile.posts||[]).length&&<p>No public posts yet.</p>}</div></div>}
@@ -1833,42 +1828,56 @@ export default function App() {
         </div>
       )}
       {showPostForm && (
-        <div className="modal-backdrop" onClick={() => setShowPostForm(false)}>
-          <div className="modal form-modal" onClick={e => e.stopPropagation()}>
-            <button
-              className="modal-close"
-              onClick={() => setShowPostForm(false)}
-            >
-              <X size={18} />
-            </button>
-            <span className="eyebrow muted">THE CITY SQUARE</span>
-            <h2>Share with the community</h2>
-            <p>Useful, kind and local — that's the spirit.</p>
+        <div className="modal-backdrop community-post-compose-backdrop" onClick={() => setShowPostForm(false)}>
+          <section className="community-post-compose-modal" role="dialog" aria-modal="true" aria-label="Create community post" onClick={e => e.stopPropagation()}>
             <form
+              className="community-post-x-form"
               onSubmit={e => {
                 e.preventDefault();
                 publishPost();
               }}
             >
-              <label>
-                Your update
-                <textarea
-                  rows={5}
-                  required
-                  value={postText}
-                  data-mention-target="community"
-                  onChange={e => {setPostText(e.target.value);void updateMentionSuggestions(e.target.value,e.target.selectionStart,'community');}}
-                  placeholder="Ask a question, share a tip or recommend a local business... Type @ to find a member."
-                />
-                {mentionTarget==='community'&&mentionSuggestions.length>0&&<div className="admin-mention-suggestions">{mentionSuggestions.map((p:any)=><button type="button" key={p.id} onClick={()=>chooseMention(p)}>{p.avatar_url?<img src={p.avatar_url} alt=""/>:<span className="admin-mention-avatar">{(p.display_name||p.username||'M').slice(0,1).toUpperCase()}</span>}<span><b>{p.display_name||p.username||'Member'}</b><small>@{p.username||'member'}</small></span></button>)}</div>}
-              </label>
-              <label>Attach a photo<input type="file" accept="image/*" onChange={e=>setPostImage(e.target.files?.[0]||null)} /></label>
-              <button className="primary-btn full-btn" disabled={busy}>
-                {busy ? 'Publishing…' : 'Publish update'}{' '}
-                <ArrowUpRight size={16} />
-              </button>
+              <header className="community-post-compose-header">
+                <button type="button" className="community-post-compose-close" onClick={() => {setShowPostForm(false);setPostImage(null);}} aria-label="Close post composer">
+                  <X size={24} />
+                </button>
+                <span className="community-post-compose-spacer" />
+                <button type="submit" className="community-post-submit" disabled={busy || !postText.trim()}>
+                  {busy ? 'Posting…' : 'Post'}
+                </button>
+              </header>
+              <div className="community-post-compose-body">
+                <div className="community-post-author-avatar">
+                  {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : <span>{(user?.name || user?.email || 'M').slice(0,1).toUpperCase()}</span>}
+                </div>
+                <div className="community-post-compose-editor">
+                  <textarea
+                    rows={5}
+                    required
+                    value={postText}
+                    data-mention-target="community"
+                    onChange={e => {setPostText(e.target.value);void updateMentionSuggestions(e.target.value,e.target.selectionStart,'community');}}
+                    placeholder="What's happening?"
+                    aria-label="What's happening?"
+                  />
+                  {mentionTarget==='community'&&mentionSuggestions.length>0&&<div className="admin-mention-suggestions">{mentionSuggestions.map((p:any)=><button type="button" key={p.id} onClick={()=>chooseMention(p)}>{p.avatar_url?<img src={p.avatar_url} alt=""/>:<span className="admin-mention-avatar">{(p.display_name||p.username||'M').slice(0,1).toUpperCase()}</span>}<span><b>{p.display_name||p.username||'Member'}</b><small>@{p.username||'member'}</small></span></button>)}</div>}
+                  {postImagePreview && (
+                    <div className="community-post-image-preview">
+                      <img src={postImagePreview} alt="Selected post attachment" />
+                      <button type="button" onClick={() => setPostImage(null)} aria-label="Remove attached image"><X size={18}/></button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <footer className="community-post-compose-footer">
+                <label className="community-post-image-picker" aria-label="Add image to post" title="Add image">
+                  <ImagePlus size={23}/>
+                  <input type="file" accept="image/*" onChange={e=>setPostImage(e.target.files?.[0]||null)} />
+                </label>
+                <span className="community-post-compose-hint">Add a photo to your update</span>
+              </footer>
             </form>
-          </div>
+          </section>
         </div>
       )}
       {selectedListing && (
