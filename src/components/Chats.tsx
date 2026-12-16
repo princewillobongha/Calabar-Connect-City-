@@ -449,12 +449,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (existingError) throw existingError;
       if (existing) {
         if (existing.status === 'declined') throw new Error('This message request was declined. The other member must start a new chat.');
-        // Restore this member's soft-deleted inbox entry without resetting the
-        // clear timestamp or bypassing the database recipient-turn restriction.
-        const { error: restoreError } = await supabase.from('conversation_user_state')
-          .update({ deleted_at: null, updated_at: new Date().toISOString() })
-          .eq('conversation_id', existing.id)
-          .eq('user_id', userId);
+        // Restore the member's own deleted inbox entry and its history.
+        // The database still enforces the recipient-turn rule for sending.
+        const { error: restoreError } = await supabase.rpc('restore_direct_conversation', {
+          p_conversation_id: existing.id,
+        });
         if (restoreError) throw restoreError;
         setSelected({ ...existing, other: member });
         setComposeOpen(false);
