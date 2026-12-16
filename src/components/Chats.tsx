@@ -123,13 +123,16 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (cancelled) return;
         setActiveProductContext(productEnquiry);
         setPendingProductMessage(true);
-        setSelected({ ...conversation, other: seller } as Conversation);
         setTab('inbox');
         setSearch('');
         setDraft('Hi ' + displayName(seller) + ', I found your listing "' + productEnquiry.title + '" on Calabar Connect City (' + productEnquiry.price + '). I’m interested. Is it still available? Please share the next steps. Thank you.');
         setComposeOpen(false);
+        // Refresh the inbox before selecting this conversation. Otherwise a stale
+        // selection from a previously deleted chat can clear the seller chat.
+        await loadInbox();
+        if (cancelled) return;
+        setSelected({ ...conversation, other: seller } as Conversation);
         onProductEnquiryHandled?.();
-        void loadInbox();
       } catch (error: any) {
         if (!cancelled) onNotice(error?.message || 'Could not open the seller conversation.');
         onProductEnquiryHandled?.();
