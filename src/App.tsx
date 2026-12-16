@@ -1903,7 +1903,7 @@ export default function App() {
               <MapPin size={16} />
               {selectedListing.location || 'Calabar, Cross River'}
             </div>
-            <div className="detail-meta"><Store size={16}/><button className="vendor-name-link" onClick={()=>selectedListing.vendor_owner_id&&void openPublicProfile(selectedListing.vendor_owner_id)}>{selectedListing.vendor||'Local vendor'}</button></div>
+            <div className="detail-meta listing-detail-vendor"><Store size={16}/><button className="vendor-name-link" onClick={()=>selectedListing.vendor_owner_id&&void openPublicProfile(selectedListing.vendor_owner_id)}>{selectedListing.vendor||'Local vendor'}</button>{selectedListing.is_verified&&<BadgeCheck size={17} className="verified-badge" aria-label="Verified seller"/>}</div>
             {(selectedListing.images||[]).slice(1).map((imageUrl,i)=><button type="button" key={imageUrl+i} className="detail-gallery-button" onClick={()=>setImagePreview({src:imageUrl,alt:selectedListing.title+' photo '+(i+2)})} aria-label={'View '+selectedListing.title+' photo '+(i+2)}><img className="detail-gallery-image" src={imageUrl} alt={selectedListing.title+' photo '+(i+2)}/></button>)}
             <button className="ghost-btn full-btn" disabled={selectedListing.sale_status==='sold'} onClick={() => void addToCart(selectedListing)}>{selectedListing.sale_status==='sold'?'Sold · unavailable':'Add to cart'} <ShoppingCart size={16}/></button>
             <button
