@@ -19,6 +19,7 @@ const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!m
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [lastMessageSenderId, setLastMessageSenderId] = useState<string | null>(null);
   const [activeProductContext, setActiveProductContext] = useState<ChatProduct | null>(null);
   const [pendingProductMessage, setPendingProductMessage] = useState(false);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -220,8 +221,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const clearedAt = clearedAtByConversationRef.current.get(conversationId);
       let messageQuery = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').eq('conversation_id', conversationId);
       if (clearedAt) messageQuery = messageQuery.gt('created_at', clearedAt);
-      const { data, error } = await messageQuery.order('created_at', { ascending: false }).limit(60);
+      const [{ data, error }, { data: latestMessageRow, error: latestMessageError }] = await Promise.all([
+        messageQuery.order('created_at', { ascending: false }).limit(60),
+        supabase.from('messages').select('sender_id').eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      ]);
       if (error) throw error;
+      if (latestMessageError) throw latestMessageError;
+      setLastMessageSenderId(latestMessageRow?.sender_id || null);
       const pageRows = (data || []) as ChatMessage[];
       const rows = pageRows.slice().reverse();
       oldestMessageCursorRef.current = rows[0]?.created_at || null;
@@ -354,7 +360,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     setHasMoreMessages(false);
     oldestMessageCursorRef.current = null;
     if (selected?.id) void loadMessages(selected.id);
-    else setMessages([]);
+    else { setMessages([]); setLastMessageSenderId(null); }
   }, [selected?.id, loadMessages]);
 
   useEffect(() => {
@@ -403,8 +409,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
   });
   const filteredConversations = visibleConversations;
-  const latestMessage = messages[messages.length - 1];
-  const waitingForReply = !!latestMessage && latestMessage.sender_id === userId;
+  const waitingForReply = !!lastMessageSenderId && lastMessageSenderId === userId;
 
   const loadFollowing = async (term = '') => {
     if (!userId) return;
@@ -444,8 +449,17 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (existingError) throw existingError;
       if (existing) {
         if (existing.status === 'declined') throw new Error('This message request was declined. The other member must start a new chat.');
+        // Restore this member's soft-deleted inbox entry without resetting the
+        // clear timestamp or bypassing the database recipient-turn restriction.
+        const { error: restoreError } = await supabase.from('conversation_user_state')
+          .update({ deleted_at: null, updated_at: new Date().toISOString() })
+          .eq('conversation_id', existing.id)
+          .eq('user_id', userId);
+        if (restoreError) throw restoreError;
         setSelected({ ...existing, other: member });
         setComposeOpen(false);
+        setTab('inbox');
+        await loadInbox();
         return;
       }
       const { data: recipient, error: recipientError } = await supabase.from('profiles').select('message_privacy').eq('id', member.id).single();
@@ -505,6 +519,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // A database trigger creates the recipient notification atomically and securely.
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
+      setLastMessageSenderId(userId);
       // Sending a reply resolves all earlier incoming messages in this conversation.
       // Pending counts are based on message order, not read_at or whether the chat was opened.
       setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
