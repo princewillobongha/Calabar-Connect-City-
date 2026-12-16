@@ -4138,3 +4138,71 @@ html.dark-mode .community-post-compose-editor textarea::placeholder {
 }
 html.dark-mode .community-post-compose-close { color: #f2f4f2 !important; }
 html.dark-mode .community-post-image-picker { color: #8dc5a0 !important; }
+
+
+/* Final mobile dark-theme and full-canvas composer corrections. */
+@media (max-width: 760px) {
+  html.dark-mode .mobile-panel,
+  html.dark-mode .mobile-panel > button,
+  html.dark-mode .mobile-panel > button:not(.danger-link):not(.sign-out-link) {
+    background: #101110 !important;
+    color: #f4f6f4 !important;
+    border-color: #303530 !important;
+  }
+  html.dark-mode .mobile-panel > button svg { color: #c3d0c6 !important; }
+  html.dark-mode .mobile-panel > button.danger-link { color: #f08d8d !important; }
+  html.dark-mode .mobile-panel > button.sign-out-link {
+    background: #171b18 !important;
+    color: #c4e4ce !important;
+    border-top-color: #343a35 !important;
+  }
+  html.dark-mode .bottom-nav,
+  html.dark-mode .bottom-nav button {
+    background: #050605 !important;
+  }
+  html.dark-mode .bottom-nav button.active {
+    background: #183323 !important;
+    color: #d4eadb !important;
+  }
+  html.dark-mode .bottom-nav button:not(.active) { color: #aeb7b0 !important; }
+}
+
+/* The post editor is a single full-screen writing canvas, without an avatar rail
+   or a small nested text box. */
+.community-post-compose-body {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 18px clamp(16px, 4vw, 32px) 12px !important;
+  overflow-y: auto !important;
+}
+.community-post-author-avatar,
+.community-post-compose-body > .avatar,
+.community-post-compose-body > .profile-avatar {
+  display: none !important;
+}
+.community-post-compose-editor {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 100% !important;
+}
+.community-post-compose-editor textarea {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 55vh !important;
+  height: auto !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  resize: none !important;
+}
+html.dark-mode .community-post-compose-editor textarea {
+  background: transparent !important;
+  color: #ffffff !important;
+  caret-color: #ffffff !important;
+}
