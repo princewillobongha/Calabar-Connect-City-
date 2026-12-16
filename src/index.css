@@ -4416,3 +4416,103 @@ html:not(.dark-mode) .search-person-card p,
 html:not(.dark-mode) .marketplace-seller-result small {
   color: #68736b !important;
 }
+
+
+/* Final screenshot-specific dark-mode contrast corrections. */
+html.dark-mode .brand-wordmark,
+html.dark-mode .brand .brand-wordmark,
+html.dark-mode .topbar .brand-wordmark {
+  color: #ffffff !important;
+}
+html.dark-mode .listing-card {
+  background: #101311 !important;
+  color: #f4f6f4 !important;
+  border-color: #303a33 !important;
+}
+html.dark-mode .listing-card .listing-tag {
+  background: #202923 !important;
+  color: #f5f7f5 !important;
+  border: 1px solid #39483e !important;
+}
+html.dark-mode .listing-card .vendor-name-link,
+html.dark-mode .listing-card .listing-title,
+html.dark-mode .listing-card .listing-bottom b,
+html.dark-mode .listing-card .listing-body > p,
+html.dark-mode .listing-card .listing-location,
+html.dark-mode .listing-card .listing-availability,
+html.dark-mode .listing-card .listing-order-count {
+  color: #f4f6f4 !important;
+}
+html.dark-mode .listing-card .vendor-avatar {
+  background: #222a25 !important;
+  color: #ffffff !important;
+}
+html.dark-mode .listing-card .verified-badge,
+html.dark-mode .listing-detail-vendor .verified-badge {
+  color: #1d9bf0 !important;
+  fill: #1d9bf0 !important;
+  stroke: #ffffff !important;
+}
+html.dark-mode .listing-detail-vendor .verified-badge {
+  fill: #1d9bf0 !important;
+  color: #1d9bf0 !important;
+  stroke: #ffffff !important;
+}
+html.dark-mode .search-page-form {
+  background: #111111 !important;
+  color: #f4f6f4 !important;
+  border: 1px solid #303a33 !important;
+  box-shadow: none !important;
+}
+html.dark-mode .search-page-form input {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+html.dark-mode .search-page-form input::placeholder {
+  color: #a7b0a9 !important;
+}
+html.dark-mode .search-page-form > svg {
+  color: #c5cec7 !important;
+}
+html.dark-mode .search-page-form .primary-btn {
+  background: #276b4b !important;
+  color: #ffffff !important;
+}
+html.dark-mode .chat-product-context {
+  background: #111111 !important;
+  color: #f4f6f4 !important;
+  border: 1px solid #303a33 !important;
+  box-shadow: none !important;
+}
+html.dark-mode .chat-product-context-label,
+html.dark-mode .chat-product-context-row b,
+html.dark-mode .chat-product-context-row strong {
+  color: #ffffff !important;
+}
+html.dark-mode .chat-product-context-row small,
+html.dark-mode .chat-product-context p {
+  color: #c0c8c2 !important;
+}
+html.dark-mode .chat-request-note,
+html.dark-mode .chat-request-banner {
+  background: #111111 !important;
+  color: #f4f6f4 !important;
+  border-color: #303a33 !important;
+}
+html.dark-mode .chat-request-note p,
+html.dark-mode .chat-request-banner p {
+  color: #c0c8c2 !important;
+}
+html.dark-mode .chat-request-banner b {
+  color: #ffffff !important;
+}
+html.dark-mode .chat-request-note,
+html.dark-mode .chat-request-banner,
+html.dark-mode .chat-product-context {
+  box-shadow: none !important;
+}
+html:not(.dark-mode) .brand-wordmark,
+html:not(.dark-mode) .brand .brand-wordmark,
+html:not(.dark-mode) .topbar .brand-wordmark {
+  color: #202720 !important;
+}
