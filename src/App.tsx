@@ -46,6 +46,7 @@ type Listing = {
   image: string;
   images?: string[];
   vendor: string;
+  vendor_avatar_url?: string | null;
   kind: string;
   vendor_owner_id?: string;
   is_verified?: boolean;
@@ -1048,9 +1049,6 @@ export default function App() {
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
           {user && (
-            <button onClick={() => { setMenuOpen(false); void openMyReports(); }}>My reports <ShieldCheck size={16}/></button>
-          )}
-          {user && (
             <button
               className="danger-link"
               onClick={async () => {
@@ -1975,7 +1973,7 @@ function ListingGrid({
           </button>
           <div className="listing-body">
             <div className="listing-vendor">
-              <button className="vendor-avatar vendor-profile-button" onClick={()=>item.vendor_owner_id&&onOpenSeller(item.vendor_owner_id)} aria-label={'View '+item.vendor+' profile'}>{item.vendor.slice(0,1)}</button>
+              <button className="vendor-avatar vendor-profile-button" onClick={()=>item.vendor_owner_id&&onOpenSeller(item.vendor_owner_id)} aria-label={'View '+item.vendor+' profile'}>{item.vendor_avatar_url?<img src={item.vendor_avatar_url} alt="" loading="lazy"/>:item.vendor.slice(0,1)}</button>
               <button className="vendor-name-link" onClick={()=>item.vendor_owner_id&&onOpenSeller(item.vendor_owner_id)}>{item.vendor}</button>{item.is_verified?<BadgeCheck size={15} className="verified-badge" aria-label="Verified seller"/>:<span className="not-verified-badge">Not Verified</span>}
             </div>
             <button className="listing-title" onClick={() => onOpen(item)}>
