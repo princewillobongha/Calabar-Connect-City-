@@ -1847,9 +1847,6 @@ export default function App() {
                 </button>
               </header>
               <div className="community-post-compose-body">
-                <div className="community-post-author-avatar">
-                  {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : <span>{(user?.name || user?.email || 'M').slice(0,1).toUpperCase()}</span>}
-                </div>
                 <div className="community-post-compose-editor">
                   <textarea
                     rows={5}
