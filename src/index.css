@@ -3642,8 +3642,8 @@ html.dark-mode .community-post-compose-editor textarea::placeholder { color: #9e
   position: fixed !important;
   z-index: 13002 !important;
   top: max(12px, env(safe-area-inset-top)) !important;
-  left: 14px !important;
-  right: auto !important;
+  left: auto !important;
+  right: 14px !important;
   display: grid !important;
   place-items: center !important;
   width: 42px !important;
@@ -3730,8 +3730,8 @@ html.dark-mode .community-post-detail-close { background: #18221c !important; co
 .community-post-detail-close {
   position: fixed !important;
   top: max(12px, env(safe-area-inset-top)) !important;
-  left: 14px !important;
-  right: auto !important;
+  left: auto !important;
+  right: 14px !important;
   z-index: 2147483002 !important;
   width: 48px !important;
   height: 48px !important;
