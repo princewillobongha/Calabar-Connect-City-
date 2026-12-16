@@ -4206,3 +4206,46 @@ html.dark-mode .community-post-compose-editor textarea {
   color: #ffffff !important;
   caret-color: #ffffff !important;
 }
+
+
+/* Final theme pass: text uses neutral high-contrast colours; green stays an accent. */
+html.dark-mode .hero-proof,
+html.dark-mode .hero-proof b,
+html.dark-mode .eyebrow,
+html.dark-mode .text-link,
+html.dark-mode .shop-local-link,
+html.dark-mode .shop-local-link b,
+html.dark-mode .section-heading .text-link,
+html.dark-mode .category-card > span:not(.category-icon) {
+  color: #f2f4f2 !important;
+}
+html.dark-mode .hero-proof > span,
+html.dark-mode .shop-local-link small,
+html.dark-mode .section-subtitle {
+  color: #a0a6a1 !important;
+}
+html.dark-mode .floating-card {
+  background: #111111 !important;
+  color: #f2f4f2 !important;
+  border-color: #292d2a !important;
+  box-shadow: 0 12px 30px #0008 !important;
+}
+html.dark-mode .floating-card b { color: #f2f4f2 !important; }
+html.dark-mode .floating-card small { color: #a0a6a1 !important; }
+html.dark-mode .floating-card .float-icon {
+  background: #183323 !important;
+  color: #c8e5d1 !important;
+}
+html.dark-mode .floating-card .float-arrow { color: #c8e5d1 !important; }
+
+/* Light mode uses dark neutral typography instead of green body copy. */
+html:not(.dark-mode) .hero-proof b,
+html:not(.dark-mode) .text-link,
+html:not(.dark-mode) .shop-local-link b,
+html:not(.dark-mode) .section-heading .text-link {
+  color: #202720 !important;
+}
+html:not(.dark-mode) .shop-local-link small,
+html:not(.dark-mode) .hero-proof > span {
+  color: #68736b !important;
+}
