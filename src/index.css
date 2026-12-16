@@ -4355,3 +4355,64 @@ html:not(.dark-mode) .app-brand,
 html:not(.dark-mode) .topbar-brand {
   color: #202720 !important;
 }
+
+
+/* Search / people results must follow the selected theme. */
+html.dark-mode .search-person-card,
+html.dark-mode .marketplace-seller-results,
+html.dark-mode .marketplace-seller-result,
+html.dark-mode .marketplace-seller-list {
+  background: #111111 !important;
+  color: #f4f6f4 !important;
+  border-color: #303530 !important;
+  box-shadow: none !important;
+}
+html.dark-mode .search-person-card b,
+html.dark-mode .search-person-card strong,
+html.dark-mode .search-person-card .post-author-link,
+html.dark-mode .marketplace-seller-result b,
+html.dark-mode .marketplace-seller-result span {
+  color: #ffffff !important;
+}
+html.dark-mode .search-person-card small,
+html.dark-mode .search-person-card p,
+html.dark-mode .marketplace-seller-result small,
+html.dark-mode .marketplace-seller-results p {
+  color: #aeb7b0 !important;
+}
+html.dark-mode .search-person-card .ghost-btn,
+html.dark-mode .marketplace-seller-result {
+  background: #111111 !important;
+  color: #f4f6f4 !important;
+  border-color: #303530 !important;
+}
+html.dark-mode .search-person-card .avatar,
+html.dark-mode .marketplace-seller-result .avatar {
+  background: #242824 !important;
+  color: #ffffff !important;
+}
+html.dark-mode .listing-detail-vendor,
+html.dark-mode .listing-detail-vendor .vendor-name-link {
+  color: #ffffff !important;
+}
+html.dark-mode .listing-detail-vendor .verified-badge {
+  color: #ffffff !important;
+  fill: transparent !important;
+}
+html:not(.dark-mode) .search-person-card,
+html:not(.dark-mode) .marketplace-seller-results,
+html:not(.dark-mode) .marketplace-seller-result {
+  background: #ffffff !important;
+  color: #202720 !important;
+  border-color: #e3e8e3 !important;
+}
+html:not(.dark-mode) .search-person-card b,
+html:not(.dark-mode) .search-person-card strong,
+html:not(.dark-mode) .marketplace-seller-result b {
+  color: #202720 !important;
+}
+html:not(.dark-mode) .search-person-card small,
+html:not(.dark-mode) .search-person-card p,
+html:not(.dark-mode) .marketplace-seller-result small {
+  color: #68736b !important;
+}
