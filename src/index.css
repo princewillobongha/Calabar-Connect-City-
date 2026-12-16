@@ -3771,3 +3771,294 @@ html.dark-mode .community-post-detail-close {
   color: #e5eee7 !important;
   border-color: #304136 !important;
 }
+
+
+/* Calabar Connect City — consistent site-wide light and dark themes.
+   Dark mode follows X's near-black canvas and white typography while keeping
+   the product's green identity for primary actions and sent chat bubbles. */
+:root {
+  color-scheme: light;
+  --ccc-page: #f7f8f7;
+  --ccc-surface: #ffffff;
+  --ccc-surface-raised: #ffffff;
+  --ccc-surface-muted: #f1f4f1;
+  --ccc-text: #202720;
+  --ccc-muted: #68736b;
+  --ccc-border: #e3e8e3;
+  --ccc-accent: #286343;
+  --ccc-accent-soft: #e8f1eb;
+}
+html:not(.dark-mode) {
+  color-scheme: light;
+  background: var(--ccc-page);
+  color: var(--ccc-text);
+}
+html:not(.dark-mode) body,
+html:not(.dark-mode) .app-shell,
+html:not(.dark-mode) .main-content,
+html:not(.dark-mode) .page-wrap {
+  background: var(--ccc-page);
+  color: var(--ccc-text);
+}
+html:not(.dark-mode) .feed-card,
+html:not(.dark-mode) .listing-card,
+html:not(.dark-mode) .category-card,
+html:not(.dark-mode) .member-panel,
+html:not(.dark-mode) .member-item,
+html:not(.dark-mode) .modal,
+html:not(.dark-mode) .form-modal,
+html:not(.dark-mode) .auth-modal,
+html:not(.dark-mode) .chat-conversation,
+html:not(.dark-mode) .chat-messages,
+html:not(.dark-mode) .chat-composer,
+html:not(.dark-mode) .chats-x-header,
+html:not(.dark-mode) .chats-x-layout .chats-layout,
+html:not(.dark-mode) .chats-x-layout .chats-inbox,
+html:not(.dark-mode) .chats-x-layout .chat-conversation-head {
+  background-color: var(--ccc-surface);
+  color: var(--ccc-text);
+  border-color: var(--ccc-border);
+}
+html:not(.dark-mode) .chats-x-layout .chat-message-bubble {
+  background: #edf1ed;
+  color: #202720;
+}
+html:not(.dark-mode) .chats-x-layout .chat-message-row.mine .chat-message-bubble {
+  background: #286343;
+  color: #ffffff;
+}
+html:not(.dark-mode) .chats-x-layout .chat-composer textarea,
+html:not(.dark-mode) .chats-x-layout .chat-search,
+html:not(.dark-mode) .chat-compose-to {
+  background: #f3f5f3 !important;
+  color: #202720 !important;
+  border-color: #dfe5df !important;
+}
+html:not(.dark-mode) input,
+html:not(.dark-mode) textarea,
+html:not(.dark-mode) select {
+  color: #202720;
+}
+html:not(.dark-mode) input::placeholder,
+html:not(.dark-mode) textarea::placeholder {
+  color: #7a847c;
+  opacity: 1;
+}
+
+/* Dark theme: true dark canvas on every route, including the chat and feed. */
+html.dark-mode {
+  color-scheme: dark;
+  background: #000000;
+  color: #f2f4f2;
+  --ccc-page: #000000;
+  --ccc-surface: #000000;
+  --ccc-surface-raised: #111111;
+  --ccc-surface-muted: #181818;
+  --ccc-text: #f2f4f2;
+  --ccc-muted: #a0a6a1;
+  --ccc-border: #292d2a;
+  --ccc-accent: #286343;
+  --ccc-accent-soft: #1c3828;
+}
+html.dark-mode body,
+html.dark-mode #root,
+html.dark-mode .app-shell,
+html.dark-mode .main-content,
+html.dark-mode .page-wrap,
+html.dark-mode .community-page,
+html.dark-mode .chats-page,
+html.dark-mode .marketplace-page,
+html.dark-mode .profile-page {
+  background: #000000 !important;
+  color: #f2f4f2 !important;
+  color-scheme: dark;
+}
+html.dark-mode .topbar,
+html.dark-mode .mobile-panel,
+html.dark-mode .sidebar,
+html.dark-mode .right-sidebar,
+html.dark-mode .member-panel,
+html.dark-mode .member-item,
+html.dark-mode .feed-card,
+html.dark-mode .listing-card,
+html.dark-mode .category-card,
+html.dark-mode .modal,
+html.dark-mode .form-modal,
+html.dark-mode .auth-modal,
+html.dark-mode .public-profile-modal,
+html.dark-mode .cart-panel,
+html.dark-mode .search-panel,
+html.dark-mode .welcome-card,
+html.dark-mode .sidebar-promo,
+html.dark-mode .admin-section-card,
+html.dark-mode .admin-management-section,
+html.dark-mode .notification-card,
+html.dark-mode .notification-item,
+html.dark-mode .community-post-compose-modal,
+html.dark-mode .community-post-detail-modal {
+  background: #111111 !important;
+  color: #f2f4f2 !important;
+  border-color: #292d2a !important;
+  box-shadow: none;
+}
+html.dark-mode .hero,
+html.dark-mode .empty-state,
+html.dark-mode .post-comment > div,
+html.dark-mode .comment-compose,
+html.dark-mode .chat-settings-sheet,
+html.dark-mode .chat-privacy-panel,
+html.dark-mode .chat-action-menu,
+html.dark-mode .chat-filter-menu,
+html.dark-mode .chat-compose-fullscreen,
+html.dark-mode .chat-compose-x-head {
+  background: #111111 !important;
+  color: #f2f4f2 !important;
+  border-color: #292d2a !important;
+}
+html.dark-mode h1,
+html.dark-mode h2,
+html.dark-mode h3,
+html.dark-mode h4,
+html.dark-mode .page-title,
+html.dark-mode .section-heading,
+html.dark-mode .feed-card b,
+html.dark-mode .feed-card strong,
+html.dark-mode .listing-title,
+html.dark-mode .post-detail-text,
+html.dark-mode .community-post-compose-modal label,
+html.dark-mode .notification-item,
+html.dark-mode .chat-list-copy > b,
+html.dark-mode .chat-recipient-profile-copy b,
+html.dark-mode .chat-empty,
+html.dark-mode .chat-settings-sheet-head {
+  color: #f2f4f2 !important;
+}
+html.dark-mode p,
+html.dark-mode small,
+html.dark-mode .feed-card p,
+html.dark-mode .listing-body > p,
+html.dark-mode .listing-location,
+html.dark-mode .listing-vendor,
+html.dark-mode .member-item small,
+html.dark-mode .chat-list-copy > small,
+html.dark-mode .chat-list-meta,
+html.dark-mode .chat-settings-sheet p {
+  color: #a0a6a1;
+}
+html.dark-mode input,
+html.dark-mode textarea,
+html.dark-mode select,
+html.dark-mode .top-search,
+html.dark-mode .chat-compose-to,
+html.dark-mode .chat-search,
+html.dark-mode .chat-composer textarea,
+html.dark-mode .community-post-compose-editor textarea {
+  background: #181818 !important;
+  color: #f2f4f2 !important;
+  border-color: #343a35 !important;
+  caret-color: #ffffff;
+}
+html.dark-mode input::placeholder,
+html.dark-mode textarea::placeholder {
+  color: #929a94 !important;
+  opacity: 1;
+}
+html.dark-mode .chats-page,
+html.dark-mode .chats-x-layout,
+html.dark-mode .chats-x-layout .chats-layout,
+html.dark-mode .chats-x-layout .chats-inbox,
+html.dark-mode .chats-x-layout .chat-conversation,
+html.dark-mode .chats-x-layout .chat-messages,
+html.dark-mode .chats-x-layout .chat-composer,
+html.dark-mode .chats-x-header,
+html.dark-mode .chats-x-layout .chat-conversation-head {
+  background: #000000 !important;
+  color: #f2f4f2 !important;
+  border-color: #292d2a !important;
+}
+html.dark-mode .chats-x-layout .chat-list-item,
+html.dark-mode .chats-x-layout .chat-list-copy,
+html.dark-mode .chats-x-layout .chat-name-profile,
+html.dark-mode .chat-recipient-identity,
+html.dark-mode .chat-recipient-profile-copy {
+  color: #f2f4f2 !important;
+}
+html.dark-mode .chats-x-layout .chat-message-bubble {
+  background: #242424 !important;
+  color: #f2f4f2 !important;
+  border: 1px solid #343434 !important;
+}
+html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble {
+  background: #245b3b !important;
+  color: #ffffff !important;
+  border-color: #2f704a !important;
+}
+html.dark-mode .chats-x-layout .chat-message-bubble p,
+html.dark-mode .chats-x-layout .chat-message-bubble small {
+  color: inherit !important;
+}
+html.dark-mode .chats-x-layout .chat-composer textarea {
+  background: #171717 !important;
+  color: #ffffff !important;
+  border-color: #383838 !important;
+  caret-color: #ffffff;
+}
+html.dark-mode .chats-x-layout .chat-search,
+html.dark-mode .chats-x-layout .chat-filter-button,
+html.dark-mode .chats-x-layout .chat-filter-menu,
+html.dark-mode .chat-settings-sheet,
+html.dark-mode .chat-settings-sheet .chat-privacy-panel,
+html.dark-mode .chat-action-menu {
+  background: #111111 !important;
+  color: #f2f4f2 !important;
+  border-color: #303530 !important;
+}
+html.dark-mode .chats-x-layout .chat-search input {
+  background: transparent !important;
+  color: #f2f4f2 !important;
+}
+html.dark-mode .chats-x-layout .chat-list-item:hover,
+html.dark-mode .chats-x-layout .chat-list-item.selected,
+html.dark-mode .chat-filter-menu button:hover {
+  background: #171a18 !important;
+}
+html.dark-mode .chats-x-layout .chat-tabs button.active {
+  border-bottom-color: #286343 !important;
+  color: #ffffff !important;
+}
+html.dark-mode .chats-x-layout .chat-floating-plus,
+html.dark-mode .chat-send,
+html.dark-mode .primary-btn {
+  background: #286343 !important;
+  color: #ffffff !important;
+}
+html.dark-mode .nav-item,
+html.dark-mode .ghost-btn,
+html.dark-mode .sign-in,
+html.dark-mode .profile-pill {
+  color: #e4e9e5;
+}
+html.dark-mode .nav-item.active {
+  background: #173323 !important;
+  color: #ffffff !important;
+}
+html.dark-mode .side-divider,
+html.dark-mode .listing-bottom,
+html.dark-mode .chat-composer,
+html.dark-mode .chat-conversation-head,
+html.dark-mode .community-post-compose-header,
+html.dark-mode .community-post-compose-footer {
+  border-color: #292d2a !important;
+}
+html.dark-mode .community-post-detail-backdrop {
+  background: #000000 !important;
+}
+html.dark-mode .community-post-detail-backdrop > .community-post-detail-modal {
+  background: #000000 !important;
+  color: #f2f4f2 !important;
+}
+html.dark-mode .community-post-detail-close {
+  background: #111111 !important;
+  color: #ffffff !important;
+  border-color: #343a35 !important;
+}
