@@ -221,9 +221,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const clearedAt = clearedAtByConversationRef.current.get(conversationId);
       let messageQuery = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').eq('conversation_id', conversationId);
       if (clearedAt) messageQuery = messageQuery.gt('created_at', clearedAt);
+      let latestMessageQuery = supabase.from('messages').select('sender_id').eq('conversation_id', conversationId);
+      if (clearedAt) latestMessageQuery = latestMessageQuery.gt('created_at', clearedAt);
       const [{ data, error }, { data: latestMessageRow, error: latestMessageError }] = await Promise.all([
         messageQuery.order('created_at', { ascending: false }).limit(60),
-        supabase.from('messages').select('sender_id').eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        latestMessageQuery.order('created_at', { ascending: false }).limit(1).maybeSingle(),
       ]);
       if (error) throw error;
       if (latestMessageError) throw latestMessageError;
@@ -455,10 +457,12 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           p_conversation_id: existing.id,
         });
         if (restoreError) throw restoreError;
+        // Refresh inbox state first so the restored clear timestamp is available
+        // before the conversation screen calculates whether a reply is due.
+        await loadInbox();
         setSelected({ ...existing, other: member });
         setComposeOpen(false);
         setTab('inbox');
-        await loadInbox();
         return;
       }
       const { data: recipient, error: recipientError } = await supabase.from('profiles').select('message_privacy').eq('id', member.id).single();
