@@ -34,6 +34,8 @@ import {
   Eye,
   EyeOff,
   ImagePlus,
+  CarFront,
+  House,
 } from 'lucide-react';
 
 type Listing = {
@@ -89,12 +91,15 @@ type Post = {
 };
 const categories = [
   { name: 'All', icon: ShoppingBag, color: 'sand' },
+  { name: 'Product', icon: ShoppingBag, color: 'sand' },
   { name: 'Food & Restaurants', icon: Utensils, color: 'peach' },
   { name: 'Fashion & Clothing', icon: Shirt, color: 'rose' },
   { name: 'Electronics & Gadgets', icon: Cpu, color: 'blue' },
   { name: 'Beauty & Personal Care', icon: HeartPulse, color: 'rose' },
   { name: 'Repairs & Professional Services', icon: Wrench, color: 'blue' },
   { name: 'Jobs & Opportunities', icon: Sparkles, color: 'green' },
+  { name: 'Vehicles & Automotive', icon: CarFront, color: 'blue' },
+  { name: 'Real Estate & Housing', icon: House, color: 'sand' },
 ];
 function money(value: string) {
   return value || 'Ask for price';
@@ -413,14 +418,18 @@ export default function App() {
   }, [posts, viewedPostIds, followedAuthorIds]);
   const filteredMarketplace = useMemo(() => {
     const term = marketplaceQuery.trim().toLowerCase();
-    const categoryNeedle = ({'Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Jobs & Opportunities':'job'} as Record<string,string>)[category] || category.toLowerCase();
+    const categoryNeedle = ({'Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Jobs & Opportunities':'job','Vehicles & Automotive':'vehicle','Real Estate & Housing':'real estate'} as Record<string,string>)[category] || category.toLowerCase();
     return listings.filter(item => {
       const categoryText = (String(item.category||'')+' '+String(item.kind||'')).toLowerCase();
       const titleText = String(item.title||'').toLowerCase();
+      const combinedCategoryText = categoryText+' '+titleText;
       const matchesCategory = category === 'All' || categoryText.includes(categoryNeedle) ||
-        (category === 'Electronics & Gadgets' && /electronics|electronic|gadget|phone|computer|laptop/.test(categoryText+' '+titleText)) ||
-        (category === 'Beauty & Personal Care' && /beauty|personal care|cosmetic|skincare|hair/.test(categoryText+' '+titleText)) ||
-        (category === 'Repairs & Professional Services' && /repair|service|professional/.test(categoryText+' '+titleText));
+        (category === 'Product' && /product|goods|item/.test(categoryText)) ||
+        (category === 'Electronics & Gadgets' && /electronics|electronic|gadget|phone|computer|laptop/.test(combinedCategoryText)) ||
+        (category === 'Beauty & Personal Care' && /beauty|personal care|cosmetic|skincare|hair/.test(combinedCategoryText)) ||
+        (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combinedCategoryText)) ||
+        (category === 'Vehicles & Automotive' && /vehicle|automotive|car|cars|auto|motorcycle|motorbike|tricycle|spare part|mechanic/.test(combinedCategoryText)) ||
+        (category === 'Real Estate & Housing' && /real estate|housing|property|properties|house|houses|apartment|flat|land|rent|rental/.test(combinedCategoryText));
       const searchable = [item.title,item.description,item.vendor,item.category,item.kind,item.location].join(' ').toLowerCase();
       return matchesCategory && (!term || searchable.includes(term));
     });
@@ -1813,6 +1822,8 @@ export default function App() {
                     <option>Beauty & Personal Care</option>
                     <option>Repairs & Professional Services</option>
                     <option>Jobs & Opportunities</option>
+                    <option>Vehicles & Automotive</option>
+                    <option>Real Estate & Housing</option>
                   </select>
                 </label>
                 <label>
