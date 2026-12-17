@@ -4683,3 +4683,40 @@ html.dark-mode .admin-dashboard-modal .admin-dashboard-heading{
 .admin-dashboard-modal .admin-dashboard-heading h2{
   margin-top:0!important;
 }
+
+
+/* Admin KYC document review: theme-aware surfaces, readable labels and image frames. */
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail *{
+  color:inherit;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail{
+  background:#101510!important;
+  border-color:#354238!important;
+  color:#edf3ee!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail dl div{
+  background:#1b241e!important;
+  border:1px solid #303d34!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail dt,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail p,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail small,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail figcaption,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail label{
+  color:#dce6de!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail textarea,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail input,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail select{
+  background:#1b241e!important;
+  color:#f2f6f3!important;
+  border:1px solid #455348!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-photos img{
+  background:#111711!important;
+  border-color:#455348!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
+  color:#f3f6f3!important;
+}
