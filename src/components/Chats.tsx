@@ -515,6 +515,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const { error: uploadError } = await supabase.storage.from('direct-messages').upload(imagePath, attachment, { upsert: false, contentType: attachment.type });
         if (uploadError) throw uploadError;
       }
+      // Restore this user's inbox entry if the conversation had previously been hidden/deleted.
+      // Keep cleared_at intact so an intentional history clear is still respected.
+      const { error: inboxStateError } = await supabase.from('conversation_user_state').upsert(
+        { conversation_id: selected.id, user_id: userId, deleted_at: null },
+        { onConflict: 'conversation_id,user_id' }
+      );
+      if (inboxStateError) throw inboxStateError;
       const { data: sent, error } = await supabase.from('messages').insert({
         conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: pendingProductMessage ? (activeProductContext?.id || null) : null,
       }).select('*').single();
@@ -530,8 +537,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // Pending counts are based on message order, not read_at or whether the chat was opened.
       // Ensure a newly-created product enquiry conversation is inserted into the inbox
       // even when it was not present in the previous conversation list yet.
-      setConversations(previous => [{ ...selected, preview: sent as ChatMessage, unread: 0 }, ...previous.filter(item => item.id !== selected.id)]);
-      setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
+      setConversations(previous => {
+        const refreshed = { ...selected, preview: sent as ChatMessage, unread: 0 };
+        return [refreshed, ...previous.filter(item => item.id !== selected.id)];
+      });
+      setSelected(previous => previous?.id === selected.id ? { ...previous, preview: sent as ChatMessage, unread: 0 } : previous);
       setDraft('');
       setPendingProductMessage(false);
       setAttachment(null);
