@@ -7,7 +7,7 @@ import { api } from '../lib/supabase';
 type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; verified_until?: string | null; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody' };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
 type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
-type ChatProduct = ProductEnquiry & { description?: string; location?: string };
+type ChatProduct = ProductEnquiry & { description?: string; location?: string; contextType?: 'job'|'opportunity' };
 type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; disappearing_seconds?: number; other?: Member; preview?: ChatMessage; unread?: number };
 
 const displayName = (member?: Member | null) => member?.display_name || member?.username || 'Calabar member';
@@ -125,7 +125,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         setPendingProductMessage(true);
         setTab('inbox');
         setSearch('');
-        setDraft('Hi ' + displayName(seller) + ', I found your listing "' + productEnquiry.title + '" on Calabar Connect City (' + productEnquiry.price + '). I’m interested. Is it still available? Please share the next steps. Thank you.');
+        setDraft(productEnquiry.contextType ? ('Hi ' + displayName(seller) + ', I found your ' + productEnquiry.contextType + ' "' + productEnquiry.title + '" on Calabar Connect City. I’m interested and would appreciate more information about the application and next steps. Thank you.') : ('Hi ' + displayName(seller) + ', I found your listing "' + productEnquiry.title + '" on Calabar Connect City (' + productEnquiry.price + '). I’m interested. Is it still available? Please share the next steps. Thank you.'));
         setComposeOpen(false);
         // Refresh the inbox before selecting this conversation. Otherwise a stale
         // selection from a previously deleted chat can clear the seller chat.
