@@ -128,6 +128,20 @@ export default function App() {
   const [usernameStatus, setUsernameStatus] = useState('');
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeMenuOnScroll = () => setMenuOpen(false);
+    // The mobile menu is a temporary overlay: dismiss it as soon as the user
+    // starts scrolling the page or swiping to scroll, rather than leaving it pinned.
+    document.addEventListener('scroll', closeMenuOnScroll, true);
+    document.addEventListener('touchmove', closeMenuOnScroll, { capture: true, passive: true });
+    document.addEventListener('wheel', closeMenuOnScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('scroll', closeMenuOnScroll, true);
+      document.removeEventListener('touchmove', closeMenuOnScroll, true);
+      document.removeEventListener('wheel', closeMenuOnScroll, true);
+    };
+  }, [menuOpen]);
   const [showListingForm, setShowListingForm] = useState(false);
   const [showPostForm, setShowPostForm] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
