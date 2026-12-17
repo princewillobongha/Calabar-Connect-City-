@@ -4651,3 +4651,11 @@ html.dark-mode .admin-support-thread-list,html.dark-mode .admin-support-conversa
 html.dark-mode .admin-support-thread.active,html.dark-mode .admin-support-recipient:hover{background:#171d18;border-color:#39483e}
 html.dark-mode .admin-support-compose-close{background:#202520;color:#f2f4f2}
 html.dark-mode .admin-support-recipient-avatar{background:#253329;color:#f2f4f2}
+
+
+/* Remove the leftover solid panel behind the Admin Control Centre heading. */
+.admin-dashboard-modal .admin-dashboard-heading{
+  background:transparent!important;
+  background-color:transparent!important;
+  box-shadow:none!important;
+}
