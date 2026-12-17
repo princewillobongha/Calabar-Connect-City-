@@ -19,6 +19,7 @@ const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!m
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [lastMessageSenderId, setLastMessageSenderId] = useState<string | null>(null);
   const [activeProductContext, setActiveProductContext] = useState<ChatProduct | null>(null);
   const [pendingProductMessage, setPendingProductMessage] = useState(false);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -122,13 +123,16 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (cancelled) return;
         setActiveProductContext(productEnquiry);
         setPendingProductMessage(true);
-        setSelected({ ...conversation, other: seller } as Conversation);
         setTab('inbox');
         setSearch('');
         setDraft('Hi ' + displayName(seller) + ', I found your listing "' + productEnquiry.title + '" on Calabar Connect City (' + productEnquiry.price + '). I’m interested. Is it still available? Please share the next steps. Thank you.');
         setComposeOpen(false);
+        // Refresh the inbox before selecting this conversation. Otherwise a stale
+        // selection from a previously deleted chat can clear the seller chat.
+        await loadInbox();
+        if (cancelled) return;
+        setSelected({ ...conversation, other: seller } as Conversation);
         onProductEnquiryHandled?.();
-        void loadInbox();
       } catch (error: any) {
         if (!cancelled) onNotice(error?.message || 'Could not open the seller conversation.');
         onProductEnquiryHandled?.();
@@ -220,8 +224,15 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const clearedAt = clearedAtByConversationRef.current.get(conversationId);
       let messageQuery = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').eq('conversation_id', conversationId);
       if (clearedAt) messageQuery = messageQuery.gt('created_at', clearedAt);
-      const { data, error } = await messageQuery.order('created_at', { ascending: false }).limit(60);
+      let latestMessageQuery = supabase.from('messages').select('sender_id').eq('conversation_id', conversationId);
+      if (clearedAt) latestMessageQuery = latestMessageQuery.gt('created_at', clearedAt);
+      const [{ data, error }, { data: latestMessageRow, error: latestMessageError }] = await Promise.all([
+        messageQuery.order('created_at', { ascending: false }).limit(60),
+        latestMessageQuery.order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      ]);
       if (error) throw error;
+      if (latestMessageError) throw latestMessageError;
+      setLastMessageSenderId(latestMessageRow?.sender_id || null);
       const pageRows = (data || []) as ChatMessage[];
       const rows = pageRows.slice().reverse();
       oldestMessageCursorRef.current = rows[0]?.created_at || null;
@@ -354,7 +365,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     setHasMoreMessages(false);
     oldestMessageCursorRef.current = null;
     if (selected?.id) void loadMessages(selected.id);
-    else setMessages([]);
+    else { setMessages([]); setLastMessageSenderId(null); }
   }, [selected?.id, loadMessages]);
 
   useEffect(() => {
@@ -403,8 +414,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
   });
   const filteredConversations = visibleConversations;
-  const latestMessage = messages[messages.length - 1];
-  const waitingForReply = !!latestMessage && latestMessage.sender_id === userId;
+  const waitingForReply = !!lastMessageSenderId && lastMessageSenderId === userId;
 
   const loadFollowing = async (term = '') => {
     if (!userId) return;
@@ -444,8 +454,18 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (existingError) throw existingError;
       if (existing) {
         if (existing.status === 'declined') throw new Error('This message request was declined. The other member must start a new chat.');
+        // Restore the member's own deleted inbox entry and its history.
+        // The database still enforces the recipient-turn rule for sending.
+        const { error: restoreError } = await supabase.rpc('restore_direct_conversation', {
+          p_conversation_id: existing.id,
+        });
+        if (restoreError) throw restoreError;
+        // Refresh inbox state first so the restored clear timestamp is available
+        // before the conversation screen calculates whether a reply is due.
+        await loadInbox();
         setSelected({ ...existing, other: member });
         setComposeOpen(false);
+        setTab('inbox');
         return;
       }
       const { data: recipient, error: recipientError } = await supabase.from('profiles').select('message_privacy').eq('id', member.id).single();
@@ -495,6 +515,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const { error: uploadError } = await supabase.storage.from('direct-messages').upload(imagePath, attachment, { upsert: false, contentType: attachment.type });
         if (uploadError) throw uploadError;
       }
+      // Restore this user's inbox entry if the conversation had previously been hidden/deleted.
+      // Keep cleared_at intact so an intentional history clear is still respected.
+      const { error: inboxStateError } = await supabase.from('conversation_user_state').upsert(
+        { conversation_id: selected.id, user_id: userId, deleted_at: null },
+        { onConflict: 'conversation_id,user_id' }
+      );
+      if (inboxStateError) throw inboxStateError;
       const { data: sent, error } = await supabase.from('messages').insert({
         conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: pendingProductMessage ? (activeProductContext?.id || null) : null,
       }).select('*').single();
@@ -505,10 +532,16 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // A database trigger creates the recipient notification atomically and securely.
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
+      setLastMessageSenderId(userId);
       // Sending a reply resolves all earlier incoming messages in this conversation.
       // Pending counts are based on message order, not read_at or whether the chat was opened.
-      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
-      setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
+      // Ensure a newly-created product enquiry conversation is inserted into the inbox
+      // even when it was not present in the previous conversation list yet.
+      setConversations(previous => {
+        const refreshed = { ...selected, preview: sent as ChatMessage, unread: 0 };
+        return [refreshed, ...previous.filter(item => item.id !== selected.id)];
+      });
+      setSelected(previous => previous?.id === selected.id ? { ...previous, preview: sent as ChatMessage, unread: 0 } : previous);
       setDraft('');
       setPendingProductMessage(false);
       setAttachment(null);

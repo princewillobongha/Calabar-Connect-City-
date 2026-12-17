@@ -46,6 +46,7 @@ type Listing = {
   image: string;
   images?: string[];
   vendor: string;
+  vendor_avatar_url?: string | null;
   kind: string;
   vendor_owner_id?: string;
   is_verified?: boolean;
@@ -127,6 +128,20 @@ export default function App() {
   const [usernameStatus, setUsernameStatus] = useState('');
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeMenuOnScroll = () => setMenuOpen(false);
+    // The mobile menu is a temporary overlay: dismiss it as soon as the user
+    // starts scrolling the page or swiping to scroll, rather than leaving it pinned.
+    document.addEventListener('scroll', closeMenuOnScroll, true);
+    document.addEventListener('touchmove', closeMenuOnScroll, { capture: true, passive: true });
+    document.addEventListener('wheel', closeMenuOnScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('scroll', closeMenuOnScroll, true);
+      document.removeEventListener('touchmove', closeMenuOnScroll, true);
+      document.removeEventListener('wheel', closeMenuOnScroll, true);
+    };
+  }, [menuOpen]);
   const [showListingForm, setShowListingForm] = useState(false);
   const [showPostForm, setShowPostForm] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
@@ -296,7 +311,19 @@ export default function App() {
     setMemberPanel(null);
   }, [showAuth, showProfile, showAbout, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile, selectedListing, selectedPost, myGroupsOpen]);
   useEffect(()=>{const anyModal=showAuth||showProfile||showAbout||showListingForm||showPostForm||showGroupForm||showGroupComposer||showPollForm||showCart||showPeople||showAdmin||showSubscriptions||showUserSupportChat||showKycGate||!!publicProfile||!!selectedListing||!!selectedPost||!!reportTarget||myGroupsOpen;document.body.style.overflow=anyModal?'hidden':'';const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowUserSupportChat(false);setShowKycGate(false);setPublicProfile(null);setSelectedListing(null);setSelectedPost(null);setReportTarget(null);setMyGroupsOpen(false);}};window.addEventListener('keydown',onKey);return()=>{document.body.style.overflow='';window.removeEventListener('keydown',onKey);};},[showAuth,showProfile,showAbout,showListingForm,showPostForm,showGroupForm,showGroupComposer,showPollForm,showCart,showPeople,showAdmin,showSubscriptions,showUserSupportChat,showKycGate,publicProfile,selectedListing,selectedPost,reportTarget,myGroupsOpen]);
-  useEffect(()=>{setSelectedListing(null);setSelectedPost(null);setPublicProfile(null);setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowGroupActionMenu(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowKycGate(false);setMyGroupsOpen(false);setMemberPanel(null);setMenuOpen(false);},[active]);
+  useEffect(()=>{
+    setSelectedListing(null);setSelectedPost(null);setPublicProfile(null);setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowGroupActionMenu(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowKycGate(false);setMyGroupsOpen(false);setMemberPanel(null);setMenuOpen(false);
+    // Start each section at its beginning instead of carrying over the previous section's scroll position.
+    window.scrollTo({top:0,left:0,behavior:'auto'});
+    document.documentElement.scrollTop=0;
+    document.body.scrollTop=0;
+    const main=document.querySelector('.main-content') as HTMLElement|null;
+    if(main)main.scrollTop=0;
+    requestAnimationFrame(()=>{
+      window.scrollTo({top:0,left:0,behavior:'auto'});
+      if(main)main.scrollTop=0;
+    });
+  },[active]);
   useEffect(()=>{
     if(!reportTarget)return;
     const backdrop=document.querySelector('.report-compose-backdrop') as HTMLElement|null;
@@ -327,7 +354,14 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         const u:any = session.user;
-        setUser((previous:any) => ({...u, userId:u.id, email:u.email, name:u.user_metadata?.display_name || u.user_metadata?.full_name || previous?.name || u.email?.split('@')[0] || 'Calabar Member'}));
+        setUser((previous:any) => ({...u, userId:u.id, email:u.email, name:u.user_metadata?.display_name || u.user_metadata?.full_name || previous?.name || u.email?.split('@')[0] || 'Calabar Member', avatar_url:previous?.id===u.id ? (previous?.avatar_url||u.user_metadata?.avatar_url||'') : (u.user_metadata?.avatar_url||'')}));
+        // Auth events provide session metadata, not the public profile row. Refresh the
+        // profile asynchronously so the header always receives the saved avatar_url.
+        window.setTimeout(() => {
+          void auth.getUser().then((profileUser:any) => {
+            if (live && profileUser?.userId===u.id) setUser(profileUser);
+          }).catch(() => {});
+        }, 0);
       } else if (event === 'SIGNED_OUT') setUser(null);
     });
     const initialTasks = [
@@ -1047,9 +1081,6 @@ export default function App() {
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)setShowListingForm(true);else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
-          {user && (
-            <button onClick={() => { setMenuOpen(false); void openMyReports(); }}>My reports <ShieldCheck size={16}/></button>
-          )}
           {user && (
             <button
               className="danger-link"
@@ -1847,9 +1878,6 @@ export default function App() {
                 </button>
               </header>
               <div className="community-post-compose-body">
-                <div className="community-post-author-avatar">
-                  {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : <span>{(user?.name || user?.email || 'M').slice(0,1).toUpperCase()}</span>}
-                </div>
                 <div className="community-post-compose-editor">
                   <textarea
                     rows={5}
@@ -1908,7 +1936,7 @@ export default function App() {
               <MapPin size={16} />
               {selectedListing.location || 'Calabar, Cross River'}
             </div>
-            <div className="detail-meta"><Store size={16}/><button className="vendor-name-link" onClick={()=>selectedListing.vendor_owner_id&&void openPublicProfile(selectedListing.vendor_owner_id)}>{selectedListing.vendor||'Local vendor'}</button></div>
+            <div className="detail-meta listing-detail-vendor"><Store size={16}/><button className="vendor-name-link" onClick={()=>selectedListing.vendor_owner_id&&void openPublicProfile(selectedListing.vendor_owner_id)}>{selectedListing.vendor||'Local vendor'}</button>{selectedListing.is_verified&&<BadgeCheck size={17} className="verified-badge" aria-label="Verified seller"/>}</div>
             {(selectedListing.images||[]).slice(1).map((imageUrl,i)=><button type="button" key={imageUrl+i} className="detail-gallery-button" onClick={()=>setImagePreview({src:imageUrl,alt:selectedListing.title+' photo '+(i+2)})} aria-label={'View '+selectedListing.title+' photo '+(i+2)}><img className="detail-gallery-image" src={imageUrl} alt={selectedListing.title+' photo '+(i+2)}/></button>)}
             <button className="ghost-btn full-btn" disabled={selectedListing.sale_status==='sold'} onClick={() => void addToCart(selectedListing)}>{selectedListing.sale_status==='sold'?'Sold · unavailable':'Add to cart'} <ShoppingCart size={16}/></button>
             <button
@@ -1978,7 +2006,7 @@ function ListingGrid({
           </button>
           <div className="listing-body">
             <div className="listing-vendor">
-              <button className="vendor-avatar vendor-profile-button" onClick={()=>item.vendor_owner_id&&onOpenSeller(item.vendor_owner_id)} aria-label={'View '+item.vendor+' profile'}>{item.vendor.slice(0,1)}</button>
+              <button className="vendor-avatar vendor-profile-button" onClick={()=>item.vendor_owner_id&&onOpenSeller(item.vendor_owner_id)} aria-label={'View '+item.vendor+' profile'}>{item.vendor_avatar_url?<img src={item.vendor_avatar_url} alt="" loading="lazy"/>:item.vendor.slice(0,1)}</button>
               <button className="vendor-name-link" onClick={()=>item.vendor_owner_id&&onOpenSeller(item.vendor_owner_id)}>{item.vendor}</button>{item.is_verified?<BadgeCheck size={15} className="verified-badge" aria-label="Verified seller"/>:<span className="not-verified-badge">Not Verified</span>}
             </div>
             <button className="listing-title" onClick={() => onOpen(item)}>
