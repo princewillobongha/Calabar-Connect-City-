@@ -794,11 +794,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
                 <span className="chat-list-copy"><b><span className={'chat-name-profile '+(item.other?.support_verified?'support-brand-name':'')}>{displayName(item.other)}</span> {(item.other?.support_verified || isAdminVerified(item.other)) && <BadgeCheck size={14} className={item.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
               </div>
-            )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : '{isAdmin ? 'All registered Calabar Connect City members appear here.' : 'Start a conversation with someone you follow.'}'}</p></div>}
+            )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : (isAdmin ? 'All registered Calabar Connect City members appear here.' : 'Start a conversation with someone you follow.')}</p></div>}
             {tab === 'inbox' && followedMembers.filter(member => !conversations.some(item => item.other?.id === member.id)).map(member => (
               <button type="button" key={'followed-' + member.id} className="chat-list-item chat-followed-start" onClick={() => void startConversation(member)}>
                 <span className="chat-avatar">{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</span>
-                <span className="chat-list-copy"><b>{displayName(member)}</b><small>{member.username ? '@' + member.username : '{isAdmin ? 'Registered member' : 'Someone you follow'}'}</small><small className="chat-start-label">Start conversation</small></span>
+                <span className="chat-list-copy"><b>{displayName(member)}</b><small>{member.username ? '@' + member.username : (isAdmin ? 'Registered member' : 'Someone you follow')}</small><small className="chat-start-label">Start conversation</small></span>
                 <span className="chat-list-meta"><Plus size={18}/></span>
               </button>
             ))}
