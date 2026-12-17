@@ -1593,8 +1593,6 @@ export default function App() {
           )}
           {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} onUnreadChats={setUnreadChats} />}
           {!memberPanel && active === 'Careers' && <Careers userId={user?.userId||user?.id} isAdmin={isAdmin} kycStatus={kycSubmission?.status} onSignIn={()=>setShowAuth(true)} onOpenKyc={()=>{setActive('KYC');setMenuOpen(false);}} onContact={post=>{setProductEnquiry({id:'career-'+post.id,title:post.title,price:post.post_type==='job'?'Job opportunity':'Career opportunity',vendor_owner_id:post.publisher_id,contextType:post.post_type} as any);setActive('Chats');}} />}
-
-          )}
         </main>
         <aside className="rightbar">
           <div className="welcome-card">
