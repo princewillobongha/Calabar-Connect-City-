@@ -419,7 +419,7 @@ export default function App() {
   }, [posts, viewedPostIds, followedAuthorIds]);
   const filteredMarketplace = useMemo(() => {
     const term = marketplaceQuery.trim().toLowerCase();
-    const categoryNeedle = ({'Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Jobs & Opportunities':'job','Vehicles & Automotive':'vehicle','Real Estate & Housing':'real estate'} as Record<string,string>)[category] || category.toLowerCase();
+    const categoryNeedle = ({'Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Vehicles & Automotive':'vehicle','Real Estate & Housing':'real estate'} as Record<string,string>)[category] || category.toLowerCase();
     return listings.filter(item => {
       const categoryText = (String(item.category||'')+' '+String(item.kind||'')).toLowerCase();
       const titleText = String(item.title||'').toLowerCase();
@@ -1772,7 +1772,6 @@ export default function App() {
                     <option>Electronics & Gadgets</option>
                     <option>Beauty & Personal Care</option>
                     <option>Repairs & Professional Services</option>
-                    <option>Jobs & Opportunities</option>
                     <option>Vehicles & Automotive</option>
                     <option>Real Estate & Housing</option>
                   </select>
