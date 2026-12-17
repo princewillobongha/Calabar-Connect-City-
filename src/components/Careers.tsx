@@ -10,7 +10,8 @@ const employmentTypes=[['full_time','Full-time'],['part_time','Part-time'],['con
 const nice=(v?:string|null)=>String(v||'').replaceAll('_',' ').replace(/\b\w/g,m=>m.toUpperCase());
 const money=(v?:number|null)=>v==null?'':'₦'+Number(v).toLocaleString('en-NG');
 export default function Careers({userId,isAdmin,kycStatus,onSignIn,onOpenKyc,onContact,adminMode=false}:Props){
- const [intro,setIntro]=useState(()=>{try{return !localStorage.getItem('ccc-careers-intro-seen');}catch{return true;}});
+ const introStorageKey=userId?'ccc-careers-intro-seen:'+userId:'ccc-careers-intro-seen:guest';
+ const [intro,setIntro]=useState(()=>{try{return !localStorage.getItem(userId?'ccc-careers-intro-seen:'+userId:'ccc-careers-intro-seen:guest');}catch{return true;}});
  const [tab,setTab]=useState<'jobs'|'opportunities'|'applications'|'posts'|'admin'>(adminMode?'admin':'jobs');
  const [posts,setPosts]=useState<CareerPost[]>([]),[mine,setMine]=useState<CareerPost[]>([]),[applications,setApplications]=useState<any[]>([]),[recruiterApps,setRecruiterApps]=useState<any[]>([]);
  const [selected,setSelected]=useState<CareerPost|null>(null),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
@@ -35,6 +36,7 @@ export default function Careers({userId,isAdmin,kycStatus,onSignIn,onOpenKyc,onC
   catch(e:any){setNotice(e?.message||'Could not load Careers review queue.');}finally{setLoading(false);}
  },[isAdmin]);
  useEffect(()=>{if(adminMode){setTab('admin');void refreshAdmin();}else void refresh();},[adminMode,refresh,refreshAdmin]);
+ useEffect(()=>{try{setIntro(!localStorage.getItem(introStorageKey));}catch{setIntro(true);}},[introStorageKey]);
  const visible=useMemo(()=>{const src=tab==='jobs'?posts.filter(p=>p.post_type==='job'):posts.filter(p=>p.post_type==='opportunity');return src.filter(p=>((p.title+' '+p.organisation_name+' '+p.description+' '+(p.location||'')).toLowerCase().includes(query.trim().toLowerCase()))&&(filter==='all'||(tab==='jobs'?p.employment_type:p.opportunity_type)===filter));},[posts,tab,query,filter]);
  const startPost=(type:'job'|'opportunity')=>{if(!userId){onSignIn();return;}if(kycStatus!=='approved'){onOpenKyc();return;}setFormType(type);setEditingId(null);setForm(emptyForm());setFormOpen(true);setSelected(null);};
  const submitPost=async(e:any)=>{e.preventDefault();if(!userId){onSignIn();return;}if(kycStatus!=='approved'){onOpenKyc();return;}if(busy)return;setBusy(true);
@@ -54,7 +56,7 @@ export default function Careers({userId,isAdmin,kycStatus,onSignIn,onOpenKyc,onC
   catch(e:any){setNotice(e?.message||'Could not update this submission.');}finally{setBusy(false);}
  };
  const editPost=(p:CareerPost)=>{setEditingId(p.id);setFormType(p.post_type);setForm({title:p.title,organisation_name:p.organisation_name,description:p.description,responsibilities:p.responsibilities||'',qualifications:p.qualifications||'',employment_type:p.employment_type||'full_time',work_mode:p.work_mode||'onsite',location:p.location||'',salary_min:p.salary_min??'',salary_max:p.salary_max??'',opportunity_type:p.opportunity_type||'scholarship',benefits:p.benefits||'',eligibility:p.eligibility||'',funding_amount:p.funding_amount||'',application_method:p.application_method||'internal',external_application_url:p.external_application_url||'',application_instructions:p.application_instructions||'',application_deadline:p.application_deadline||''});setFormOpen(true);};
- const dismissIntro=()=>{try{localStorage.setItem('ccc-careers-intro-seen','1');}catch{}setIntro(false);};
+ const dismissIntro=()=>{try{localStorage.setItem(introStorageKey,'1');}catch{}setIntro(false);};
  const pending=mine.filter(p=>p.status==='pending_review'||p.status==='changes_requested');
  return <div className="careers-fullscreen">
   <header className="careers-topbar"><button className="careers-back" onClick={()=>window.dispatchEvent(new CustomEvent(adminMode?'ccc-careers-admin-back':'ccc-careers-close'))} aria-label="Back"><ArrowLeft size={19}/></button><div className="careers-brand"><span>CALABAR CONNECT</span><b>CITY CAREERS</b></div><div className="careers-top-actions"><button onClick={()=>setIntro(true)} title="Replay introduction"><Sparkles size={17}/></button>{isAdmin&&<button onClick={()=>{setTab('admin');void refreshAdmin();}}>Admin</button>}</div></header>
