@@ -136,3 +136,13 @@ html.dark-mode .careers-danger{background:#3c211e;border-color:#61302b;color:#ff
  .career-form-grid{grid-template-columns:1fr}.career-review-actions button{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.careers-intro-wordmark span,.careers-intro-wordmark b,.careers-intro>p,.careers-intro>small,.careers-intro-actions{animation:none!important}}
+
+.career-management-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.career-management-actions .careers-outline{font-size:11px;padding:8px 10px}
+.career-applicant-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:135px}
+.career-applicant-actions select{max-width:160px;border:1px solid #dce3dd;border-radius:9px;padding:8px;background:#fff;color:#17211b}
+.career-review-extra{border:1px solid #e6ece7;border-radius:11px;padding:12px;margin:12px 0;background:#f8faf8;font-size:12px;color:#5d6b62}
+.career-review-extra p{margin:7px 0 0}
+html.dark-mode .career-review-extra{background:#0c130e;border-color:#2b392f;color:#bdc9c0}
+html.dark-mode .career-applicant-actions select{background:#111a14;border-color:#344238;color:#f2f5f2}
+@media(max-width:600px){.career-management-actions{align-items:flex-end;flex-direction:column}.career-applicant-actions{min-width:110px}.career-applicant-actions select{max-width:125px}}
