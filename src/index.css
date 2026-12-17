@@ -4724,8 +4724,9 @@ html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
 
 /* Admin workspace: each selected control-centre feature fills the viewport. */
 .admin-dashboard-modal.admin-workspace-open{
-  display:flex!important;flex-direction:column!important;overflow:hidden!important;min-height:100dvh!important;
+  display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;min-height:100dvh!important;
 }
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){overflow:hidden!important}
 .admin-dashboard-modal.admin-workspace-open .admin-dashboard-heading,
 .admin-dashboard-modal.admin-workspace-open .admin-page-back{flex:0 0 auto!important}
 .admin-dashboard-modal.admin-workspace-open .admin-page-back{
@@ -4762,10 +4763,11 @@ html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
 }
 .support-verified-badge{vertical-align:middle!important}
 @media(max-width:760px){
-  .admin-chats-workspace .chats-layout{display:block!important;height:auto!important;min-height:0!important}
-  .admin-chats-workspace .chats-inbox{height:100%;min-height:0}
-  .admin-chats-workspace .chat-list{height:100%!important;min-height:0!important;max-height:none!important}
-  .admin-chats-workspace .chat-conversation{height:100%!important;min-height:0!important}
+  .admin-chats-workspace .chats-layout{display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important}
+  .admin-chats-workspace .chats-inbox{display:flex!important;flex:1 1 auto!important;height:auto!important;min-height:0!important}
+  .admin-chats-workspace .chat-list{flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important}
+  .admin-chats-workspace .chat-conversation{display:none;flex:1 1 auto!important;height:100%!important;min-height:0!important}
+  .admin-chats-workspace .chats-layout.conversation-open .chat-conversation{display:flex!important}
 }
 /* Remove the thin outline that appeared around sent message bubbles. */
 .chats-x-layout .chat-message-bubble,
