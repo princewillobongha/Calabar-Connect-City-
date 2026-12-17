@@ -236,8 +236,15 @@ async function get(path: string) {
   }
   if (path === '/api/admin/profiles') {
     if ((user.email||'').toLowerCase() !== 'princewillobongha@gmail.com') fail('Admin access required.');
-    const {data,error}=await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,verified_days').order('created_at',{ascending:false}).limit(500);
-    return {data:{items:ensure(data,error).map((p:any)=>({...p,is_verified:!!p.is_verified&&(!p.verified_until||new Date(p.verified_until).getTime()>Date.now())}))}};
+    const all:any[]=[];
+    const pageSize=500;
+    for(let offset=0;offset<50000;offset+=pageSize){
+      const {data,error}=await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,verified_days').order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
+      const page=ensure(data,error);
+      all.push(...page);
+      if(page.length<pageSize)break;
+    }
+    return {data:{items:all.map((p:any)=>({...p,is_verified:!!p.is_verified&&(!p.verified_until||new Date(p.verified_until).getTime()>Date.now())}))}};
   }
   if (path === '/api/restrictions/mine') {
     const {data,error}=await supabase.from('member_restrictions').select('id,restriction_type,reason,expires_at,created_at').eq('user_id',user.id).is('deleted_at',null);
