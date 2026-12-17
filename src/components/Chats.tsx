@@ -774,7 +774,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   if (!userId) return <section className="chats-page"><div className="chats-signin"><MessageCircle size={34}/><h1>Your messages</h1><p>Sign in to chat privately with people in your Calabar Connect network.</p><button className="primary-btn" onClick={onSignIn}>Sign in to continue</button></div></section>;
 
   return (
-    <section ref={chatViewportRef} className="chats-page chats-x-layout">
+    <section ref={chatViewportRef} className={"chats-page chats-x-layout" + (isAdmin ? " admin-chats-workspace" : "")}>
       <header className="chats-x-header">
         <label className="chat-search chat-header-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
         <button type="button" className="chat-settings-icon" onClick={() => {setSettingsOpen(value => !value);void loadBlockedMembers();}} aria-label="Chat settings" title="Chat settings"><Settings size={21}/></button>
