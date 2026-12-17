@@ -354,7 +354,14 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         const u:any = session.user;
-        setUser((previous:any) => ({...u, userId:u.id, email:u.email, name:u.user_metadata?.display_name || u.user_metadata?.full_name || previous?.name || u.email?.split('@')[0] || 'Calabar Member'}));
+        setUser((previous:any) => ({...u, userId:u.id, email:u.email, name:u.user_metadata?.display_name || u.user_metadata?.full_name || previous?.name || u.email?.split('@')[0] || 'Calabar Member', avatar_url:previous?.id===u.id ? (previous?.avatar_url||u.user_metadata?.avatar_url||'') : (u.user_metadata?.avatar_url||'')}));
+        // Auth events provide session metadata, not the public profile row. Refresh the
+        // profile asynchronously so the header always receives the saved avatar_url.
+        window.setTimeout(() => {
+          void auth.getUser().then((profileUser:any) => {
+            if (live && profileUser?.userId===u.id) setUser(profileUser);
+          }).catch(() => {});
+        }, 0);
       } else if (event === 'SIGNED_OUT') setUser(null);
     });
     const initialTasks = [
