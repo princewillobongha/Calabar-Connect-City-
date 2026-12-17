@@ -4591,3 +4591,11 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble {
  .admin-dashboard-modal .admin-listing-row{align-items:flex-start;flex-wrap:wrap}
  .admin-dashboard-modal .admin-listing-actions{width:100%;justify-content:flex-end}
 }
+
+
+/* Official Calabar Connect City Support identity: X-style rosette, gold fill, black check. */
+.support-verified-badge{color:#E6B800!important;fill:#E6B800!important;stroke:#E6B800!important;flex:0 0 auto;vertical-align:middle}
+.support-verified-badge path:first-child{fill:#E6B800!important;stroke:#E6B800!important}
+.support-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.support-brand-name{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:visible;text-overflow:clip;max-width:none;min-width:max-content;flex:0 0 auto;font-size:clamp(11px,2.8vw,14px);letter-spacing:-.02em}
+.admin-dashboard-modal>.modal-close{position:fixed;top:14px;right:14px;z-index:20}
