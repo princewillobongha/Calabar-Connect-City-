@@ -670,15 +670,20 @@ export default function App() {
     let live=true;
     const refresh=async()=>{
       try{await loadAdminSupportThreads();}catch{}
-      if(selectedSupportUserId){
-        try{const result=await api.get('/api/admin/support-messages/'+selectedSupportUserId);if(live)setAdminSupportMessages(result.data?.items||[]);}catch{}
+      if(adminSupportConversationId){
+        try{
+          const {data,error}=await supabase.from('messages').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',adminSupportConversationId).order('created_at',{ascending:true}).limit(300);
+          if(error)throw error;
+          const adminId=user?.userId||user?.id;
+          if(live)setAdminSupportMessages((data||[]).map((message:any)=>({...message,message:message.body||'',sender_role:message.sender_id===adminId?'admin':'member'})));
+        }catch{}
       }
     };
     const channel=supabase.channel('admin-support-dashboard')
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_support_messages'},()=>{if(live)void refresh();})
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>{if(live)void refresh();})
       .subscribe();
     return()=>{live=false;void supabase.removeChannel(channel);};
-  },[isAdmin,showAdmin,adminSection,selectedSupportUserId]);
+  },[isAdmin,showAdmin,adminSection,selectedSupportUserId,adminSupportConversationId,user?.userId,user?.id]);
   const openAdmin = async () => {
     if((user?.email||'').toLowerCase()!=='princewillobongha@gmail.com'){setNotice('Admin access required.');return;}
     try {
