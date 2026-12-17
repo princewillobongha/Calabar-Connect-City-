@@ -528,7 +528,9 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       setLastMessageSenderId(userId);
       // Sending a reply resolves all earlier incoming messages in this conversation.
       // Pending counts are based on message order, not read_at or whether the chat was opened.
-      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, unread: 0 } : item));
+      // Ensure a newly-created product enquiry conversation is inserted into the inbox
+      // even when it was not present in the previous conversation list yet.
+      setConversations(previous => [{ ...selected, preview: sent as ChatMessage, unread: 0 }, ...previous.filter(item => item.id !== selected.id)]);
       setSelected(previous => previous?.id === selected.id ? { ...previous, unread: 0 } : previous);
       setDraft('');
       setPendingProductMessage(false);
