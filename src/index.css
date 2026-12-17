@@ -4516,3 +4516,24 @@ html:not(.dark-mode) .brand .brand-wordmark,
 html:not(.dark-mode) .topbar .brand-wordmark {
   color: #202720 !important;
 }
+
+
+/* Final chat refinements: neutral sent bubbles and fully blue verification marks. */
+.chat-message-row.mine .chat-message-bubble {
+  background: #e5e7eb !important;
+  border-color: #d1d5db !important;
+  color: #202124 !important;
+}
+html.dark-mode .chat-message-row.mine .chat-message-bubble {
+  background: #3b3f45 !important;
+  border-color: #4b5159 !important;
+  color: #f3f4f6 !important;
+}
+html.dark-mode .verified-badge,
+html.dark-mode .listing-card .verified-badge,
+html.dark-mode .listing-detail-vendor .verified-badge {
+  color: #1d9bf0 !important;
+  fill: #1d9bf0 !important;
+  stroke: #1d9bf0 !important;
+  filter: none !important;
+}
