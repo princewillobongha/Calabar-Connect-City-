@@ -4537,3 +4537,32 @@ html.dark-mode .listing-detail-vendor .verified-badge {
   stroke: #1d9bf0 !important;
   filter: none !important;
 }
+
+
+/* Final visual overrides: neutral outgoing chat bubbles and a blue badge with a white check. */
+html:not(.dark-mode) .chats-x-layout .chat-message-row.mine .chat-message-bubble {
+  background: #e5e7eb !important;
+  border: 1px solid #d1d5db !important;
+  color: #202124 !important;
+}
+html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble {
+  background: #3b3f45 !important;
+  border: 1px solid #4b5159 !important;
+  color: #f3f4f6 !important;
+}
+.verified-badge {
+  color: #1d9bf0 !important;
+  fill: #1d9bf0 !important;
+  stroke: #1d9bf0 !important;
+}
+.verified-badge path:first-child {
+  fill: #1d9bf0 !important;
+  stroke: #1d9bf0 !important;
+}
+.verified-badge path:last-child {
+  fill: none !important;
+  stroke: #ffffff !important;
+  stroke-width: 2.5 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
