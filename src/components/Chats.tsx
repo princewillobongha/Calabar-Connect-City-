@@ -4,7 +4,7 @@ import { ArrowLeft, BadgeCheck, Check, CheckCheck, ImagePlus, MessageCircle, Mor
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 
-type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; verified_until?: string | null; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody' };
+type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; verified_until?: string | null; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody'; support_verified?: boolean };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
 type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
 type ChatProduct = ProductEnquiry & { description?: string; location?: string; contextType?: 'job'|'opportunity' };
@@ -146,14 +146,16 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     if (!userId) { setConversations([]); setLoading(false); return; }
     if (!inboxLoadedRef.current) setLoading(true);
     try {
-      const [{ data: rows, error }, { data: ownProfile, error: profileError }, { data: userStates, error: stateError }] = await Promise.all([
+      const [{ data: rows, error }, { data: ownProfile, error: profileError }, { data: userStates, error: stateError }, { data: supportRows, error: supportError }] = await Promise.all([
         supabase.from('conversations').select('*').or('user_a.eq.' + userId + ',user_b.eq.' + userId).in('status', ['accepted', 'pending']).order('created_at', { ascending: false }).limit(150),
         supabase.from('profiles').select('message_privacy').eq('id', userId).maybeSingle(),
         supabase.from('conversation_user_state').select('conversation_id,cleared_at,deleted_at').eq('user_id', userId),
+        supabase.from('admin_support_conversations').select('conversation_id,admin_id,member_id').eq('member_id', userId),
       ]);
       if (error) throw error;
       if (profileError) throw profileError;
       if (stateError) throw stateError;
+      if (supportError) throw supportError;
       setPrivacy(ownProfile?.message_privacy || 'everyone');
       const allConversationRows = (rows || []) as any[];
       if (!allConversationRows.length) { setConversations([]); setSelected(null); return; }
@@ -170,6 +172,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (memberError) throw memberError;
       if (recentError) throw recentError;
       const memberMap = new Map((members || []).map((member: any) => [member.id, member]));
+      const supportMap = new Map((supportRows || []).map((row:any) => [row.conversation_id, row]));
       const previewMap = new Map<string, ChatMessage>();
       for (const message of (recent || []) as ChatMessage[]) {
         const state:any = stateMap.get(message.conversation_id);
@@ -194,12 +197,15 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
         }
       }
-      const next = conversationRows.map(row => ({
-        ...row,
-        other: memberMap.get(row.user_a === userId ? row.user_b : row.user_a),
-        preview: previewMap.get(row.id),
-        unread: unreadMap.get(row.id) || 0,
-      })) as Conversation[];
+      const next = conversationRows.map(row => {
+        const otherId = row.user_a === userId ? row.user_b : row.user_a;
+        const support:any = supportMap.get(row.id);
+        const original:any = memberMap.get(otherId);
+        const other = support && support.admin_id === otherId
+          ? { ...original, id: otherId, display_name: 'CALABAR CONNECT CITY SUPPORT', username: 'calabar_connect_city_support', is_verified: true, verified_until: '2999-12-31T23:59:59.000Z', support_verified: true }
+          : original;
+        return { ...row, other, preview: previewMap.get(row.id), unread: unreadMap.get(row.id) || 0 };
+      }) as Conversation[];
       next.sort((a, b) => Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
       setConversations(next);
       const activeId = selectedConversationRef.current?.id;
@@ -761,7 +767,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
                 <button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }} aria-label={'Open ' + displayName(item.other) + ' profile'}>{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</button>
-                <span className="chat-list-copy"><b><span className="chat-name-profile">{displayName(item.other)}</span> {isAdminVerified(item.other) && <BadgeCheck size={14} className="verified-badge" aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
+                <span className="chat-list-copy"><b><span className="chat-name-profile">{displayName(item.other)}</span> {(item.other?.support_verified || isAdminVerified(item.other)) && <BadgeCheck size={14} className={item.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
               </div>
             )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : 'Start a conversation with someone you follow.'}</p></div>}
@@ -778,7 +784,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           {selected ? <>
             <div className="chat-conversation-head">
               <button className="chat-back" onClick={() => { const list = chatViewportRef.current?.querySelector('.chat-list') as HTMLElement | null; setComposeVisible((list?.scrollTop ?? lastListScroll.current) < 12); setSelected(null); }} aria-label="Back to inbox"><ArrowLeft size={19}/></button>
-              <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b>{displayName(selected.other)} {isAdminVerified(selected.other) && <BadgeCheck size={15} className="verified-badge" aria-label="Verified account"/>}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></span></button>
+              <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b>{displayName(selected.other)} {(selected.other?.support_verified || isAdminVerified(selected.other)) && <BadgeCheck size={15} className={selected.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Calabar Connect member'}</small></span></button>
               <div className="chat-more-wrap" ref={actionMenuRef}><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><label className="chat-disappearing-setting"><span>Disappearing messages</span><select disabled={busy} value={selected.disappearing_seconds || 0} onChange={event => void updateDisappearing(Number(event.target.value))}><option value={0}>Off</option><option value={86400}>24 hours</option><option value={604800}>7 days</option><option value={7776000}>90 days</option></select></label><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void clearConversation()}><X size={15}/> Clear conversation</button><button onClick={() => void blockMember()}><ShieldAlert size={15}/> Block messages</button><button className="chat-danger-action" onClick={() => void deleteConversation()}><X size={15}/> Delete conversation</button></div>}</div>
             </div>
             {(selected.disappearing_seconds || 0) > 0 && <div className="chat-disappearing-banner">Disappearing messages are on. New messages disappear after {selected.disappearing_seconds === 86400 ? '24 hours' : selected.disappearing_seconds === 604800 ? '7 days' : '90 days'}.</div>}
