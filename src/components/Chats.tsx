@@ -16,7 +16,7 @@ const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeStrin
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
 
-export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats }: { userId?: string; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
+export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, isAdmin = false }: { userId?: string; isAdmin?: boolean; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [lastMessageSenderId, setLastMessageSenderId] = useState<string | null>(null);
@@ -397,6 +397,19 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     let live = true;
     const loadFollowed = async () => {
       try {
+        if (isAdmin) {
+          const all: Member[] = [];
+          for (let from = 0; from < 50000; from += 1000) {
+            const { data, error } = await supabase.from('profiles')
+              .select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible')
+              .neq('id', userId).order('display_name').range(from, from + 999);
+            if (error) throw error;
+            all.push(...((data || []) as Member[]));
+            if (!data || data.length < 1000) break;
+          }
+          if (live) setFollowedMembers(all);
+          return;
+        }
         const { data: follows, error } = await supabase.from('community_follows').select('followed_id').eq('follower_id', userId).limit(200);
         if (error) throw error;
         const ids = [...new Set((follows || []).map((row: any) => row.followed_id).filter((id: string) => id !== userId))];
@@ -404,12 +417,12 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const { data, error: memberError } = await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', ids).order('display_name').limit(150);
         if (memberError) throw memberError;
         if (live) setFollowedMembers((data || []) as Member[]);
-      } catch (error: any) { if (live) onNotice(error?.message || 'Could not load the people you follow.'); }
+      } catch (error: any) { if (live) onNotice(error?.message || (isAdmin ? 'Could not load registered members.' : 'Could not load the people you follow.')); }
     };
     void loadFollowed();
     const channel = supabase.channel('chat-following-' + userId).on('postgres_changes', { event: '*', schema: 'public', table: 'community_follows', filter: 'follower_id=eq.' + userId }, () => { void loadFollowed(); }).subscribe();
     return () => { live = false; void supabase.removeChannel(channel); };
-  }, [userId, onNotice]);
+  }, [userId, onNotice, isAdmin]);
 
   useEffect(() => { onUnreadChats?.(conversations.filter(item => (item.unread || 0) > 0).length); }, [conversations, onUnreadChats]);
 
@@ -455,6 +468,17 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     if (!userId || busy) return;
     setBusy(true);
     try {
+      if (isAdmin) {
+        const { data: conversationId, error: openError } = await supabase.rpc('admin_open_support_conversation', { p_member_id: member.id });
+        if (openError) throw openError;
+        const { data: conversation, error: conversationError } = await supabase.from('conversations').select('*').eq('id', conversationId).single();
+        if (conversationError) throw conversationError;
+        await loadInbox();
+        setSelected({ ...conversation, other: member } as Conversation);
+        setComposeOpen(false);
+        setTab('inbox');
+        return;
+      }
       const pairFilter = 'and(user_a.eq.' + userId + ',user_b.eq.' + member.id + '),and(user_a.eq.' + member.id + ',user_b.eq.' + userId + ')';
       const { data: existing, error: existingError } = await supabase.from('conversations').select('*').or(pairFilter).maybeSingle();
       if (existingError) throw existingError;
@@ -770,11 +794,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
                 <span className="chat-list-copy"><b><span className={'chat-name-profile '+(item.other?.support_verified?'support-brand-name':'')}>{displayName(item.other)}</span> {(item.other?.support_verified || isAdminVerified(item.other)) && <BadgeCheck size={14} className={item.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
               </div>
-            )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : 'Start a conversation with someone you follow.'}</p></div>}
+            )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : '{isAdmin ? 'All registered Calabar Connect City members appear here.' : 'Start a conversation with someone you follow.'}'}</p></div>}
             {tab === 'inbox' && followedMembers.filter(member => !conversations.some(item => item.other?.id === member.id)).map(member => (
               <button type="button" key={'followed-' + member.id} className="chat-list-item chat-followed-start" onClick={() => void startConversation(member)}>
                 <span className="chat-avatar">{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</span>
-                <span className="chat-list-copy"><b>{displayName(member)}</b><small>{member.username ? '@' + member.username : 'Someone you follow'}</small><small className="chat-start-label">Start conversation</small></span>
+                <span className="chat-list-copy"><b>{displayName(member)}</b><small>{member.username ? '@' + member.username : '{isAdmin ? 'Registered member' : 'Someone you follow'}'}</small><small className="chat-start-label">Start conversation</small></span>
                 <span className="chat-list-meta"><Plus size={18}/></span>
               </button>
             ))}
@@ -799,13 +823,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
               }) : <div className="chat-empty"><MessageCircle size={28}/><b>Say hello</b><p>Your private conversation starts here.</p></div>}
               <div ref={bottomRef}/>
             </div>
-            {(selected.status === 'accepted' || (selected.status === 'pending' && selected.requested_by === userId && messages.length === 0)) && !waitingForReply && !messagesLoading ? <form className="chat-composer" onSubmit={sendMessage}>
+            {(selected.status === 'accepted' || (selected.status === 'pending' && selected.requested_by === userId && messages.length === 0)) && (isAdmin || !waitingForReply) && !messagesLoading ? <form className="chat-composer" onSubmit={sendMessage}>
               {attachment && <div className="chat-attachment-preview"><span>{attachment.name}</span><button type="button" onClick={() => { setAttachment(null); if (fileRef.current) fileRef.current.value = ''; }}><X size={14}/></button></div>}
               <button type="button" className="chat-attach" onClick={() => fileRef.current?.click()} aria-label="Attach image"><ImagePlus size={19}/></button>
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={event => setAttachment(event.target.files?.[0] || null)}/>
               <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder="Write a message…" rows={1} maxLength={4000}/>
               <button type="submit" className="chat-send" disabled={busy || (!draft.trim() && !attachment)} aria-label="Send message"><Send size={18}/></button>
-            </form> : selected.status === 'pending' ? <div className="chat-request-note">You can reply once this request has been accepted.</div> : waitingForReply ? <div className="chat-request-note">Message sent. You can send another message when {displayName(selected.other)} replies.</div> : null}
+            </form> : selected.status === 'pending' ? <div className="chat-request-note">{isAdmin ? 'Open the member chat to send a message.' : 'You can reply once this request has been accepted.'}</div> : !isAdmin && waitingForReply ? <div className="chat-request-note">Message sent. You can send another message when {displayName(selected.other)} replies.</div> : null}
           </> : <div className="chat-welcome"><MessageCircle size={38}/><h2>Your conversations, all in one place.</h2><p>Choose a chat or start a new conversation with someone you follow.</p><button className="primary-btn" onClick={() => setComposeOpen(true)}><Plus size={17}/> New message</button></div>}
         </div>
       </div>
