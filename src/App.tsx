@@ -123,7 +123,7 @@ export default function App() {
   const [viewedPostIds, setViewedPostIds] = useState<Set<string>>(() => new Set());
   const [followedAuthorIds, setFollowedAuthorIds] = useState<Set<string>>(() => new Set());
   const [active, setActive] = useState('Discover');
-  useEffect(() => { const closeCareers = () => setActive('Discover'); window.addEventListener('ccc-careers-close', closeCareers); return () => window.removeEventListener('ccc-careers-close', closeCareers); }, []);
+  useEffect(() => { const closeCareers = () => setActive('Discover'); const closeCareersAdmin = () => setAdminSection('home'); window.addEventListener('ccc-careers-close', closeCareers); window.addEventListener('ccc-careers-admin-back', closeCareersAdmin); return () => { window.removeEventListener('ccc-careers-close', closeCareers); window.removeEventListener('ccc-careers-admin-back', closeCareersAdmin); }; }, []);
   const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem('ccc-theme') === 'dark'; } catch { return false; } });
   useEffect(() => { document.documentElement.classList.toggle('dark-mode', darkMode); try { localStorage.setItem('ccc-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
   const [category, setCategory] = useState('All');
