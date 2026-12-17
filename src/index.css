@@ -4566,3 +4566,28 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble {
   stroke-linecap: round !important;
   stroke-linejoin: round !important;
 }
+
+
+/* Admin control centre: full-screen workspace on every device */
+.modal-backdrop:has(.admin-dashboard-modal){padding:0;align-items:stretch;justify-content:stretch;background:var(--page-bg,#f5f7f4)}
+.admin-dashboard-modal{width:100%;max-width:none;height:100dvh;max-height:100dvh;min-height:100dvh;border-radius:0;padding:clamp(16px,3vw,32px);overflow-y:auto;overscroll-behavior:contain;box-shadow:none}
+.admin-dashboard-modal>.modal-close{position:fixed;top:14px;right:14px;z-index:8}
+.admin-dashboard-modal .admin-dashboard-heading{padding-right:42px;position:sticky;top:-1px;z-index:5;background:var(--page-bg,#f5f7f4);padding-top:8px}
+.admin-dashboard-modal .admin-page-back{position:sticky;top:78px;z-index:4;background:var(--page-bg,#f5f7f4);width:max-content;padding:9px 12px;border-radius:10px}
+.admin-dashboard-modal .admin-section-card{min-height:100px}
+.admin-dashboard-modal .admin-stat-card{cursor:pointer;transition:border-color .15s,transform .15s}
+.admin-dashboard-modal .admin-stat-card:hover{border-color:#85a889;transform:translateY(-1px)}
+@media(max-width:700px){
+ .admin-dashboard-modal{padding:14px 12px 28px}
+ .admin-dashboard-modal .admin-dashboard-heading{align-items:flex-start;gap:8px}
+ .admin-dashboard-modal .admin-dashboard-heading h2{font-size:22px}
+ .admin-dashboard-modal .admin-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-dashboard-modal .admin-section-picker{grid-template-columns:1fr;gap:9px}
+ .admin-dashboard-modal .admin-section-card{min-height:unset;padding:13px}
+ .admin-dashboard-modal .admin-support-layout,.admin-dashboard-modal .admin-kyc-layout{grid-template-columns:1fr}
+ .admin-dashboard-modal .admin-kyc-list{max-height:34vh}
+ .admin-dashboard-modal .admin-kyc-detail{min-width:0}
+ .admin-dashboard-modal .admin-kyc-photos{grid-template-columns:1fr}
+ .admin-dashboard-modal .admin-listing-row{align-items:flex-start;flex-wrap:wrap}
+ .admin-dashboard-modal .admin-listing-actions{width:100%;justify-content:flex-end}
+}
