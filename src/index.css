@@ -4599,3 +4599,55 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble {
 .support-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 .support-brand-name{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:visible;text-overflow:clip;max-width:none;min-width:max-content;flex:0 0 auto;font-size:clamp(11px,2.8vw,14px);letter-spacing:-.02em}
 .admin-dashboard-modal>.modal-close{position:fixed;top:14px;right:14px;z-index:20}
+
+
+/* Admin Support Inbox: professional split-view, searchable recipient picker and chat canvas. */
+.admin-support-page{min-width:0}
+.admin-support-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-support-layout{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:16px;min-width:0;align-items:stretch}
+.admin-support-thread-list,.admin-support-conversation{min-width:0;border:1px solid var(--border,#e1e6e1);border-radius:16px;background:var(--card-bg,#fff);padding:14px}
+.admin-support-thread-list{max-height:70vh;overflow:auto}
+.admin-support-thread-list h4,.admin-support-conversation h4{margin:0 0 12px;font-size:15px}
+.admin-support-thread{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:12px;border:1px solid transparent;border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.admin-support-thread.active{background:var(--soft-bg,#f3f6f3);border-color:#b8c9b9}
+.admin-support-thread b,.admin-support-thread small,.admin-support-thread span,.admin-support-thread em{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-support-thread small,.admin-support-thread em{font-size:11px;color:var(--muted,#748078);font-style:normal}
+.admin-support-thread span{font-size:12px;color:var(--muted,#66716a)}
+.admin-support-conversation{display:flex;flex-direction:column;min-height:520px;max-height:70vh;overflow:hidden}
+.admin-support-chat-heading,.admin-support-compose-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border,#e1e6e1)}
+.admin-support-chat-heading h4,.admin-support-compose-heading h4{margin:0}
+.admin-support-chat-heading small{color:var(--muted,#748078);font-size:11px}
+.admin-support-compose-close{flex:0 0 38px;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--soft-bg,#f2f4f2);color:inherit;cursor:pointer}
+.admin-support-recipient-list{display:flex;flex-direction:column;gap:3px;max-height:34vh;overflow:auto;padding:6px 2px}
+.admin-support-recipient{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;cursor:pointer}
+.admin-support-recipient:hover{background:var(--soft-bg,#f4f6f4)}
+.admin-support-recipient input{width:17px;height:17px;flex:0 0 17px;accent-color:#2d7950}
+.admin-support-recipient img,.admin-support-recipient-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:50%;object-fit:cover;background:#e7eee8;color:#294b35;display:grid;place-items:center;font-weight:700}
+.admin-support-recipient>span:last-child{display:flex;flex-direction:column;min-width:0}
+.admin-support-recipient b{font-size:13px}
+.admin-support-recipient small{font-size:11px;color:var(--muted,#748078)}
+.admin-support-bulk-compose{border-top:1px solid var(--border,#e1e6e1);padding-top:12px}
+.admin-support-selected-count{font-size:12px;font-weight:700;color:var(--muted,#748078);margin-bottom:8px}
+.admin-support-bulk-compose textarea{width:100%;min-height:90px;resize:vertical}
+.admin-support-conversation .support-message-list{flex:1;min-height:180px;overflow:auto;padding:14px 4px}
+.admin-support-conversation .support-compose{display:flex;flex-direction:column;gap:8px}
+.admin-support-conversation .support-compose textarea{width:100%;resize:vertical}
+.support-brand-name{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:visible;text-overflow:clip;max-width:none;min-width:max-content;flex:0 0 auto;font-size:clamp(11px,2.8vw,14px);letter-spacing:-.02em}
+.support-verified-badge{color:#E6B800!important;fill:#E6B800!important;stroke:#E6B800!important;flex:0 0 auto;vertical-align:middle}
+.support-verified-badge path:first-child{fill:#E6B800!important;stroke:#E6B800!important}
+.support-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.chat-list-copy .support-brand-name{font-size:clamp(10px,2.4vw,12px)}
+.chat-recipient-profile-copy .support-brand-name{font-size:clamp(11px,2.8vw,14px)}
+@media(max-width:760px){
+ .admin-support-layout{grid-template-columns:1fr;gap:10px}
+ .admin-support-thread-list{max-height:32vh}
+ .admin-support-conversation{min-height:58vh;max-height:none}
+ .admin-support-thread-list,.admin-support-conversation{padding:11px}
+ .admin-support-toolbar{width:100%}
+ .admin-support-toolbar button{flex:1}
+ .admin-support-recipient-list{max-height:27vh}
+}
+html.dark-mode .admin-support-thread-list,html.dark-mode .admin-support-conversation{background:#090b09;border-color:#303530;color:#f2f4f2}
+html.dark-mode .admin-support-thread.active,html.dark-mode .admin-support-recipient:hover{background:#171d18;border-color:#39483e}
+html.dark-mode .admin-support-compose-close{background:#202520;color:#f2f4f2}
+html.dark-mode .admin-support-recipient-avatar{background:#253329;color:#f2f4f2}
