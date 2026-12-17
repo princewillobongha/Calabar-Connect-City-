@@ -2604,7 +2604,7 @@ html.dark-mode .kyc-gate-status { background: #202a25; border-color: #435249; co
 .chats-x-layout .chat-conversation{min-height:calc(100dvh - 160px);background:#000}
 .chats-x-layout .chat-conversation-head{position:sticky;top:0;z-index:3;border-bottom:1px solid #24272b;background:#000;color:#e7e9ea}
 .chats-x-layout .chat-message-bubble{border:0;background:#202327;color:#e7e9ea}
-.chats-x-layout .chat-message-row.mine .chat-message-bubble{background:#1d9bf0;color:white}
+.chats-x-layout .chat-message-row.mine .chat-message-bubble{background:#30343a;color:#f1f3f5;border:1px solid #454b52}
 .chats-x-layout .chat-messages{background:#000}
 .chats-x-layout .chat-composer{background:#000;border-top:1px solid #24272b}
 .chats-x-layout .chat-composer textarea{background:#16181b;border-color:#303438;color:#e7e9ea}
