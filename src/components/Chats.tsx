@@ -16,7 +16,7 @@ const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeStrin
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
 
-export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, isAdmin = false }: { userId?: string; isAdmin?: boolean; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
+export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [lastMessageSenderId, setLastMessageSenderId] = useState<string | null>(null);
@@ -777,7 +777,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     <section ref={chatViewportRef} className={"chats-page chats-x-layout" + (isAdmin ? " admin-chats-workspace" : "")}>
       <header className="chats-x-header">
         <label className="chat-search chat-header-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
-        <button type="button" className="chat-settings-icon" onClick={() => {setSettingsOpen(value => !value);void loadBlockedMembers();}} aria-label="Chat settings" title="Chat settings"><Settings size={21}/></button>
+        {isAdmin ? <button type="button" className="chat-settings-icon admin-inbox-exit" onClick={() => {setSettingsOpen(false);setSelected(null);onExit?.();}} aria-label="Exit admin chats" title="Back to admin dashboard"><X size={25}/></button> : <button type="button" className="chat-settings-icon" onClick={() => {setSettingsOpen(value => !value);void loadBlockedMembers();}} aria-label="Chat settings" title="Chat settings"><Settings size={21}/></button>}
       </header>
       {settingsOpen && <div ref={settingsSheetRef} className="chat-settings-sheet">
         <div className="chat-settings-sheet-head"><b>Message settings</b><button onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></div>
