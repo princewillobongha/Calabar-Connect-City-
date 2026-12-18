@@ -15,6 +15,9 @@ export default function Careers({userId,isAdmin,kycStatus,onSignIn,onOpenKyc,onC
  const [tab,setTab]=useState<'jobs'|'opportunities'|'applications'|'posts'|'admin'>(adminMode?'admin':'jobs');
  const [posts,setPosts]=useState<CareerPost[]>([]),[mine,setMine]=useState<CareerPost[]>([]),[applications,setApplications]=useState<any[]>([]),[recruiterApps,setRecruiterApps]=useState<any[]>([]);
  const [selected,setSelected]=useState<CareerPost|null>(null),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[filter,setFilter]=useState('all');
+ const [adminView,setAdminView]=useState<'overview'|'jobs'|'opportunities'|'applications'>('overview');
+ const [selectedAdminPost,setSelectedAdminPost]=useState<CareerPost|null>(null);
+ const [selectedAdminApplication,setSelectedAdminApplication]=useState<any>(null);
  const [formOpen,setFormOpen]=useState(false),[formType,setFormType]=useState<'job'|'opportunity'>('job'),[editingId,setEditingId]=useState<string|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  const [coverLetter,setCoverLetter]=useState(''),[cvFile,setCvFile]=useState<File|null>(null),[applicationBusy,setApplicationBusy]=useState(false),[adminNote,setAdminNote]=useState('');
  const emptyForm=()=>({title:'',organisation_name:'',description:'',responsibilities:'',qualifications:'',employment_type:'full_time',work_mode:'onsite',location:'Calabar, Cross River State',salary_min:'',salary_max:'',opportunity_type:'scholarship',benefits:'',eligibility:'',funding_amount:'',application_method:'internal',external_application_url:'',application_instructions:'',application_deadline:''});
