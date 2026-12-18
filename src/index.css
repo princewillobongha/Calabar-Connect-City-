@@ -4879,7 +4879,7 @@ html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
 .admin-chats-workspace .chat-list-meta{color:#858b91!important;font-size:15px!important}
 .admin-chats-workspace .chat-list-meta i{background:#1d9bf0!important;color:#fff!important}
 .admin-chats-workspace .chat-conversation{display:none!important}
-.admin-chats-workspace .chats-layout.conversation-open .chat-inbox{display:none!important}
+.admin-chats-workspace .chats-layout.conversation-open .chats-inbox{display:none!important}
 .admin-chats-workspace .chats-layout.conversation-open .chat-conversation{
   display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;
   background:#000!important;color:#e7e9ea!important;
