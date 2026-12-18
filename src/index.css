@@ -4896,3 +4896,34 @@ html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
  .admin-chats-workspace .chat-list-copy>b{font-size:19px!important}
  .admin-chats-workspace .chat-list-copy>small{font-size:17px!important}
 }
+
+
+/* Admin conversation exit and dark composer seam correction */
+.admin-chats-workspace .chat-conversation-head .admin-chat-exit{
+  display:grid!important;flex:0 0 40px!important;width:40px!important;height:40px!important;
+  place-items:center!important;border:1px solid #303438!important;border-radius:50%!important;
+  background:#101214!important;color:#f2f4f5!important;cursor:pointer!important;
+}
+.admin-chats-workspace .chat-conversation-head .regular-chat-back{display:none!important}
+.admin-chats-workspace .chat-conversation,
+.admin-chats-workspace .chat-messages,
+.admin-chats-workspace .chat-composer,
+.admin-chats-workspace .chat-composer *{
+  background-color:#000!important;
+}
+.admin-chats-workspace .chat-composer{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  border:0!important;border-top:1px solid #292929!important;
+  outline:0!important;box-shadow:none!important;margin:0!important;
+  padding:14px 16px max(14px,env(safe-area-inset-bottom))!important;
+}
+.admin-chats-workspace .chat-composer::before,
+.admin-chats-workspace .chat-composer::after,
+.admin-chats-workspace .chat-conversation::before,
+.admin-chats-workspace .chat-conversation::after{content:none!important;display:none!important}
+.admin-chats-workspace .chat-composer textarea{
+  background:#16181b!important;border:1px solid #34383d!important;color:#f2f4f5!important;
+}
+.admin-chats-workspace .chat-composer .chat-attach,
+.admin-chats-workspace .chat-composer .chat-send{background:#111!important;color:#dfe4e8!important}
+.admin-chats-workspace .chat-messages{border:0!important;outline:0!important;box-shadow:none!important}
