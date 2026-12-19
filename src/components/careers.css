@@ -180,3 +180,13 @@ html.dark-mode .careers-admin-launchers>button,html.dark-mode .careers-admin-sta
 .careers-admin-row-delete:disabled{opacity:.5;cursor:not-allowed}
 html.dark-mode .careers-admin-row-delete{color:#ff7777!important;border-color:#a94444!important}
 @media(max-width:520px){.careers-admin-row-with-delete{gap:2px!important}.careers-admin-row-with-delete .careers-admin-row-open{padding:12px 8px!important}.careers-admin-row-delete{margin-right:8px!important;padding:9px 10px!important}}
+
+
+/* Clear, touch-friendly admin status filters on mobile and desktop. */
+.careers-admin-status-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 22px;padding:6px 0}
+.careers-admin-status-filters button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #35463a;border-radius:11px;background:#101a13;color:#d5dfd8;font-size:14px;font-weight:700;line-height:1.25;white-space:normal;cursor:pointer}
+.careers-admin-status-filters button.active{background:#1b6b3c;border-color:#48a66b;color:#fff;box-shadow:0 0 0 2px rgba(72,166,107,.16)}
+.careers-admin-status-filters button:focus-visible{outline:2px solid #8bd5a4;outline-offset:3px}
+html:not(.dark-mode) .careers-admin-status-filters button{background:#fff;border-color:#d5dfd7;color:#344238}
+html:not(.dark-mode) .careers-admin-status-filters button.active{background:#e4f3e8;border-color:#25834b;color:#146b3b}
+@media(max-width:520px){.careers-admin-status-filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.careers-admin-status-filters button{width:100%;min-height:48px;padding:10px 8px;font-size:13px}.careers-admin-status-filters button:nth-child(2){grid-column:span 2}}
