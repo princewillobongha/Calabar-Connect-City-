@@ -4566,3 +4566,405 @@ html.dark-mode .chats-x-layout .chat-message-row.mine .chat-message-bubble {
   stroke-linecap: round !important;
   stroke-linejoin: round !important;
 }
+
+
+/* Admin control centre: full-screen workspace on every device */
+.modal-backdrop:has(.admin-dashboard-modal){padding:0;align-items:stretch;justify-content:stretch;background:var(--page-bg,#f5f7f4)}
+.admin-dashboard-modal{width:100%;max-width:none;height:100dvh;max-height:100dvh;min-height:100dvh;border-radius:0;padding:clamp(16px,3vw,32px);overflow-y:auto;overscroll-behavior:contain;box-shadow:none}
+.admin-dashboard-modal>.modal-close{position:fixed;top:14px;right:14px;z-index:8}
+.admin-dashboard-modal .admin-dashboard-heading{padding-right:42px;position:sticky;top:-1px;z-index:5;background:var(--page-bg,#f5f7f4);padding-top:8px}
+.admin-dashboard-modal .admin-page-back{position:sticky;top:78px;z-index:4;background:var(--page-bg,#f5f7f4);width:max-content;padding:9px 12px;border-radius:10px}
+.admin-dashboard-modal .admin-section-card{min-height:100px}
+.admin-dashboard-modal .admin-stat-card{cursor:pointer;transition:border-color .15s,transform .15s}
+.admin-dashboard-modal .admin-stat-card:hover{border-color:#85a889;transform:translateY(-1px)}
+@media(max-width:700px){
+ .admin-dashboard-modal{padding:14px 12px 28px}
+ .admin-dashboard-modal .admin-dashboard-heading{align-items:flex-start;gap:8px}
+ .admin-dashboard-modal .admin-dashboard-heading h2{font-size:22px}
+ .admin-dashboard-modal .admin-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-dashboard-modal .admin-section-picker{grid-template-columns:1fr;gap:9px}
+ .admin-dashboard-modal .admin-section-card{min-height:unset;padding:13px}
+ .admin-dashboard-modal .admin-support-layout,.admin-dashboard-modal .admin-kyc-layout{grid-template-columns:1fr}
+ .admin-dashboard-modal .admin-kyc-list{max-height:34vh}
+ .admin-dashboard-modal .admin-kyc-detail{min-width:0}
+ .admin-dashboard-modal .admin-kyc-photos{grid-template-columns:1fr}
+ .admin-dashboard-modal .admin-listing-row{align-items:flex-start;flex-wrap:wrap}
+ .admin-dashboard-modal .admin-listing-actions{width:100%;justify-content:flex-end}
+}
+
+
+/* Official Calabar Connect City Support identity: X-style rosette, gold fill, black check. */
+.support-verified-badge{color:#E6B800!important;fill:#E6B800!important;stroke:#E6B800!important;flex:0 0 auto;vertical-align:middle}
+.support-verified-badge path:first-child{fill:#E6B800!important;stroke:#E6B800!important}
+.support-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.support-brand-name{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:visible;text-overflow:clip;max-width:none;min-width:max-content;flex:0 0 auto;font-size:clamp(11px,2.8vw,14px);letter-spacing:-.02em}
+.admin-dashboard-modal>.modal-close{position:fixed;top:14px;right:14px;z-index:20}
+
+
+/* Admin Support Inbox: professional split-view, searchable recipient picker and chat canvas. */
+.admin-support-page{min-width:0}
+.admin-support-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-support-layout{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:16px;min-width:0;align-items:stretch}
+.admin-support-thread-list,.admin-support-conversation{min-width:0;border:1px solid var(--border,#e1e6e1);border-radius:16px;background:var(--card-bg,#fff);padding:14px}
+.admin-support-thread-list{max-height:70vh;overflow:auto}
+.admin-support-thread-list h4,.admin-support-conversation h4{margin:0 0 12px;font-size:15px}
+.admin-support-thread{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:12px;border:1px solid transparent;border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.admin-support-thread.active{background:var(--soft-bg,#f3f6f3);border-color:#b8c9b9}
+.admin-support-thread b,.admin-support-thread small,.admin-support-thread span,.admin-support-thread em{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-support-thread small,.admin-support-thread em{font-size:11px;color:var(--muted,#748078);font-style:normal}
+.admin-support-thread span{font-size:12px;color:var(--muted,#66716a)}
+.admin-support-conversation{display:flex;flex-direction:column;min-height:520px;max-height:70vh;overflow:hidden}
+.admin-support-chat-heading,.admin-support-compose-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border,#e1e6e1)}
+.admin-support-chat-heading h4,.admin-support-compose-heading h4{margin:0}
+.admin-support-chat-heading small{color:var(--muted,#748078);font-size:11px}
+.admin-support-compose-close{flex:0 0 38px;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--soft-bg,#f2f4f2);color:inherit;cursor:pointer}
+.admin-support-recipient-list{display:flex;flex-direction:column;gap:3px;max-height:34vh;overflow:auto;padding:6px 2px}
+.admin-support-recipient{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;cursor:pointer}
+.admin-support-recipient:hover{background:var(--soft-bg,#f4f6f4)}
+.admin-support-recipient input{width:17px;height:17px;flex:0 0 17px;accent-color:#2d7950}
+.admin-support-recipient img,.admin-support-recipient-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:50%;object-fit:cover;background:#e7eee8;color:#294b35;display:grid;place-items:center;font-weight:700}
+.admin-support-recipient>span:last-child{display:flex;flex-direction:column;min-width:0}
+.admin-support-recipient b{font-size:13px}
+.admin-support-recipient small{font-size:11px;color:var(--muted,#748078)}
+.admin-support-bulk-compose{border-top:1px solid var(--border,#e1e6e1);padding-top:12px}
+.admin-support-selected-count{font-size:12px;font-weight:700;color:var(--muted,#748078);margin-bottom:8px}
+.admin-support-bulk-compose textarea{width:100%;min-height:90px;resize:vertical}
+.admin-support-conversation .support-message-list{flex:1;min-height:180px;overflow:auto;padding:14px 4px}
+.admin-support-conversation .support-compose{display:flex;flex-direction:column;gap:8px}
+.admin-support-conversation .support-compose textarea{width:100%;resize:vertical}
+.support-brand-name{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:visible;text-overflow:clip;max-width:none;min-width:max-content;flex:0 0 auto;font-size:clamp(11px,2.8vw,14px);letter-spacing:-.02em}
+.support-verified-badge{color:#E6B800!important;fill:#E6B800!important;stroke:#E6B800!important;flex:0 0 auto;vertical-align:middle}
+.support-verified-badge path:first-child{fill:#E6B800!important;stroke:#E6B800!important}
+.support-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.chat-list-copy .support-brand-name{font-size:clamp(10px,2.4vw,12px)}
+.chat-recipient-profile-copy .support-brand-name{font-size:clamp(11px,2.8vw,14px)}
+@media(max-width:760px){
+ .admin-support-layout{grid-template-columns:1fr;gap:10px}
+ .admin-support-thread-list{max-height:32vh}
+ .admin-support-conversation{min-height:58vh;max-height:none}
+ .admin-support-thread-list,.admin-support-conversation{padding:11px}
+ .admin-support-toolbar{width:100%}
+ .admin-support-toolbar button{flex:1}
+ .admin-support-recipient-list{max-height:27vh}
+}
+html.dark-mode .admin-support-thread-list,html.dark-mode .admin-support-conversation{background:#090b09;border-color:#303530;color:#f2f4f2}
+html.dark-mode .admin-support-thread.active,html.dark-mode .admin-support-recipient:hover{background:#171d18;border-color:#39483e}
+html.dark-mode .admin-support-compose-close{background:#202520;color:#f2f4f2}
+html.dark-mode .admin-support-recipient-avatar{background:#253329;color:#f2f4f2}
+
+
+/* Remove the leftover solid panel behind the Admin Control Centre heading. */
+.admin-dashboard-modal .admin-dashboard-heading{
+  background:transparent!important;
+  background-color:transparent!important;
+  box-shadow:none!important;
+}
+
+
+/* Admin dashboard header stays readable above scrolling content. */
+.admin-dashboard-modal .admin-dashboard-heading{
+  position:sticky!important;
+  top:0!important;
+  z-index:15!important;
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  padding:12px 52px 14px 0!important;
+  margin:0 0 12px!important;
+  border-bottom:1px solid #e5e9e5!important;
+  box-shadow:0 5px 12px rgba(0,0,0,.06)!important;
+  isolation:isolate!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-dashboard-heading{
+  background:#090b09!important;
+  background-color:#090b09!important;
+  border-bottom-color:#303530!important;
+  box-shadow:0 5px 12px rgba(0,0,0,.35)!important;
+}
+.admin-dashboard-modal .admin-dashboard-heading h2{
+  margin-top:0!important;
+}
+
+
+/* Admin KYC document review: theme-aware surfaces, readable labels and image frames. */
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail *{
+  color:inherit;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail{
+  background:#101510!important;
+  border-color:#354238!important;
+  color:#edf3ee!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail dl div{
+  background:#1b241e!important;
+  border:1px solid #303d34!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail dt,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail p,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail small,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail figcaption,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail label{
+  color:#dce6de!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail textarea,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail input,
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail select{
+  background:#1b241e!important;
+  color:#f2f6f3!important;
+  border:1px solid #455348!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-photos img{
+  background:#111711!important;
+  border-color:#455348!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
+  color:#f3f6f3!important;
+}
+
+
+/* Admin workspace: each selected control-centre feature fills the viewport. */
+.admin-dashboard-modal.admin-workspace-open{
+  display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;min-height:100dvh!important;
+}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){overflow:hidden!important}
+.admin-dashboard-modal.admin-workspace-open .admin-dashboard-heading,
+.admin-dashboard-modal.admin-workspace-open .admin-page-back{flex:0 0 auto!important}
+.admin-dashboard-modal.admin-workspace-open .admin-page-back{
+  position:relative!important;top:auto!important;align-self:flex-start!important;margin:0 0 12px!important;
+}
+.admin-dashboard-modal.admin-workspace-open .admin-support-page{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;margin:0!important;
+}
+.admin-dashboard-modal.admin-workspace-open .admin-support-page>.chats-page{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;overflow:hidden!important;padding:0!important;
+}
+.admin-chats-workspace .chats-x-header{
+  position:sticky!important;top:0!important;z-index:30!important;flex:0 0 64px!important;height:64px!important;
+  grid-template-columns:minmax(0,1fr) 44px!important;padding:0 12px!important;
+}
+.admin-chats-workspace .chats-layout{
+  display:grid!important;grid-template-columns:minmax(260px,34%) minmax(0,1fr)!important;flex:1 1 auto!important;
+  height:100%!important;min-height:0!important;overflow:hidden!important;border-radius:0!important;
+}
+.admin-chats-workspace .chats-inbox{
+  display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;overflow:hidden!important;
+}
+.admin-chats-workspace .chat-list{
+  flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+}
+.admin-chats-workspace .chat-conversation{min-height:0!important;height:100%!important;max-height:none!important;overflow:hidden!important}
+.admin-chats-workspace .chat-conversation-head{position:sticky!important;top:0!important;z-index:8!important;flex:0 0 auto!important}
+.admin-chats-workspace .chat-messages{min-height:0!important;overscroll-behavior:contain!important}
+.admin-chats-workspace .chat-composer{flex:0 0 auto!important}
+.admin-chats-workspace .chat-list-copy>b{white-space:normal!important}
+.support-brand-name{
+  display:inline-block!important;white-space:normal!important;line-height:1.08!important;vertical-align:middle!important;max-width:150px!important;
+}
+.support-verified-badge{vertical-align:middle!important}
+@media(max-width:760px){
+  .admin-chats-workspace .chats-layout{display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important}
+  .admin-chats-workspace .chats-inbox{display:flex!important;flex:1 1 auto!important;height:auto!important;min-height:0!important}
+  .admin-chats-workspace .chat-list{flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important}
+  .admin-chats-workspace .chat-conversation{display:none;flex:1 1 auto!important;height:100%!important;min-height:0!important}
+  .admin-chats-workspace .chats-layout.conversation-open .chat-conversation{display:flex!important}
+}
+/* Remove the thin outline that appeared around sent message bubbles. */
+.chats-x-layout .chat-message-bubble,
+.chats-x-layout .chat-message-row.mine .chat-message-bubble{
+  border:0!important;outline:0!important;box-shadow:none!important;
+}
+.chats-x-layout .chat-message-bubble::before,
+.chats-x-layout .chat-message-bubble::after{content:none!important}
+
+
+/* Admin Chats mirrors the regular mobile Chats screen: title, close, search, inbox. */
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){
+  width:100vw!important;max-width:100vw!important;height:100dvh!important;min-height:100dvh!important;
+  margin:0!important;border-radius:0!important;padding:18px 14px 0!important;box-sizing:border-box!important;
+}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-dashboard-heading{
+  display:flex!important;justify-content:center!important;text-align:center!important;
+  min-height:42px!important;margin:0 42px 12px!important;padding:0!important;
+}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-dashboard-heading h2{
+  font-size:25px!important;font-weight:800!important;line-height:1.2!important;margin:0!important;
+}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-dashboard-heading p{display:none!important}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-page-back{display:none!important}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.modal-close{
+  position:absolute!important;top:16px!important;right:14px!important;z-index:60!important;
+  width:38px!important;height:38px!important;border-radius:12px!important;
+}
+.admin-dashboard-modal.admin-workspace-open .admin-support-page{
+  flex:1 1 auto!important;min-height:0!important;width:100%!important;
+}
+.admin-dashboard-modal.admin-workspace-open .admin-support-page>.chats-page.admin-chats-workspace{
+  flex:1 1 auto!important;min-height:0!important;height:100%!important;
+}
+.admin-chats-workspace .chats-x-header{
+  position:relative!important;top:auto!important;display:grid!important;
+  grid-template-columns:minmax(0,1fr) 42px!important;gap:10px!important;
+  flex:0 0 58px!important;height:58px!important;padding:4px 0 12px!important;
+  border-bottom:1px solid var(--line,#e5e9e4)!important;background:transparent!important;
+}
+.admin-chats-workspace .chat-header-search{width:100%!important;min-height:42px!important}
+@media(max-width:760px){
+ .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){padding:14px 12px 0!important}
+ .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-dashboard-heading{margin:0 44px 10px!important}
+ .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-dashboard-heading h2{font-size:24px!important}
+ .admin-chats-workspace .chats-x-header{flex-basis:58px!important;height:58px!important}
+}
+
+
+/* Admin inbox: use the same inbox chrome and list presentation as the main Chats page. */
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-dashboard-heading,
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-page-back,
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.modal-close{display:none!important}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){
+  display:flex!important;flex-direction:column!important;
+  width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;
+  min-height:100dvh!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;overflow:hidden!important;
+  background:#000!important;color:#e7e9ea!important;
+}
+.admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-support-page{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0 0 0!important;
+  overflow:hidden!important;background:#000!important;
+}
+.admin-dashboard-modal.admin-workspace-open .admin-support-page>.chats-page.admin-chats-workspace{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0 0 0!important;overflow:hidden!important;background:#000!important;color:#e7e9ea!important;
+}
+.admin-chats-workspace .chats-x-header{
+  display:flex!important;flex:0 0 84px!important;height:84px!important;min-height:84px!important;
+  align-items:center!important;justify-content:space-between!important;gap:18px!important;
+  padding:18px 8.5% 18px!important;margin:0!important;
+  border-bottom:1px solid #292929!important;background:#000!important;color:#e7e9ea!important;
+}
+.admin-chats-workspace .chats-x-header .chat-header-search{
+  display:flex!important;flex:1 1 auto!important;min-width:0!important;height:60px!important;
+  align-items:center!important;gap:14px!important;padding:0 28px!important;margin:0!important;
+  border:1px solid #343434!important;border-radius:999px!important;background:#111!important;color:#e7e9ea!important;
+}
+.admin-chats-workspace .chats-x-header .chat-header-search input{
+  width:100%!important;background:transparent!important;color:#e7e9ea!important;font-size:17px!important;
+}
+.admin-chats-workspace .chats-x-header .chat-settings-icon{
+  display:grid!important;flex:0 0 44px!important;width:44px!important;height:44px!important;
+  place-items:center!important;color:#e7e9ea!important;background:transparent!important;
+}
+.admin-chats-workspace .chats-layout{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;
+}
+.admin-chats-workspace .chats-inbox{display:flex!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;overflow:hidden!important;background:#000!important}
+.admin-chats-workspace .chat-list{
+  flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;background:#000!important;
+}
+.admin-chats-workspace .chat-list-item{
+  display:flex!important;align-items:center!important;gap:22px!important;width:100%!important;
+  min-height:132px!important;padding:20px 8.5%!important;border:0!important;
+  border-bottom:1px solid #292929!important;border-radius:0!important;background:#000!important;color:#e7e9ea!important;
+}
+.admin-chats-workspace .chat-list-item:hover,.admin-chats-workspace .chat-list-item.selected{background:#080808!important}
+.admin-chats-workspace .chat-list-item .chat-avatar{
+  flex:0 0 104px!important;width:104px!important;height:104px!important;border-radius:50%!important;
+}
+.admin-chats-workspace .chat-list-copy>b{display:flex!important;align-items:center!important;gap:7px!important;color:#e7e9ea!important;font-size:19px!important}
+.admin-chats-workspace .chat-list-copy>small{color:#858b91!important;font-size:17px!important}
+.admin-chats-workspace .chat-list-meta{color:#858b91!important;font-size:15px!important}
+.admin-chats-workspace .chat-list-meta i{background:#1d9bf0!important;color:#fff!important}
+.admin-chats-workspace .chat-conversation{display:none!important}
+.admin-chats-workspace .chats-layout.conversation-open .chats-inbox{display:none!important}
+.admin-chats-workspace .chats-layout.conversation-open .chat-conversation{
+  display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;
+  background:#000!important;color:#e7e9ea!important;
+}
+.admin-chats-workspace .chat-conversation-head{background:#000!important;color:#e7e9ea!important;border-bottom:1px solid #292929!important}
+.admin-chats-workspace .chat-messages{background:#000!important}
+.admin-chats-workspace .chat-composer{background:#000!important}
+.admin-chats-workspace .chat-empty,.admin-chats-workspace .chat-welcome{background:#000!important;color:#e7e9ea!important}
+@media(max-width:760px){
+ .admin-chats-workspace .chats-x-header{flex-basis:84px!important;height:84px!important;padding:16px 8% 16px!important;gap:16px!important}
+ .admin-chats-workspace .chats-x-header .chat-header-search{height:60px!important;padding:0 22px!important}
+ .admin-chats-workspace .chat-list-item{min-height:132px!important;padding:18px 8.5%!important;gap:18px!important}
+ .admin-chats-workspace .chat-list-item .chat-avatar{flex-basis:104px!important;width:104px!important;height:104px!important}
+ .admin-chats-workspace .chat-list-copy>b{font-size:19px!important}
+ .admin-chats-workspace .chat-list-copy>small{font-size:17px!important}
+}
+
+
+/* Admin conversation exit and dark composer seam correction */
+.admin-chats-workspace .chat-conversation-head .admin-chat-exit{
+  display:grid!important;flex:0 0 40px!important;width:40px!important;height:40px!important;
+  place-items:center!important;border:1px solid #303438!important;border-radius:50%!important;
+  background:#101214!important;color:#f2f4f5!important;cursor:pointer!important;
+}
+.admin-chats-workspace .chat-conversation-head .regular-chat-back{display:none!important}
+.admin-chats-workspace .chat-conversation,
+.admin-chats-workspace .chat-messages,
+.admin-chats-workspace .chat-composer,
+.admin-chats-workspace .chat-composer *{
+  background-color:#000!important;
+}
+.admin-chats-workspace .chat-composer{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  border:0!important;border-top:1px solid #292929!important;
+  outline:0!important;box-shadow:none!important;margin:0!important;
+  padding:14px 16px max(14px,env(safe-area-inset-bottom))!important;
+}
+.admin-chats-workspace .chat-composer::before,
+.admin-chats-workspace .chat-composer::after,
+.admin-chats-workspace .chat-conversation::before,
+.admin-chats-workspace .chat-conversation::after{content:none!important;display:none!important}
+.admin-chats-workspace .chat-composer textarea{
+  background:#16181b!important;border:1px solid #34383d!important;color:#f2f4f5!important;
+}
+.admin-chats-workspace .chat-composer .chat-attach,
+.admin-chats-workspace .chat-composer .chat-send{background:#111!important;color:#dfe4e8!important}
+.admin-chats-workspace .chat-messages{border:0!important;outline:0!important;box-shadow:none!important}
+
+
+/* Admin inbox exit control and stable conversation/composer vertical layout */
+.admin-chats-workspace .chats-x-header .admin-inbox-exit{
+  display:grid!important;flex:0 0 44px!important;width:44px!important;height:44px!important;
+  place-items:center!important;border:1px solid #303438!important;border-radius:50%!important;
+  background:#101214!important;color:#f2f4f5!important;cursor:pointer!important;
+}
+.admin-chats-workspace .chat-conversation{
+  display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
+  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+  overflow:hidden!important;position:relative!important;background:#000!important;
+}
+.admin-chats-workspace .chat-conversation-head{
+  order:0!important;position:relative!important;top:auto!important;flex:0 0 auto!important;
+}
+.admin-chats-workspace .chat-disappearing-banner,
+.admin-chats-workspace .chat-product-context,
+.admin-chats-workspace .chat-request-banner,
+.admin-chats-workspace .chat-request-note{order:1!important;flex:0 0 auto!important}
+.admin-chats-workspace .chat-messages{
+  order:2!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;align-self:stretch!important;
+  margin:0!important;padding:16px 14px!important;box-sizing:border-box!important;
+  background:#000!important;border:0!important;outline:0!important;box-shadow:none!important;
+}
+.admin-chats-workspace .chat-composer,
+.admin-chats-workspace .chat-request-note{order:3!important;flex:0 0 auto!important}
+.admin-chats-workspace .chat-composer{
+  position:relative!important;inset:auto!important;width:100%!important;
+  min-height:76px!important;z-index:5!important;margin-top:0!important;
+  background:#000!important;border:0!important;border-top:1px solid #292929!important;
+  box-shadow:none!important;
+}
+.admin-chats-workspace .chat-message-row{flex:0 0 auto!important}
+@media(max-width:760px){
+ .admin-chats-workspace .chat-conversation{height:var(--chat-visual-height,100dvh)!important;min-height:0!important}
+ .admin-chats-workspace .chat-messages{flex:1 1 0!important;min-height:0!important;padding-bottom:18px!important}
+ .admin-chats-workspace .chat-composer{flex:0 0 auto!important;min-height:76px!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}
+}
