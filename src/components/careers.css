@@ -171,3 +171,12 @@ html.dark-mode .career-applicant-actions select{background:#111a14;border-color:
 .careers-admin-detail-view .career-review-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
 html.dark-mode .careers-admin-launchers>button,html.dark-mode .careers-admin-stats>button,html.dark-mode .careers-admin-row,html.dark-mode .careers-admin-cover-letter{background:#111711;border-color:#344137;color:#f2f5f2}
 @media(max-width:700px){.careers-admin-launchers{grid-template-columns:1fr}.careers-admin-launchers>button{min-height:88px;padding:14px}.careers-admin-subpage,.careers-admin-detail-view{min-height:calc(100dvh - 150px)}.careers-admin-row{align-items:flex-start}.careers-admin-row>.career-status{flex:0 0 auto}}
+
+
+/* Explicit delete control remains visible beside every Careers review item. */
+.careers-admin-row-with-delete{display:flex!important;align-items:stretch!important;gap:10px!important;padding:0!important;overflow:hidden}
+.careers-admin-row-with-delete .careers-admin-row-open{display:flex!important;flex:1 1 auto!important;min-width:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:16px!important;border:0!important;background:transparent!important;color:inherit!important;text-align:left!important;cursor:pointer}
+.careers-admin-row-delete{flex:0 0 auto!important;align-self:center!important;margin:8px 12px 8px 0!important;padding:10px 14px!important;border:1px solid #c94b4b!important;border-radius:9px!important;background:transparent!important;color:#d64c4c!important;font-weight:700!important;cursor:pointer!important}
+.careers-admin-row-delete:disabled{opacity:.5;cursor:not-allowed}
+html.dark-mode .careers-admin-row-delete{color:#ff7777!important;border-color:#a94444!important}
+@media(max-width:520px){.careers-admin-row-with-delete{gap:2px!important}.careers-admin-row-with-delete .careers-admin-row-open{padding:12px 8px!important}.careers-admin-row-delete{margin-right:8px!important;padding:9px 10px!important}}
