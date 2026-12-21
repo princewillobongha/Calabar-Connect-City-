@@ -190,3 +190,8 @@ html.dark-mode .careers-admin-row-delete{color:#ff7777!important;border-color:#a
 html:not(.dark-mode) .careers-admin-status-filters button{background:#fff;border-color:#d5dfd7;color:#344238}
 html:not(.dark-mode) .careers-admin-status-filters button.active{background:#e4f3e8;border-color:#25834b;color:#146b3b}
 @media(max-width:520px){.careers-admin-status-filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.careers-admin-status-filters button{width:100%;min-height:48px;padding:10px 8px;font-size:13px}.careers-admin-status-filters button:nth-child(2){grid-column:span 2}}
+
+.career-management-actions .careers-danger,.career-applicant-actions .careers-danger{font-size:11px;padding:8px 10px;white-space:nowrap}
+.career-applicant-actions .careers-danger{width:100%;justify-content:center}
+.careers-danger:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){.career-management-actions .careers-danger{max-width:100%}.career-applicant-actions .careers-danger{font-size:10px;padding:8px 7px}}
