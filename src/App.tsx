@@ -934,7 +934,7 @@ export default function App() {
     const city = cityFromLocation(String(user?.city || user?.location || 'Calabar')) || 'Calabar';
     const state = String(user?.state || inferNigeriaState(user?.location || user?.city || '') || 'Cross River');
     setForm(current => ({...current, city, state, location:city+', '+state}));
-    openListingComposer();
+    setShowListingForm(true);
   };
   const saveListing = async () => {
     if (busy) return;
