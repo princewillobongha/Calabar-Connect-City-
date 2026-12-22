@@ -41,7 +41,14 @@ const normalizeWhatsApp = (input: string): string => {
   if(digits.length<10||digits.length>15) return '';
   return 'https://wa.me/'+digits;
 };
-const asItem = (x: any) => ({...x, id:x.id, vendor_id:x.vendor_id, vendor_owner_id:x.vendor?.owner_id, title:x.title, category:x.category, price: x.price_ngn ? '₦'+Number(x.price_ngn).toLocaleString('en-NG') : 'Ask for price', area:x.area || x.vendor?.area || x.vendor?.address || '', state:x.state || null, location:[x.area || x.vendor?.area || x.vendor?.address, x.state].filter(Boolean).join(', ') || 'Calabar, Cross River', description:x.description || '', images:Array.isArray(x.image_urls)?x.image_urls:[], image:x.image_urls?.[0] || '', vendor:x.owner_profile?.display_name || x.owner_profile?.username || x.vendor?.business_name || 'Calabar vendor', vendor_avatar_url:x.owner_profile?.avatar_url||null, is_verified:!!x.owner_profile?.is_verified && (!x.owner_profile?.verified_until || new Date(x.owner_profile.verified_until).getTime()>Date.now()), rating_average:Number(x.owner_profile?.rating_average||0), rating_count:Number(x.owner_profile?.rating_count||0), order_count:Number(x.order_count||0), view_count:Number(x.view_count||0), available_until:x.available_until||null, availability_note:x.availability_note||'', sale_status:x.sale_status||'available', kind:x.category || 'Product'});
+const asItem = (x: any) => {
+  const area = String(x.area || x.vendor?.area || x.vendor?.address || '').trim();
+  const state = x.state || null;
+  const location = area
+    ? (state && !area.toLowerCase().includes(String(state).toLowerCase()) ? area + ', ' + state : area)
+    : 'Calabar, Cross River';
+  return {...x, id:x.id, vendor_id:x.vendor_id, vendor_owner_id:x.vendor?.owner_id, title:x.title, category:x.category, price: x.price_ngn ? '₦'+Number(x.price_ngn).toLocaleString('en-NG') : 'Ask for price', area, state, location, description:x.description || '', images:Array.isArray(x.image_urls)?x.image_urls:[], image:x.image_urls?.[0] || '', vendor:x.owner_profile?.display_name || x.owner_profile?.username || x.vendor?.business_name || 'Calabar vendor', vendor_avatar_url:x.owner_profile?.avatar_url||null, is_verified:!!x.owner_profile?.is_verified && (!x.owner_profile?.verified_until || new Date(x.owner_profile.verified_until).getTime()>Date.now()), rating_average:Number(x.owner_profile?.rating_average||0), rating_count:Number(x.owner_profile?.rating_count||0), order_count:Number(x.order_count||0), view_count:Number(x.view_count||0), available_until:x.available_until||null, availability_note:x.availability_note||'', sale_status:x.sale_status||'available', kind:x.category || 'Pets & Livestock'};
+};
 export async function uploadImage(file: File) {
   const user = await currentUser();
   if (!file.type.startsWith('image/')) fail('Choose an image file.');
@@ -67,7 +74,7 @@ async function get(path: string) {
     return {data:{items:rows.map((v:any)=>{const owner:any=profileMap.get(v.owner_id)||{};const products=listingRows.filter((l:any)=>l.vendor_id===v.id);return {...v,owner_name:owner.display_name||owner.username||v.business_name||'Local business',owner_avatar:owner.avatar_url||null,is_verified:!!owner.is_verified&&(!owner.verified_until||new Date(owner.verified_until).getTime()>Date.now()),listing_count:products.length,latest_listing_image:products.find((l:any)=>Array.isArray(l.image_urls)&&l.image_urls.length)?.image_urls?.[0]||null};})}};
   }
   if (path === '/api/listings') {
-    const {data,error}=await supabase.from('listings').select('*, vendor:vendors(id,owner_id,business_name,address,area,cover_image_url)').eq('is_available',true).order('created_at',{ascending:false}).limit(100);
+    const {data,error}=await supabase.from('listings').select('*, vendor:vendors(id,owner_id,business_name,address,area,cover_image_url)').eq('is_available',true).order('created_at',{ascending:false}).limit(1000);
     const rows=ensure(data,error); const ownerIds=[...new Set(rows.map((x:any)=>x.vendor?.owner_id).filter(Boolean))];
     const ownersResult:any=ownerIds.length?await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').in('id',ownerIds):{data:[],error:null};const {data:owners,error:ownerError}=ownersResult; if(ownerError)fail(ownerError.message);
     const ownerMap=new Map<string, any>((owners||[]).map((p:any)=>[String(p.id),p] as [string, any]));
