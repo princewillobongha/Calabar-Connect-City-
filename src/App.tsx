@@ -443,24 +443,35 @@ export default function App() {
       return score(right) - score(left);
     });
   }, [posts, viewedPostIds, followedAuthorIds]);
-  const filteredMarketplace = useMemo(() => {
+  const matchingMarketplace = useMemo(() => {
     const term = marketplaceQuery.trim().toLowerCase();
-    const categoryNeedle = ({'Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Vehicles & Automotive':'vehicle','Real Estate & Housing':'real estate'} as Record<string,string>)[category] || category.toLowerCase();
+    const categoryNeedle = ({'Pets & Livestock':'pet','Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Vehicles & Automotive':'vehicle','Real Estate & Housing':'real estate'} as Record<string,string>)[category] || category.toLowerCase();
     return listings.filter(item => {
       const categoryText = (String(item.category||'')+' '+String(item.kind||'')).toLowerCase();
-      const titleText = String(item.title||'').toLowerCase();
-      const combinedCategoryText = categoryText+' '+titleText;
+      const combined = categoryText+' '+String(item.title||'').toLowerCase()+' '+String(item.description||'').toLowerCase();
       const matchesCategory = category === 'All' || categoryText.includes(categoryNeedle) ||
-        (category === 'Product' && /product|goods|item/.test(categoryText)) ||
-        (category === 'Electronics & Gadgets' && /electronics|electronic|gadget|phone|computer|laptop/.test(combinedCategoryText)) ||
-        (category === 'Beauty & Personal Care' && /beauty|personal care|cosmetic|skincare|hair/.test(combinedCategoryText)) ||
-        (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combinedCategoryText)) ||
-        (category === 'Vehicles & Automotive' && /vehicle|automotive|car|cars|auto|motorcycle|motorbike|tricycle|spare part|mechanic/.test(combinedCategoryText)) ||
-        (category === 'Real Estate & Housing' && /real estate|housing|property|properties|house|houses|apartment|flat|land|rent|rental/.test(combinedCategoryText));
+        (category === 'Pets & Livestock' && /pet|animal|livestock|poultry|chicken|goat|sheep|cow|cattle|rabbit|dog|cat|bird|turkey|duck/.test(combined)) ||
+        (category === 'Electronics & Gadgets' && /electronics|electronic|gadget|phone|computer|laptop/.test(combined)) ||
+        (category === 'Beauty & Personal Care' && /beauty|personal care|cosmetic|skincare|hair/.test(combined)) ||
+        (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combined)) ||
+        (category === 'Vehicles & Automotive' && /vehicle|automotive|car|cars|auto|motorcycle|motorbike|tricycle|spare part|mechanic/.test(combined)) ||
+        (category === 'Real Estate & Housing' && /real estate|housing|property|properties|house|houses|apartment|flat|land|rent|rental/.test(combined));
       const searchable = [item.title,item.description,item.vendor,item.category,item.kind,item.location].join(' ').toLowerCase();
       return matchesCategory && (!term || searchable.includes(term));
     });
   }, [listings, category, marketplaceQuery]);
+  const filteredMarketplace = useMemo(() => {
+    if (marketplaceLocationMode === 'nationwide') return matchingMarketplace;
+    const targetState = marketplaceLocationMode === 'custom' ? marketplaceState : String(user?.state || inferNigeriaState(user?.location || user?.city || '') || 'Cross River');
+    const targetCity = marketplaceLocationMode === 'custom' ? marketplaceCity : cityFromLocation(String(user?.city || user?.location || 'Calabar'));
+    return matchingMarketplace.filter(item => {
+      const itemState = String(item.state || inferNigeriaState(item.location || '')).toLowerCase();
+      const stateMatches = !targetState || itemState === targetState.toLowerCase() || (!itemState && String(item.location||'').toLowerCase().includes(targetState.toLowerCase()));
+      const itemLocation = String(item.location || item.area || '').toLowerCase();
+      const cityMatches = !targetCity || itemLocation.includes(targetCity.toLowerCase());
+      return stateMatches && cityMatches;
+    });
+  }, [matchingMarketplace, marketplaceLocationMode, marketplaceState, marketplaceCity, user?.state, user?.city, user?.location]);
   const searchMarketplace = async () => {
     const term = marketplaceQuery.trim();
     if (!term) { setMarketplacePeople([]); return; }
@@ -1486,72 +1497,57 @@ export default function App() {
             <section className="kyc-page"><div className="page-title"><div><div className="eyebrow muted">TRUST & SAFETY</div><h1>Identity verification (KYC)</h1><p>Verify your identity to publish marketplace listings, jobs, and opportunities in Calabar Connect City.</p></div></div>{!user?<div className="empty-state"><ShieldCheck size={30}/><h3>Sign in to complete KYC</h3><p>Your identity documents are private and visible only to you and the admin reviewing your request.</p><button className="primary-btn" onClick={()=>setShowAuth(true)}>Sign in</button></div>:kycLoading?<div className="empty-state">Loading your KYC status…</div>:kycSubmission?.status==='approved'?<div className="kyc-status-card kyc-approved"><BadgeCheck size={32}/><h2>KYC passed</h2><p>Your identity has been approved. You can now publish marketplace listings.</p><small>Approved {kycSubmission.reviewed_at?new Date(kycSubmission.reviewed_at).toLocaleDateString():'successfully'}</small></div>:kycSubmission?.status==='pending'?<div className="kyc-status-card"><ShieldCheck size={30}/><h2>KYC submitted</h2><p>Your documents have been submitted and are awaiting admin review. You will receive a notification when a decision is made.</p><small>Submitted {new Date(kycSubmission.created_at).toLocaleString()}</small></div>:<div className="kyc-form-card"><div className="kyc-privacy-note"><ShieldCheck size={20}/><div><b>Your documents are private</b><p>Your NIN and photos are stored in a private bucket and are not shown on your public profile.</p></div></div>{kycSubmission?.status==='rejected'&&<div className="kyc-rejected-note"><b>KYC needs an update</b><p>{kycSubmission.admin_note||'Please review your details and submit again.'}</p></div>}<div className="kyc-form-grid">{([['first_name','First name'],['last_name','Last name'],['phone_number','Phone number'],['business_name','Business name'],['address','Residential/business address'],['location','Location (must be in Calabar)']] as any[]).map(([key,label])=><label key={key}>{label}<input value={(kycForm as any)[key]} onChange={e=>setKycForm(v=>({...v,[key]:e.target.value}))} required placeholder={key==='location'?'e.g. Calabar, Cross River State':''}/></label>)}<label>Date of birth<input type="date" value={kycForm.date_of_birth} onChange={e=>setKycForm(v=>({...v,date_of_birth:e.target.value}))} required max={new Date().toISOString().slice(0,10)}/></label><label>NIN (11 digits)<input inputMode="numeric" autoComplete="off" maxLength={11} value={kycForm.nin} onChange={e=>setKycForm(v=>({...v,nin:e.target.value.replace(/\D/g,'').slice(0,11)}))} required placeholder="Enter your 11-digit NIN"/></label><label>NIN card photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setNinCardFile(e.target.files?.[0]||null)}/><small>Upload a clear photo of the front of your NIN card · JPG/PNG/WEBP, max 5 MB.</small>{ninCardFile&&<small>{ninCardFile.name}</small>}</label><label>Clear face photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFacePhotoFile(e.target.files?.[0]||null)}/><small>Use a well-lit, clear photo of your face · JPG/PNG/WEBP, max 5 MB.</small>{facePhotoFile&&<small>{facePhotoFile.name}</small>}</label></div><button className="primary-btn full-btn" disabled={kycBusy} onClick={()=>void submitKyc()}>{kycBusy?'Submitting securely…':'Submit KYC for review'} <ArrowUpRight size={16}/></button></div>}</section>
           )}
           {!memberPanel && active === 'Marketplace' && (
-            <>
-              <div className="page-title">
-                <div>
-                  <div className="eyebrow muted">BUY LOCAL. GROW LOCAL.</div>
-                  <h1>Calabar marketplace</h1>
-                  <p>
-                    Products, food and services from people around your city.
-                  </p>
+            <section className="marketplace-fullscreen">
+              <header className="marketplace-fullscreen-header">
+                <button className="marketplace-exit" onClick={() => setActive('Discover')} aria-label="Exit marketplace"><X size={21}/></button>
+                <div className="marketplace-heading">
+                  <span className="eyebrow muted">CALABAR CONNECT CITY · NIGERIA</span>
+                  <h1>Marketplace</h1>
+                  <p>Discover products, food and services from sellers across Nigeria.</p>
                 </div>
-                <button
-                  className="primary-btn"
-                  onClick={() => {
-                    if (!requireMember('publish a listing')) return;
-                    if (kycApproved) setShowListingForm(true);
-                    else { setKycGateAction('a business listing'); setShowKycGate(true); }
-                  }}
-                >
-                  <Plus size={17} /> Create listing
-                </button>
+                <button className="primary-btn marketplace-create-button" onClick={() => {
+                  if (!requireMember('publish a listing')) return;
+                  if (kycApproved) {
+                    const city = cityFromLocation(String(user?.city || user?.location || 'Calabar')) || 'Calabar';
+                    const state = String(user?.state || inferNigeriaState(user?.location || user?.city || '') || 'Cross River');
+                    setForm(f => ({...f, city, state, location:city+', '+state}));
+                    setShowListingForm(true);
+                  } else { setKycGateAction('a marketplace listing'); setShowKycGate(true); }
+                }}><Plus size={17}/> Create Listing</button>
+              </header>
+              <div className="marketplace-location-panel">
+                <div className="marketplace-location-current">
+                  <MapPin size={18}/>
+                  <div><small>{marketplaceLocationMode==='nationwide'?'Browsing across':'Showing listings near'}</small><strong>{marketplaceLocationMode==='nationwide'?'All Nigeria':marketplaceLocationMode==='custom'?[marketplaceCity,marketplaceState].filter(Boolean).join(', '):[cityFromLocation(String(user?.city||user?.location||'Calabar'))||'Calabar',String(user?.state||inferNigeriaState(user?.location||user?.city||'')||'Cross River')].join(', ')}</strong></div>
+                </div>
+                <div className="marketplace-location-actions">
+                  <button type="button" className="ghost-btn" onClick={()=>setMarketplaceLocationMode(mode=>mode==='custom'?'local':'custom')}>{marketplaceLocationMode==='custom'?'Use my location':'Change location'}</button>
+                  {marketplaceLocationMode!=='nationwide' ? <button type="button" className="marketplace-nationwide-link" onClick={()=>setMarketplaceLocationMode('nationwide')}>All Nigeria <ArrowUpRight size={15}/></button> : <button type="button" className="marketplace-nationwide-link" onClick={()=>setMarketplaceLocationMode('local')}>Back to my location</button>}
+                </div>
+                {marketplaceLocationMode==='custom'&&<div className="marketplace-location-editor">
+                  <label>State<select value={marketplaceState} onChange={e=>setMarketplaceState(e.target.value)}>{NIGERIAN_STATES.map(state=><option key={state} value={state}>{state==='FCT'?'Abuja (FCT)':state}</option>)}</select></label>
+                  <label>City / LGA / Area<input value={marketplaceCity} onChange={e=>setMarketplaceCity(e.target.value)} placeholder="e.g. Calabar, Ikeja, Wuse"/></label>
+                  <button className="primary-btn" onClick={()=>setMarketplaceLocationMode('custom')}>Apply location</button>
+                </div>}
               </div>
-              <form className="marketplace-search-form" onSubmit={e=>{e.preventDefault();void searchMarketplace();}}><Search size={19}/><input value={marketplaceQuery} onChange={e=>{setMarketplaceQuery(e.target.value);if(!e.target.value.trim())setMarketplacePeople([]);}} placeholder="Search products, vendors or categories — e.g. leather jacket or Topboy Collection" aria-label="Search marketplace products and vendors"/><button className="primary-btn" type="submit">Search</button></form>
-              {marketplacePeople.length>0 && marketplaceQuery.trim() && <section className="marketplace-seller-results"><div><h3>Matching people & business profiles</h3><p>Open a seller profile to see their available listings.</p></div><div className="marketplace-seller-list">{marketplacePeople.filter((person:any)=>((person.display_name||'')+' '+(person.full_name||'')+' '+(person.username||'')).toLowerCase().includes(marketplaceQuery.trim().toLowerCase())).slice(0,8).map((person:any)=><button className="marketplace-seller-result" key={person.id} onClick={()=>void openPublicProfile(person.id,person)}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<span><b>{person.display_name||person.full_name||person.username||'Calabar seller'}</b><small>@{person.username||'member'} · View profile</small></span><ChevronRight size={16}/></button>)}</div></section>}
-              <div className="filter-row">
-                {categories.map(c => (
-                  <button
-                    key={c.name}
-                    className={
-                      'filter-chip ' + (category === c.name ? 'chosen' : '')
-                    }
-                    onClick={() => setCategory(c.name)}
-                  >
-                    {c.name}
-                  </button>
-                ))}
+              <form className="marketplace-search-form" onSubmit={e=>{e.preventDefault();void searchMarketplace();}}>
+                <Search size={19}/><input value={marketplaceQuery} onChange={e=>{setMarketplaceQuery(e.target.value);if(!e.target.value.trim())setMarketplacePeople([]);}} placeholder="Search products, pets, food, services or sellers…" aria-label="Search marketplace products and vendors"/><button className="primary-btn" type="submit">Search</button>
+              </form>
+              {marketplacePeople.length>0 && marketplaceQuery.trim() && <section className="marketplace-seller-results"><div><h3>Matching people & business profiles</h3><p>Open a seller profile to see their available listings.</p></div><div className="marketplace-seller-list">{marketplacePeople.filter((person:any)=>((person.display_name||'')+' '+(person.full_name||'')+' '+(person.username||'')).toLowerCase().includes(marketplaceQuery.trim().toLowerCase())).slice(0,8).map((person:any)=><button className="marketplace-seller-result" key={person.id} onClick={()=>void openPublicProfile(person.id,person)}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<span><b>{person.display_name||person.full_name||person.username||'Marketplace seller'}</b><small>@{person.username||'member'} · View profile</small></span><ChevronRight size={16}/></button>)}</div></section>}
+              <div className="filter-row marketplace-category-row">
+                {categories.map(c => <button key={c.name} className={'filter-chip '+(category===c.name?'chosen':'')} onClick={()=>setCategory(c.name)}>{c.name}</button>)}
                 <span className="result-count">{filteredMarketplace.length} listings</span>
               </div>
-              {filteredMarketplace.length ? (
-                <ListingGrid
-                  onMarkSold={markListingSold}
-                  items={filteredMarketplace}
-                  onOpen={setSelectedListing}
-                  onContact={contactSeller}
-                  currentUserId={user?.userId||user?.id}
-                  isAdmin={isAdmin}
-                  onDelete={deleteListing}
-                  onOpenSeller={id=>void openPublicProfile(id)}
-                />
-              ) : (
-                <div className="empty-state">
-                  <Search size={30} />
-                  <h3>No matches yet</h3>
-                  <p>
-                    Try another search or category. Local listings are growing.
-                  </p>
-                  <button
-                    className="ghost-btn"
-                    onClick={() => {
-                      setMarketplaceQuery('');
-                      setCategory('All');
-                    }}
-                  >
-                    Clear filters
-                  </button>
+              {filteredMarketplace.length ? <ListingGrid onMarkSold={markListingSold} items={filteredMarketplace} onOpen={setSelectedListing} onContact={contactSeller} currentUserId={user?.userId||user?.id} isAdmin={isAdmin} onDelete={deleteListing} onOpenSeller={id=>void openPublicProfile(id)}/> : (
+                <div className="empty-state marketplace-empty-state">
+                  <MapPin size={30}/>
+                  <h3>{marketplaceLocationMode==='nationwide'?'No matching listings yet':'No matches yet in your location'}</h3>
+                  <p>{marketplaceLocationMode==='nationwide'?'There are no listings matching this search across Nigeria yet. Try another search or category.':'We could not find a matching listing in this location. You can check listings from other locations across Nigeria.'}</p>
+                  {marketplaceLocationMode!=='nationwide'&&<button className="primary-btn" onClick={()=>setMarketplaceLocationMode('nationwide')}>Switch to available locations <ArrowUpRight size={16}/></button>}
+                  <button className="ghost-btn" onClick={()=>{setMarketplaceQuery('');setCategory('All');}}>Clear search and filters</button>
                 </div>
               )}
-            </>
+            </section>
           )}
           {!memberPanel && active === 'Groups' && (
             <>
