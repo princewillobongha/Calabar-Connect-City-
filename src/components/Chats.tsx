@@ -553,7 +553,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       );
       if (inboxStateError) throw inboxStateError;
       const { data: sent, error } = await supabase.from('messages').insert({
-        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: pendingProductMessage ? (activeProductContext?.id || null) : null,
+        conversation_id: selected.id, sender_id: userId, body: body || null, image_url: imagePath, listing_id: pendingProductMessage && !activeProductContext?.contextType && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(activeProductContext?.id || '') ? activeProductContext!.id : null,
       }).select('*').single();
       if (error) {
         if (imagePath) await supabase.storage.from('direct-messages').remove([imagePath]);
