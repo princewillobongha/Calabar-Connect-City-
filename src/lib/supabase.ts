@@ -41,13 +41,15 @@ const normalizeWhatsApp = (input: string): string => {
   if(digits.length<10||digits.length>15) return '';
   return 'https://wa.me/'+digits;
 };
+const NIGERIAN_STATE_NAMES = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
 const asItem = (x: any) => {
-  const area = String(x.area || x.vendor?.area || x.vendor?.address || '').trim();
-  const state = x.state || null;
-  const location = area
-    ? (state && !area.toLowerCase().includes(String(state).toLowerCase()) ? area + ', ' + state : area)
-    : 'Calabar, Cross River';
-  return {...x, id:x.id, vendor_id:x.vendor_id, vendor_owner_id:x.vendor?.owner_id, title:x.title, category:x.category, price: x.price_ngn ? '₦'+Number(x.price_ngn).toLocaleString('en-NG') : 'Ask for price', area, state, location, description:x.description || '', images:Array.isArray(x.image_urls)?x.image_urls:[], image:x.image_urls?.[0] || '', vendor:x.owner_profile?.display_name || x.owner_profile?.username || x.vendor?.business_name || 'Calabar vendor', vendor_avatar_url:x.owner_profile?.avatar_url||null, is_verified:!!x.owner_profile?.is_verified && (!x.owner_profile?.verified_until || new Date(x.owner_profile.verified_until).getTime()>Date.now()), rating_average:Number(x.owner_profile?.rating_average||0), rating_count:Number(x.owner_profile?.rating_count||0), order_count:Number(x.order_count||0), view_count:Number(x.view_count||0), available_until:x.available_until||null, availability_note:x.availability_note||'', sale_status:x.sale_status||'available', kind:x.category || 'General'};
+  const area = String(x.area || x.vendor?.area || '').trim();
+  const vendorAddress = String(x.vendor?.address || '').trim();
+  const locationParts = [area, vendorAddress].filter((part,index,all)=>part && all.indexOf(part)===index);
+  const rawLocation = locationParts.join(', ');
+  const state = String(x.state || NIGERIAN_STATE_NAMES.find(name=>rawLocation.toLowerCase().includes(name.toLowerCase())) || '');
+  const location = [area || vendorAddress || 'Location not specified', state && !rawLocation.toLowerCase().includes(state.toLowerCase()) ? state : ''].filter(Boolean).join(', ');
+  return {...x, id:x.id, vendor_id:x.vendor_id, vendor_owner_id:x.vendor?.owner_id, title:x.title, category:x.category, price: x.price_ngn ? '₦'+Number(x.price_ngn).toLocaleString('en-NG') : 'Ask for price', area, state, location, description:x.description || '', images:Array.isArray(x.image_urls)?x.image_urls:[], image:x.image_urls?.[0] || '', vendor:x.owner_profile?.display_name || x.owner_profile?.username || x.vendor?.business_name || 'Marketplace seller', vendor_avatar_url:x.owner_profile?.avatar_url||null, is_verified:!!x.owner_profile?.is_verified && (!x.owner_profile?.verified_until || new Date(x.owner_profile.verified_until).getTime()>Date.now()), rating_average:Number(x.owner_profile?.rating_average||0), rating_count:Number(x.owner_profile?.rating_count||0), order_count:Number(x.order_count||0), view_count:Number(x.view_count||0), available_until:x.available_until||null, availability_note:x.availability_note||'', sale_status:x.sale_status||'available', kind:x.category || 'General'};
 };
 export async function uploadImage(file: File) {
   const user = await currentUser();
