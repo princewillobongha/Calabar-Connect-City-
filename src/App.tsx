@@ -930,6 +930,12 @@ export default function App() {
       return false;
     }
   };
+  const openListingComposer = () => {
+    const city = cityFromLocation(String(user?.city || user?.location || 'Calabar')) || 'Calabar';
+    const state = String(user?.state || inferNigeriaState(user?.location || user?.city || '') || 'Cross River');
+    setForm(current => ({...current, city, state, location:city+', '+state}));
+    openListingComposer();
+  };
   const saveListing = async () => {
     if (busy) return;
     if (!requireMember('Sign in to publish a listing.')) return;
@@ -1184,7 +1190,7 @@ export default function App() {
         <div className="mobile-panel">
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}void openPublicProfile(user?.userId||user?.id);}}><UserRound size={16}/> Profile</button>
           <button onClick={() => {setActive('KYC');setMenuOpen(false);}}>KYC<ChevronRight size={16}/></button><button className="careers-menu-link" onClick={() => {setActive('Careers');setMemberPanel(null);setMenuOpen(false);}}>Jobs & Opportunities<ChevronRight size={16}/></button>
-          <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)setShowListingForm(true);else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
+          <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)openListingComposer();else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
           {user && (
@@ -1486,7 +1492,7 @@ export default function App() {
             <section className="business-directory-page">
               <div className="page-title">
                 <div><div className="eyebrow muted">DISCOVER CALABAR</div><h1>Local businesses & services</h1><p>Explore real businesses and vendors on Calabar Connect City.</p></div>
-                <button className="primary-btn" onClick={()=>{if(requireMember('list a business or item')){if(kycApproved)setShowListingForm(true);else{setKycGateAction('a business listing');setShowKycGate(true);}}}}><Plus size={16}/> List your business</button>
+                <button className="primary-btn" onClick={()=>{if(requireMember('list a business or item')){if(kycApproved)openListingComposer();else{setKycGateAction('a business listing');setShowKycGate(true);}}}}><Plus size={16}/> List your business</button>
               </div>
               {businesses.length>0?<div className="business-directory-grid">{businesses.map((business:any)=><article className="business-directory-card" key={business.id}>
                 <div className="business-directory-image">{business.cover_image_url||business.latest_listing_image?<img src={business.cover_image_url||business.latest_listing_image} alt={business.business_name}/>:<span><Store size={28}/></span>}<small>{business.category||'Local business'}</small></div>
@@ -1494,7 +1500,7 @@ export default function App() {
                   <p>{business.description||'A local business on Calabar Connect City.'}</p><div className="business-directory-meta"><MapPin size={14}/>{business.area||business.address||'Calabar, Cross River'}</div><div className="business-directory-meta"><ShoppingBag size={14}/>{business.listing_count||0} active listings</div>
                   <div className="business-directory-actions"><button className="ghost-btn" onClick={()=>void openPublicProfile(business.owner_id)}>View profile</button><button className="primary-btn" onClick={()=>{setMarketplaceQuery(business.business_name||'');setCategory('All');setActive('Marketplace');}}>View listings</button></div>
                 </div>
-              </article>)}</div>:<div className="empty-state"><Store size={30}/><h3>Local businesses are joining</h3><p>As members create seller profiles, their real businesses will appear here. No demo businesses are shown.</p><button className="primary-btn" onClick={()=>{if(requireMember('list a business or item')){if(kycApproved)setShowListingForm(true);else{setKycGateAction('a business listing');setShowKycGate(true);}}}}>List the first business</button></div>}
+              </article>)}</div>:<div className="empty-state"><Store size={30}/><h3>Local businesses are joining</h3><p>As members create seller profiles, their real businesses will appear here. No demo businesses are shown.</p><button className="primary-btn" onClick={()=>{if(requireMember('list a business or item')){if(kycApproved)openListingComposer();else{setKycGateAction('a business listing');setShowKycGate(true);}}}}>List the first business</button></div>}
             </section>
           )}
           {!memberPanel && active === 'KYC' && (
@@ -1512,10 +1518,7 @@ export default function App() {
                 <button className="primary-btn marketplace-create-button" onClick={() => {
                   if (!requireMember('publish a listing')) return;
                   if (kycApproved) {
-                    const city = cityFromLocation(String(user?.city || user?.location || 'Calabar')) || 'Calabar';
-                    const state = String(user?.state || inferNigeriaState(user?.location || user?.city || '') || 'Cross River');
-                    setForm(f => ({...f, city, state, location:city+', '+state}));
-                    setShowListingForm(true);
+                    openListingComposer();
                   } else { setKycGateAction('a marketplace listing'); setShowKycGate(true); }
                 }}><Plus size={17}/> Create Listing</button>
               </header>
