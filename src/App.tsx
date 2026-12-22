@@ -37,6 +37,7 @@ import {
   ImagePlus,
   CarFront,
   House,
+  PawPrint,
 } from 'lucide-react';
 
 type Listing = {
@@ -90,9 +91,18 @@ type Post = {
   comment_count?: number;
   comments_enabled?: boolean;
 };
+const NIGERIAN_STATES = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"] as const;
+function inferNigeriaState(value: string) {
+  const text = String(value || '').toLowerCase();
+  return NIGERIAN_STATES.find(state => text.includes(state.toLowerCase())) || '';
+}
+function cityFromLocation(value: string) {
+  const text = String(value || '').trim();
+  return text ? text.split(',')[0].trim() : '';
+}
 const categories = [
   { name: 'All', icon: ShoppingBag, color: 'sand' },
-  { name: 'Product', icon: ShoppingBag, color: 'sand' },
+  { name: 'Pets & Livestock', icon: PawPrint, color: 'sand' },
   { name: 'Food & Restaurants', icon: Utensils, color: 'peach' },
   { name: 'Fashion & Clothing', icon: Shirt, color: 'rose' },
   { name: 'Electronics & Gadgets', icon: Cpu, color: 'blue' },
@@ -129,6 +139,9 @@ export default function App() {
   const [category, setCategory] = useState('All');
 
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
+  const [marketplaceLocationMode, setMarketplaceLocationMode] = useState<'local'|'custom'|'nationwide'>('local');
+  const [marketplaceState, setMarketplaceState] = useState('Cross River');
+  const [marketplaceCity, setMarketplaceCity] = useState('Calabar');
   const [marketplacePeople, setMarketplacePeople] = useState<any[]>([]);
   const [adminListingSearch, setAdminListingSearch] = useState('');
   const [usernameStatus, setUsernameStatus] = useState('');
@@ -162,9 +175,11 @@ export default function App() {
   const [imagePreview, setImagePreview] = useState<{src:string; alt:string} | null>(null);
   const [form, setForm] = useState({
     title: '',
-    category: 'Product',
+    category: 'Pets & Livestock',
     price: '',
     location: 'Calabar, Cross River',
+    city: 'Calabar',
+    state: 'Cross River',
     description: '',
     image: '',
     availability_note: '',
@@ -193,7 +208,7 @@ export default function App() {
   const [postImagePreview, setPostImagePreview] = useState('');
   const [showProfile, setShowProfile] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
-  const [profile, setProfile] = useState<any>({username:'',display_name:'',full_name:'',bio:'',avatar_url:''});
+  const [profile, setProfile] = useState<any>({username:'',display_name:'',full_name:'',bio:'',avatar_url:'',city:'Calabar',state:'Cross River'});
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [showPeople, setShowPeople] = useState(false);
@@ -271,6 +286,12 @@ export default function App() {
   const [commentBusy, setCommentBusy] = useState(false);
   const [myGroupsOpen, setMyGroupsOpen] = useState(false);
   const [cart, setCart] = useState<Listing[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    const savedLocation = String(user.city || user.location || 'Calabar');
+    setMarketplaceState(String(user.state || inferNigeriaState(savedLocation) || 'Cross River'));
+    setMarketplaceCity(cityFromLocation(savedLocation) || 'Calabar');
+  }, [user?.state, user?.city, user?.location]);
   const cartUserId = user?.userId || user?.id;
   useEffect(() => {
     if (!cartUserId) { setCart([]); return; }
