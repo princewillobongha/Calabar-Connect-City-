@@ -41,7 +41,7 @@ const normalizeWhatsApp = (input: string): string => {
   if(digits.length<10||digits.length>15) return '';
   return 'https://wa.me/'+digits;
 };
-const asItem = (x: any) => ({...x, id:x.id, vendor_id:x.vendor_id, vendor_owner_id:x.vendor?.owner_id, title:x.title, category:x.category, price: x.price_ngn ? '₦'+Number(x.price_ngn).toLocaleString('en-NG') : 'Ask for price', location:x.vendor?.address || x.vendor?.area || 'Calabar, Cross River', description:x.description || '', images:Array.isArray(x.image_urls)?x.image_urls:[], image:x.image_urls?.[0] || '', vendor:x.owner_profile?.display_name || x.owner_profile?.username || x.vendor?.business_name || 'Calabar vendor', vendor_avatar_url:x.owner_profile?.avatar_url||null, is_verified:!!x.owner_profile?.is_verified && (!x.owner_profile?.verified_until || new Date(x.owner_profile.verified_until).getTime()>Date.now()), rating_average:Number(x.owner_profile?.rating_average||0), rating_count:Number(x.owner_profile?.rating_count||0), order_count:Number(x.order_count||0), view_count:Number(x.view_count||0), available_until:x.available_until||null, availability_note:x.availability_note||'', sale_status:x.sale_status||'available', kind:x.category || 'Product'});
+const asItem = (x: any) => ({...x, id:x.id, vendor_id:x.vendor_id, vendor_owner_id:x.vendor?.owner_id, title:x.title, category:x.category, price: x.price_ngn ? '₦'+Number(x.price_ngn).toLocaleString('en-NG') : 'Ask for price', area:x.area || x.vendor?.area || x.vendor?.address || '', state:x.state || null, location:[x.area || x.vendor?.area || x.vendor?.address, x.state].filter(Boolean).join(', ') || 'Calabar, Cross River', description:x.description || '', images:Array.isArray(x.image_urls)?x.image_urls:[], image:x.image_urls?.[0] || '', vendor:x.owner_profile?.display_name || x.owner_profile?.username || x.vendor?.business_name || 'Calabar vendor', vendor_avatar_url:x.owner_profile?.avatar_url||null, is_verified:!!x.owner_profile?.is_verified && (!x.owner_profile?.verified_until || new Date(x.owner_profile.verified_until).getTime()>Date.now()), rating_average:Number(x.owner_profile?.rating_average||0), rating_count:Number(x.owner_profile?.rating_count||0), order_count:Number(x.order_count||0), view_count:Number(x.view_count||0), available_until:x.available_until||null, availability_note:x.availability_note||'', sale_status:x.sale_status||'available', kind:x.category || 'Product'});
 export async function uploadImage(file: File) {
   const user = await currentUser();
   if (!file.type.startsWith('image/')) fail('Choose an image file.');
@@ -391,14 +391,14 @@ async function post(path: string, body: any) {
     if(ve) fail(ve.message);
     if(!vendor){
       const name=profileName(user);
-      const {data,error}=await supabase.from('vendors').insert({owner_id:user.id,business_name:name,slug:slugify(name)+'-'+user.id.slice(0,8),category:body.category||'General',description:body.description||'',address:body.location||'Calabar, Cross River',area:body.location||'Calabar',whatsapp_url:body.whatsapp_url||null}).select('*').single();
+      const {data,error}=await supabase.from('vendors').insert({owner_id:user.id,business_name:name,slug:slugify(name)+'-'+user.id.slice(0,8),category:body.category||'General',description:body.description||'',address:body.location||'Calabar, Cross River',area:body.city||body.location||'Calabar',whatsapp_url:body.whatsapp_url||null}).select('*').single();
       vendor=ensure(data,error);
     } else if(body.whatsapp_url) {
       const {error}=await supabase.from('vendors').update({whatsapp_url:body.whatsapp_url,updated_at:new Date().toISOString()}).eq('id',vendor.id).eq('owner_id',user.id);
       if(error) fail(error.message);
     }
     const numeric=Number(String(body.price||'').replace(/[^0-9.]/g,''))||0;
-    const {data,error}=await supabase.from('listings').insert({vendor_id:vendor.id,title:body.title,description:body.description,price_ngn:numeric,image_urls:Array.isArray(body.image_urls)?body.image_urls:(body.image?[body.image]:[]),category:body.category||'Product',available_until:null,availability_note:null}).select('*, vendor:vendors(*)').single();
+    const {data,error}=await supabase.from('listings').insert({vendor_id:vendor.id,title:body.title,description:body.description,price_ngn:numeric,image_urls:Array.isArray(body.image_urls)?body.image_urls:(body.image?[body.image]:[]),category:body.category||'Pets & Livestock',area:String(body.city||body.location||'Calabar').trim(),state:String(body.state||'Cross River').trim(),available_until:null,availability_note:null}).select('*, vendor:vendors(*)').single();
     const created=ensure(data,error); const {data:ownerProfile}=await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').eq('id',user.id).maybeSingle();
     return {data:{item:asItem({...created,owner_profile:ownerProfile})}};
   }
@@ -456,7 +456,7 @@ async function post(path: string, body: any) {
     const rawWhatsapp=String(body.whatsapp_url||'').trim();
     const whatsapp=normalizeWhatsApp(rawWhatsapp);
     if(rawWhatsapp&&!whatsapp) fail('Enter a valid WhatsApp number (local Nigerian numbers such as 08012345678 work) or a wa.me link.');
-    const {data,error}=await supabase.from('profiles').upsert({id:user.id,username,display_name:String(body.display_name||'').trim()||username,full_name:String(body.full_name||'').trim()||null,bio:String(body.bio||'').trim(),avatar_url:body.avatar_url||null,city:String(body.city||body.location||'Calabar').trim()||'Calabar',whatsapp_url:whatsapp||null,updated_at:new Date().toISOString()},{onConflict:'id'}).select('*').single();
+    const {data,error}=await supabase.from('profiles').upsert({id:user.id,username,display_name:String(body.display_name||'').trim()||username,full_name:String(body.full_name||'').trim()||null,bio:String(body.bio||'').trim(),avatar_url:body.avatar_url||null,city:String(body.city||body.location||'Calabar').trim()||'Calabar',state:String(body.state||'Cross River').trim()||'Cross River',location:String(body.location||[body.city,body.state].filter(Boolean).join(', ')||'Calabar, Cross River').trim(),whatsapp_url:whatsapp||null,updated_at:new Date().toISOString()},{onConflict:'id'}).select('*').single();
     return {data:{item:ensure(data,error)}};
   }
   if(path==='/api/follows/toggle'){
@@ -636,8 +636,8 @@ export const auth = {
   async getUser(){
     const {data}=await supabase.auth.getUser();
     if(!data.user)return null;
-    const {data:profile}=await supabase.from('profiles').select('username,display_name,full_name,avatar_url,bio,is_verified').eq('id',data.user.id).maybeSingle();
-    const emailPrefix=String(data.user.email||'').split('@')[0].toLowerCase(); const displayName=profile?.display_name&&profile.display_name.toLowerCase()!==emailPrefix?profile.display_name:(profile?.username||'Calabar Member'); return {userId:data.user.id,email:data.user.email,name:displayName,username:profile?.username||'',avatar_url:profile?.avatar_url||'',bio:profile?.bio||'',is_verified:!!profile?.is_verified,...data.user};
+    const {data:profile}=await supabase.from('profiles').select('username,display_name,full_name,avatar_url,bio,is_verified,city,state,location').eq('id',data.user.id).maybeSingle();
+    const emailPrefix=String(data.user.email||'').split('@')[0].toLowerCase(); const displayName=profile?.display_name&&profile.display_name.toLowerCase()!==emailPrefix?profile.display_name:(profile?.username||'Calabar Member'); return {userId:data.user.id,email:data.user.email,name:displayName,username:profile?.username||'',avatar_url:profile?.avatar_url||'',bio:profile?.bio||'',city:profile?.city||'',state:profile?.state||'',location:profile?.location||'',is_verified:!!profile?.is_verified,...data.user};
   },
   async signIn(email?:string,password?:string,mode:'signin'|'signup'='signin'){
     if(!email||!password) throw new Error('Enter your email and password.');
