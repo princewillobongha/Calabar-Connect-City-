@@ -5073,3 +5073,68 @@ html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
   .listing-create-fullscreen .form-row { grid-template-columns: 1fr; }
   .listing-create-fullscreen .modal-close { top: 12px; right: 12px; }
 }
+
+
+/* Marketplace inherits the site's light/dark theme and removes legacy promo copy. */
+.marketplace-fullscreen {
+  background: var(--app-bg, #f7f8f5);
+  color: var(--text-primary, #202820);
+}
+.marketplace-fullscreen .marketplace-location-panel {
+  background: var(--surface, #fff);
+  color: inherit;
+  border-color: var(--border, #e2e7df);
+}
+.marketplace-fullscreen .marketplace-location-current strong,
+.marketplace-fullscreen .marketplace-heading h1 { color: var(--text-primary, #202820); }
+.marketplace-fullscreen .marketplace-location-current small,
+.marketplace-fullscreen .marketplace-heading p { color: var(--text-muted, #738076); }
+html.dark-mode .marketplace-fullscreen {
+  background: #101713;
+  color: #e5eee7;
+}
+html.dark-mode .marketplace-fullscreen .marketplace-location-panel,
+html.dark-mode .marketplace-fullscreen .marketplace-search-form,
+html.dark-mode .marketplace-fullscreen .marketplace-seller-results,
+html.dark-mode .marketplace-fullscreen .marketplace-seller-result,
+html.dark-mode .marketplace-fullscreen .marketplace-location-editor input,
+html.dark-mode .marketplace-fullscreen .marketplace-location-editor select {
+  background: #18221c;
+  color: #e5eee7;
+  border-color: #304136;
+}
+html.dark-mode .marketplace-fullscreen .marketplace-location-current strong,
+html.dark-mode .marketplace-fullscreen .marketplace-heading h1,
+html.dark-mode .marketplace-fullscreen .marketplace-seller-result b,
+html.dark-mode .marketplace-fullscreen .result-count {
+  color: #e5eee7;
+}
+html.dark-mode .marketplace-fullscreen .marketplace-location-current small,
+html.dark-mode .marketplace-fullscreen .marketplace-heading p,
+html.dark-mode .marketplace-fullscreen .marketplace-seller-result small {
+  color: #b2c1b5;
+}
+html.dark-mode .marketplace-fullscreen .marketplace-exit,
+html.dark-mode .marketplace-fullscreen .filter-chip {
+  background: #18221c;
+  color: #dce8df;
+  border-color: #304136;
+}
+html.dark-mode .marketplace-fullscreen .filter-chip.chosen {
+  background: #2a4332;
+  color: #f0f7f1;
+  border-color: #54765d;
+}
+html.dark-mode .marketplace-fullscreen .marketplace-search-form input {
+  color: #e5eee7;
+  background: transparent;
+}
+html.dark-mode .marketplace-fullscreen .marketplace-empty-state {
+  background: #18221c;
+  color: #e5eee7;
+}
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-search-form input,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-location-editor input,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-location-editor select {
+  color: #202820;
+}
