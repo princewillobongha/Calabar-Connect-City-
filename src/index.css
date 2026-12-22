@@ -5138,3 +5138,37 @@ html:not(.dark-mode) .marketplace-fullscreen .marketplace-location-editor input,
 html:not(.dark-mode) .marketplace-fullscreen .marketplace-location-editor select {
   color: #202820;
 }
+
+html:not(.dark-mode) .marketplace-fullscreen {
+  background: #f7f8f5;
+  color: #202820;
+}
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-location-panel,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-seller-results,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-seller-result {
+  background: #ffffff;
+  color: #202820;
+  border-color: #e2e7df;
+}
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-location-current strong,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-heading h1,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-seller-result b,
+html:not(.dark-mode) .marketplace-fullscreen .result-count {
+  color: #202820;
+}
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-location-current small,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-heading p,
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-seller-result small {
+  color: #738076;
+}
+html:not(.dark-mode) .marketplace-fullscreen .marketplace-exit,
+html:not(.dark-mode) .marketplace-fullscreen .filter-chip {
+  background: #ffffff;
+  color: #26352b;
+  border-color: #e2e7df;
+}
+html:not(.dark-mode) .marketplace-fullscreen .filter-chip.chosen {
+  background: #2f6b4f;
+  color: #ffffff;
+  border-color: #2f6b4f;
+}
