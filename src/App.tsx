@@ -460,7 +460,7 @@ export default function App() {
         (category === 'Vehicles & Automotive' && /vehicle|automotive|car|cars|auto|motorcycle|motorbike|tricycle|spare part|mechanic/.test(combined)) ||
         (category === 'Real Estate & Housing' && /real estate|housing|property|properties|house|houses|apartment|flat|land|rent|rental/.test(combined));
       const searchable = [item.title,item.description,item.vendor,item.category,item.kind,item.location].join(' ').toLowerCase();
-      const termMatches = !term || term.split(/\\s+/).filter(Boolean).every(token => searchable.includes(token));
+      const termMatches = !term || term.split(/\s+/).filter(Boolean).every(token => searchable.includes(token));
       return matchesCategory && termMatches;
     });
   }, [listings, category, marketplaceQuery]);
