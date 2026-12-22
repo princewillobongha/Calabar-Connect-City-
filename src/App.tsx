@@ -142,6 +142,7 @@ export default function App() {
 
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
   const [marketplaceLocationMode, setMarketplaceLocationMode] = useState<'local'|'custom'|'nationwide'>('local');
+  const [showMarketplaceLocationEditor, setShowMarketplaceLocationEditor] = useState(false);
   const [marketplaceState, setMarketplaceState] = useState('Cross River');
   const [marketplaceCity, setMarketplaceCity] = useState('Calabar');
   const [marketplacePeople, setMarketplacePeople] = useState<any[]>([]);
@@ -1510,31 +1511,30 @@ export default function App() {
             <section className="marketplace-fullscreen">
               <header className="marketplace-fullscreen-header">
                 <button className="marketplace-exit" onClick={() => setActive('Discover')} aria-label="Exit marketplace"><X size={21}/></button>
-                <div className="marketplace-heading">
-                  <span className="eyebrow muted">CALABAR CONNECT CITY · NIGERIA</span>
-                  <h1>Marketplace</h1>
-                  <p>Discover products, food and services from sellers across Nigeria.</p>
-                </div>
                 <button className="primary-btn marketplace-create-button" onClick={() => {
                   if (!requireMember('publish a listing')) return;
-                  if (kycApproved) {
-                    openListingComposer();
-                  } else { setKycGateAction('a marketplace listing'); setShowKycGate(true); }
+                  if (kycApproved) openListingComposer();
+                  else { setKycGateAction('a marketplace listing'); setShowKycGate(true); }
                 }}><Plus size={17}/> Create Listing</button>
               </header>
+              <div className="marketplace-heading">
+                <span className="eyebrow muted">CALABAR CONNECT CITY · NIGERIA</span>
+                <h1>Marketplace</h1>
+                <p>Discover products, food and services from sellers across Nigeria.</p>
+              </div>
               <div className="marketplace-location-panel">
                 <div className="marketplace-location-current">
                   <MapPin size={18}/>
                   <div><small>{marketplaceLocationMode==='nationwide'?'Browsing across':'Showing listings near'}</small><strong>{marketplaceLocationMode==='nationwide'?'All Nigeria':marketplaceLocationMode==='custom'?[marketplaceCity,marketplaceState].filter(Boolean).join(', '):[cityFromLocation(String(user?.city||user?.location||'Calabar'))||'Calabar',String(user?.state||inferNigeriaState(user?.location||user?.city||'')||'Cross River')].join(', ')}</strong></div>
                 </div>
                 <div className="marketplace-location-actions">
-                  <button type="button" className="ghost-btn" onClick={()=>setMarketplaceLocationMode(mode=>mode==='custom'?'local':'custom')}>{marketplaceLocationMode==='custom'?'Use my location':'Change location'}</button>
-                  {marketplaceLocationMode!=='nationwide' ? <button type="button" className="marketplace-nationwide-link" onClick={()=>setMarketplaceLocationMode('nationwide')}>All Nigeria <ArrowUpRight size={15}/></button> : <button type="button" className="marketplace-nationwide-link" onClick={()=>setMarketplaceLocationMode('local')}>Back to my location</button>}
+                  {marketplaceLocationMode==='custom' ? <button type="button" className="ghost-btn" onClick={()=>{setMarketplaceLocationMode('local');setShowMarketplaceLocationEditor(false);}}>Use my location</button> : <button type="button" className="ghost-btn" onClick={()=>setShowMarketplaceLocationEditor(value=>!value)}>{showMarketplaceLocationEditor?'Close location selector':'Change location'}</button>}
+                  {marketplaceLocationMode!=='nationwide' ? <button type="button" className="marketplace-nationwide-link" onClick={()=>{setMarketplaceLocationMode('nationwide');setShowMarketplaceLocationEditor(false);}}>All Nigeria <ArrowUpRight size={15}/></button> : <button type="button" className="marketplace-nationwide-link" onClick={()=>setMarketplaceLocationMode('local')}>Back to my location</button>}
                 </div>
-                {marketplaceLocationMode==='custom'&&<div className="marketplace-location-editor">
+                {showMarketplaceLocationEditor&&<div className="marketplace-location-editor">
                   <label>State<select value={marketplaceState} onChange={e=>setMarketplaceState(e.target.value)}>{NIGERIAN_STATES.map(state=><option key={state} value={state}>{state==='FCT'?'Abuja (FCT)':state}</option>)}</select></label>
                   <label>City / LGA / Area<input value={marketplaceCity} onChange={e=>setMarketplaceCity(e.target.value)} placeholder="e.g. Calabar, Ikeja, Wuse"/></label>
-                  <button className="primary-btn" onClick={()=>setMarketplaceLocationMode('custom')}>Apply location</button>
+                  <button className="primary-btn" onClick={()=>{setMarketplaceLocationMode('custom');setShowMarketplaceLocationEditor(false);}}>Apply location</button>
                 </div>}
               </div>
               <form className="marketplace-search-form" onSubmit={e=>{e.preventDefault();void searchMarketplace();}}>
