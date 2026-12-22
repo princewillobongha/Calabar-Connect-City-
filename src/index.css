@@ -5000,10 +5000,12 @@ html.dark-mode .admin-dashboard-modal .admin-kyc-detail .kyc-status-badge{
 .marketplace-fullscreen-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 18px;
   max-width: 1440px;
-  margin: 0 auto 24px;
+  margin: 0 auto 18px;
 }
+.marketplace-heading { max-width: 1440px; margin: 0 auto 22px; }
 .marketplace-exit {
   flex: 0 0 44px;
   width: 44px;
