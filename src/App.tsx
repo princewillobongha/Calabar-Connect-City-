@@ -46,6 +46,8 @@ type Listing = {
   category: string;
   price: string;
   location: string;
+  state?: string;
+  area?: string;
   description: string;
   image: string;
   images?: string[];
@@ -793,7 +795,7 @@ export default function App() {
   const saveProfile = async () => {
     const username=String(profile.username||'').trim().toLowerCase();
     if(!/^[a-z0-9][a-z0-9_]{1,18}[a-z0-9]$/.test(username)){setUsernameStatus('Please correct your username before saving.');setNotice('Username must be 3–20 characters using lowercase letters, numbers, and underscores, and cannot start or end with an underscore.');return;}
-    try{const {data:existing,error:checkError}=await supabase.from('profiles').select('id').eq('username',username).maybeSingle();const selfId=user?.userId||user?.id;if(!checkError&&existing&&existing.id!==selfId){setUsernameStatus('That username is already taken.');setNotice('That username is already taken. Choose a suggested username or try another.');return;}const r=await api.post('/api/profile',{...profile,username});setProfile(r.data.item);setUser((u:any)=>({...u,name:r.data.item.display_name,username:r.data.item.username,avatar_url:r.data.item.avatar_url,city:r.data.item.city,state:r.data.item.state,location:r.data.item.location}));setUsernameStatus('');setUsernameSuggestions([]);setShowProfile(false);setNotice('Profile saved.');}catch(e:any){const message=e?.message||'Could not save profile.';if(/username|unique|duplicate|already exists/i.test(message)){setUsernameStatus('That username may already be taken. Try a suggested alternative.');const base=username.slice(0,15);setUsernameSuggestions([base+'_ng',base+'_01',base+'2026'].filter(x=>x.length<=20));setNotice('That username may already be in use. Choose another one.');}else setNotice(message);}
+    try{const {data:existing,error:checkError}=await supabase.from('profiles').select('id').eq('username',username).maybeSingle();const selfId=user?.userId||user?.id;if(!checkError&&existing&&existing.id!==selfId){setUsernameStatus('That username is already taken.');setNotice('That username is already taken. Choose a suggested username or try another.');return;}const r=await api.post('/api/profile',{...profile,location:[profile.city,profile.state].filter(Boolean).join(', '),username});setProfile(r.data.item);setUser((u:any)=>({...u,name:r.data.item.display_name,username:r.data.item.username,avatar_url:r.data.item.avatar_url,city:r.data.item.city,state:r.data.item.state,location:r.data.item.location}));setUsernameStatus('');setUsernameSuggestions([]);setShowProfile(false);setNotice('Profile saved.');}catch(e:any){const message=e?.message||'Could not save profile.';if(/username|unique|duplicate|already exists/i.test(message)){setUsernameStatus('That username may already be taken. Try a suggested alternative.');const base=username.slice(0,15);setUsernameSuggestions([base+'_ng',base+'_01',base+'2026'].filter(x=>x.length<=20));setNotice('That username may already be in use. Choose another one.');}else setNotice(message);}
   };
   const refreshMemberRestrictions = async (id:string) => {
     const r=await api.get('/api/admin/restrictions?user_id='+encodeURIComponent(id));
@@ -966,9 +968,11 @@ export default function App() {
       setListingImage([]);
       setForm({
         title: '',
-        category: 'Product',
+        category: 'Pets & Livestock',
         price: '',
         location: 'Calabar, Cross River',
+        city: 'Calabar',
+        state: 'Cross River',
         description: '',
         image: '',
         availability_note: '',
