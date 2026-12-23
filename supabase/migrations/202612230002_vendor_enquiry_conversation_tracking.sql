@@ -179,3 +179,121 @@ revoke all on function public.notify_vendor_enquiry_once() from public, anon, au
 create trigger notify_vendor_enquiry_once
 after insert on public.vendor_enquiries
 for each row execute function public.notify_vendor_enquiry_once();
+
+
+-- PR #42 follow-up: centralize direct-chat creation and deleted-chat restoration.
+-- SECURITY DEFINER is used only after explicit caller, recipient, privacy and block checks.
+create or replace function public.open_or_restore_direct_conversation(p_recipient_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $$
+declare
+  v_requester_id uuid := auth.uid();
+  v_user_a uuid;
+  v_user_b uuid;
+  v_conversation_id uuid;
+  v_status text;
+  v_privacy text;
+  v_recipient_follows boolean := false;
+begin
+  if v_requester_id is null then
+    raise exception 'Sign in to start a conversation.';
+  end if;
+  if p_recipient_id is null or p_recipient_id = v_requester_id then
+    raise exception 'Choose another member.';
+  end if;
+  if not exists (select 1 from auth.users where id = p_recipient_id) then
+    raise exception 'Member account not found.';
+  end if;
+  if public.is_direct_message_blocked(v_requester_id, p_recipient_id) then
+    raise exception 'This conversation is unavailable because one account has blocked the other.';
+  end if;
+
+  v_user_a := least(v_requester_id, p_recipient_id);
+  v_user_b := greatest(v_requester_id, p_recipient_id);
+
+  select c.id, c.status
+    into v_conversation_id, v_status
+  from public.conversations c
+  where c.user_a = v_user_a and c.user_b = v_user_b;
+
+  if v_conversation_id is not null then
+    if v_status = 'declined' then
+      raise exception 'This message request was declined. The other member must start a new chat.';
+    end if;
+    if v_status not in ('pending', 'accepted') then
+      raise exception 'This conversation is no longer available.';
+    end if;
+
+    insert into public.conversation_user_state
+      (user_id, conversation_id, cleared_at, deleted_at, updated_at)
+    values (v_requester_id, v_conversation_id, now(), null, now())
+    on conflict (user_id, conversation_id) do update
+      set cleared_at = case
+            when public.conversation_user_state.deleted_at is not null then now()
+            else public.conversation_user_state.cleared_at
+          end,
+          deleted_at = null,
+          updated_at = now();
+
+    return v_conversation_id;
+  end if;
+
+  select coalesce(p.message_privacy, 'everyone')
+    into v_privacy
+  from public.profiles p
+  where p.id = p_recipient_id;
+
+  if v_privacy is null or v_privacy = 'nobody' then
+    raise exception 'This member is not accepting new conversations.';
+  end if;
+
+  select exists (
+    select 1 from public.community_follows f
+    where f.follower_id = p_recipient_id
+      and f.followed_id = v_requester_id
+  ) into v_recipient_follows;
+
+  if v_privacy = 'following' and not v_recipient_follows then
+    raise exception 'This member only accepts requests from people they follow.';
+  end if;
+
+  insert into public.conversations (user_a, user_b, requested_by, status)
+  values (
+    v_user_a, v_user_b, v_requester_id,
+    case when v_recipient_follows then 'accepted' else 'pending' end
+  )
+  on conflict (user_a, user_b) do nothing
+  returning id into v_conversation_id;
+
+  if v_conversation_id is null then
+    select c.id, c.status into v_conversation_id, v_status
+    from public.conversations c
+    where c.user_a = v_user_a and c.user_b = v_user_b;
+    if v_status = 'declined' then
+      raise exception 'This message request was declined. The other member must start a new chat.';
+    end if;
+    if v_status not in ('pending', 'accepted') then
+      raise exception 'This conversation is no longer available.';
+    end if;
+  end if;
+
+  insert into public.conversation_user_state
+    (user_id, conversation_id, cleared_at, deleted_at, updated_at)
+  values (v_requester_id, v_conversation_id, now(), null, now())
+  on conflict (user_id, conversation_id) do update
+    set cleared_at = case
+          when public.conversation_user_state.deleted_at is not null then now()
+          else public.conversation_user_state.cleared_at
+        end,
+        deleted_at = null,
+        updated_at = now();
+
+  return v_conversation_id;
+end;
+$$;
+
+revoke all on function public.open_or_restore_direct_conversation(uuid) from public, anon;
+grant execute on function public.open_or_restore_direct_conversation(uuid) to authenticated;
