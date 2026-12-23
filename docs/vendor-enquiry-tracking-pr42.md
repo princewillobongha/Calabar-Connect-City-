@@ -2,26 +2,25 @@
 
 ## Implemented
 - Extends the existing `vendor_enquiries` table; does not create a competing table.
-- Links a marketplace enquiry to the existing direct-message conversation.
-- Creates one enquiry per buyer + listing from the first product-context message.
-- Follow-up messages do not create duplicate enquiry rows.
-- A vendor reply changes a new enquiry to `responded`.
-- Vendor dashboard lists enquiries for the signed-in vendor only, with All, New / Pending, Responded and Closed filters, counts, customer/listing details, and a button to open the matching conversation.
-- Vendors can mark an enquiry closed.
+- Links a marketplace enquiry to the actual direct-message conversation.
+- Creates one conversation-linked enquiry per buyer + listing from the first product-context message; follow-up messages do not create duplicate enquiry rows.
+- Vendor replies in the linked conversation move a new enquiry to `responded`.
+- Vendor dashboard lists enquiries for the signed-in vendor only, with All, New / Pending, Responded and Closed filters, counts, customer/listing details, direct conversation opening, and a close action.
+- Dashboard groups legacy duplicate buyer/listing records into one visible entry while showing the number of preserved historical records.
 - Platform administrator badge uses the stable admin account ID, so all viewers see gold; other verified accounts remain blue.
-- Migration removes duplicate legacy listing-count and seller-notification triggers while retaining one listing counter and one notification linked to the chat.
+- Migration removes duplicate legacy listing-count and seller-notification triggers while retaining one listing counter and one chat-linked seller notification.
 - Existing enquiry rows and RLS policies are preserved.
 
-## Verified against the connected database schema
-- `vendor_enquiries` already existed with 20 rows and statuses `new`, `responded`, `closed`.
-- `messages.listing_id`, `conversations.user_a/user_b`, `vendors.owner_id`, `listings.is_available/sale_status`, and the notification columns used by the migration exist.
-- The old listing-count triggers both incremented `listings.order_count`; the migration removes the older trigger and keeps the timestamp-aware trigger.
-- Existing duplicate check for buyer + listing pairs returned no duplicates before the unique index was added.
+## Verified against the connected database
+- Existing `vendor_enquiries` table has 20 rows with statuses `new`, `responded`, and `closed`.
+- Confirmed required columns on messages, conversations, vendors, listings, and notifications.
+- Confirmed two legacy listing-count triggers both incremented `listings.order_count`; the older trigger is removed by the migration.
+- Found legacy repeated buyer/listing entries (13 listing rows across 7 distinct buyer/listing pairs). They are not deleted. The unique index applies only to new conversation-linked records, while the dashboard groups the old records into one visible buyer/listing entry.
 
 ## Acceptance checks still required
 - Preview build and end-to-end buyer → seller enquiry flow.
-- Buyer A + Listing X creates one enquiry; Buyer B + Listing X creates a separate one.
-- Buyer A + Listing Y creates a separate one.
+- Buyer A + Listing X creates one enquiry; Buyer B + Listing X creates a separate enquiry.
+- Buyer A + Listing Y creates a separate enquiry.
 - Follow-up messages and repeated chat opens do not increment counts again.
 - Seller can only view and update enquiries for their own vendor account.
 - Seller reply changes status to Responded; seller can close an enquiry.
