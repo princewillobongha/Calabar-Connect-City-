@@ -5172,3 +5172,202 @@ html:not(.dark-mode) .marketplace-fullscreen .filter-chip.chosen {
   color: #ffffff;
   border-color: #2f6b4f;
 }
+
+
+/* Full-screen About Us workspace */
+.about-fullscreen {
+  --about-ink: #1d3024;
+  --about-muted: #68786c;
+  --about-paper: #f6f8f4;
+  --about-card: #ffffff;
+  --about-line: #e1e8df;
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--about-paper);
+  color: var(--about-ink);
+  font-family: inherit;
+}
+.about-fullscreen-header {
+  min-height: 76px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px clamp(20px, 5vw, 76px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--about-line);
+}
+.about-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid var(--about-line);
+  border-radius: 999px;
+  background: var(--about-card);
+  color: var(--about-ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.about-brand { font-size: 11px; letter-spacing: .15em; font-weight: 900; }
+.about-hero {
+  max-width: 1440px;
+  min-height: min(590px, 68vh);
+  margin: 0 auto;
+  padding: clamp(52px, 8vw, 112px) clamp(24px, 8vw, 120px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr);
+  align-items: center;
+  gap: clamp(35px, 7vw, 100px);
+}
+.about-kicker, .about-section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #56815e;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+.about-kicker i { width: 28px; height: 2px; background: #79a27a; }
+.about-hero-copy h1 {
+  margin: 22px 0 20px;
+  max-width: 720px;
+  color: var(--about-ink);
+  font-size: clamp(38px, 5.4vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -.065em;
+  font-weight: 900;
+}
+.about-hero-copy h1 em { color: #5e8b65; font-style: normal; }
+.about-hero-copy > p {
+  max-width: 510px;
+  margin: 0;
+  color: var(--about-muted);
+  font-size: clamp(14px, 1.3vw, 17px);
+  line-height: 1.8;
+}
+.about-hero-art {
+  position: relative;
+  min-height: 360px;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.about-hero-art::before {
+  content: "";
+  position: absolute;
+  width: min(31vw, 390px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e4f0df, #c9dfc6 58%, #b2cdb2);
+  z-index: -2;
+}
+.about-orbit { position: absolute; border: 1px solid #85a98980; border-radius: 50%; transform: rotate(-24deg); }
+.about-orbit-one { width: 112%; height: 62%; }
+.about-orbit-two { width: 88%; height: 95%; transform: rotate(48deg); }
+.about-art-center {
+  width: 150px; height: 150px; border-radius: 42px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; color: #31583a;
+  background: #ffffffd9; box-shadow: 0 25px 65px #31583a20; transform: rotate(-5deg);
+}
+.about-art-center span { font-size: 9px; font-weight: 900; letter-spacing: .2em; }
+.about-art-tag {
+  position: absolute; display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 15px; border: 1px solid #e0e9dd; border-radius: 999px;
+  background: #fff; color: #385841; box-shadow: 0 12px 35px #253d2b14;
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+}
+.about-art-tag-one { top: 12%; right: 0; }
+.about-art-tag-two { left: 0; top: 48%; }
+.about-art-tag-three { right: 5%; bottom: 9%; }
+.about-intro-section, .about-pillars-section, .about-mission-section {
+  max-width: 1280px; margin: 0 auto; padding: clamp(56px, 7vw, 92px) clamp(24px, 6vw, 72px);
+}
+.about-intro-section {
+  display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(35px, 8vw, 120px);
+  border-top: 1px solid var(--about-line);
+}
+.about-intro-section h2, .about-section-heading h2 {
+  margin: 14px 0 0; max-width: 480px; font-size: clamp(28px, 3.5vw, 44px);
+  line-height: 1.12; letter-spacing: -.05em; color: var(--about-ink);
+}
+.about-intro-copy p { margin: 0 0 17px; color: var(--about-muted); font-size: 15px; line-height: 1.9; }
+.about-pillars-section { max-width: none; background: #edf3eb; }
+.about-section-heading, .about-pillar-grid { max-width: 1136px; margin-left: auto; margin-right: auto; }
+.about-pillar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-top: 34px; }
+.about-pillar-card {
+  min-height: 220px; padding: 25px 22px; border: 1px solid #dfe8dc; border-radius: 18px;
+  background: #fff; box-shadow: 0 12px 32px #243d2b08;
+}
+.about-pillar-icon {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px;
+  background: #edf5eb; color: #4e7c56;
+}
+.about-pillar-card h3 { margin: 22px 0 9px; color: #253c2b; font-size: 16px; letter-spacing: -.025em; }
+.about-pillar-card p { margin: 0; color: #718075; font-size: 12px; line-height: 1.8; }
+.about-mission-section { text-align: center; padding-top: clamp(70px, 9vw, 118px); padding-bottom: clamp(70px, 9vw, 118px); }
+.about-mission-section h2 {
+  max-width: 880px; margin: 20px auto 17px; color: var(--about-ink);
+  font-size: clamp(30px, 4.5vw, 56px); line-height: 1.12; letter-spacing: -.055em;
+}
+.about-mission-section > p { color: var(--about-muted); font-size: 14px; }
+.about-explore-button {
+  display: inline-flex; align-items: center; gap: 9px; margin-top: 18px; min-height: 48px;
+  padding: 0 20px; border: 0; border-radius: 999px; background: #315f3b;
+  color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.about-page-footer {
+  display: flex; justify-content: space-between; gap: 18px; padding: 22px clamp(24px, 6vw, 72px);
+  border-top: 1px solid var(--about-line); color: var(--about-muted); font-size: 11px;
+}
+html.dark-mode .about-fullscreen {
+  --about-ink: #e8f0e9; --about-muted: #a8b8ab; --about-paper: #101813;
+  --about-card: #19251d; --about-line: #2c3b30;
+}
+html.dark-mode .about-hero-art::before { background: radial-gradient(circle at 35% 30%, #2b4731, #203a28 58%, #192e20); }
+html.dark-mode .about-art-center, html.dark-mode .about-art-tag, html.dark-mode .about-pillar-card {
+  background: #1b2a20; border-color: #354a39; color: #dce9de;
+}
+html.dark-mode .about-art-center { color: #c4e0c6; }
+html.dark-mode .about-pillars-section { background: #141f18; }
+html.dark-mode .about-pillar-icon { background: #29412e; color: #b8d7bb; }
+html.dark-mode .about-pillar-card h3 { color: #e2eee4; }
+html.dark-mode .about-pillar-card p { color: #a8b8ab; }
+html.dark-mode .about-back-button { border-color: #35473a; }
+html.dark-mode .about-explore-button { background: #6b9b70; color: #0d1b11; }
+@media (max-width: 800px) {
+  .about-fullscreen-header { min-height: 64px; padding: 12px 16px; }
+  .about-brand { font-size: 9px; letter-spacing: .1em; }
+  .about-back-button { min-height: 38px; padding: 0 11px; font-size: 10px; }
+  .about-hero { min-height: 0; padding: 58px 24px 48px; grid-template-columns: 1fr; gap: 26px; }
+  .about-hero-copy h1 { font-size: clamp(39px, 10vw, 58px); }
+  .about-hero-art { min-height: 300px; margin: 0 10px; }
+  .about-hero-art::before { width: min(66vw, 300px); }
+  .about-art-center { width: 122px; height: 122px; border-radius: 34px; }
+  .about-art-center svg { width: 38px; height: 38px; }
+  .about-art-tag { padding: 10px 12px; font-size: 9px; }
+  .about-intro-section { grid-template-columns: 1fr; gap: 22px; padding: 54px 24px; }
+  .about-pillars-section { padding: 54px 20px; }
+  .about-pillar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 25px; }
+  .about-pillar-card { min-height: 205px; padding: 18px 15px; }
+  .about-pillar-card h3 { font-size: 14px; margin-top: 17px; }
+  .about-pillar-card p { font-size: 11px; }
+  .about-mission-section { padding: 62px 24px; }
+  .about-page-footer { flex-direction: column; gap: 7px; padding: 20px 24px; }
+}
+@media (max-width: 390px) {
+  .about-brand { font-size: 8px; }
+  .about-pillar-grid { grid-template-columns: 1fr; }
+  .about-pillar-card { min-height: 0; }
+  .about-art-tag-one { right: -8px; }
+  .about-art-tag-two { left: -8px; }
+}
