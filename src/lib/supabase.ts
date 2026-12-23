@@ -340,7 +340,7 @@ async function post(path: string, body: any) {
     if(message.length>4000)fail('Messages must be 4,000 characters or fewer.');
     const {data,error}=await supabase.from('admin_support_messages').insert({user_id:user.id,sender_id:user.id,sender_role:'member',message}).select('*').single();
     const item=ensure(data,error);
-    return {data:{item,confirmation:'Your message has been sent. A Calabar Connect City admin will be with you shortly.'}};
+    return {data:{item,confirmation:'Your message has been sent. A Fapreski admin will be with you shortly.'}};
   }
   // Permanently delete a moderation report. This route is admin-only and
   // deliberately uses DELETE rather than a soft-delete/restore workflow.
@@ -359,7 +359,7 @@ async function post(path: string, body: any) {
     const match=(data||[]).find((r:any)=>(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())&&(r.restriction_type==='all'||r.restriction_type===restrictionType));
     if(!match)return null;
     const expiry=match.expires_at?' Access returns on '+new Date(match.expires_at).toLocaleString()+'.':' This restriction has no expiry date.';
-    fail('Posting restricted: '+match.reason+'.'+expiry+' If you think this is a mistake, contact the Calabar Connect City admin.');
+    fail('Posting restricted: '+match.reason+'.'+expiry+' If you think this is a mistake, contact the Fapreski admin.');
   };
   if(path.startsWith('/api/admin/restrictions/')&&path.endsWith('/remove')){
     if(!adminEmail)fail('Admin access required.');
@@ -389,8 +389,8 @@ async function post(path: string, body: any) {
     if(noticeError) fail('Restriction was saved, but the member notification could not be sent: '+noticeError.message);
     return {data:{item:restriction}};
   }
-  if(path.startsWith('/api/comments/')) fail('Comments are disabled on Calabar Connect City.');
-  if(/^\/api\/posts\/[^/]+\/share$/.test(path)) fail('Resharing is disabled on Calabar Connect City.');
+  if(path.startsWith('/api/comments/')) fail('Comments are disabled on Fapreski.');
+  if(/^\/api\/posts\/[^/]+\/share$/.test(path)) fail('Resharing is disabled on Fapreski.');
   if(path==='/api/listings'){
     const {data:kyc,error:kycError}=await supabase.from('kyc_submissions').select('status').eq('user_id',user.id).maybeSingle();
     if(kycError)fail(kycError.message);
@@ -734,7 +734,7 @@ async function del(path:string){
     if(!data) fail('This notification was not found or has already been deleted.');
     return {data:{ok:true}};
   }
-  if(/^\/api\/posts\/[^/]+\/share$/.test(path)) fail('Resharing is disabled on Calabar Connect City.');
+  if(/^\/api\/posts\/[^/]+\/share$/.test(path)) fail('Resharing is disabled on Fapreski.');
   const listingDelete=path.match(/^\/api\/listings\/([^/]+)$/);
   if(listingDelete){const {data:listing,error:lookupError}=await supabase.from('listings').select('id,vendor_id,vendor:vendors(owner_id)').eq('id',listingDelete[1]).single();if(lookupError)fail(lookupError.message);if((user.email||'').toLowerCase()!=='princewillobongha@gmail.com'&&(listing as any).vendor?.owner_id!==user.id)fail('You can only delete your own listing.');const {error}=await supabase.from('listings').delete().eq('id',listingDelete[1]);if(error)fail(error.message);return {data:{ok:true}};}
   const groupDelete=path.match(/^\/api\/groups\/([^/]+)$/);
@@ -743,7 +743,7 @@ async function del(path:string){
     const admin=(user.email||'').toLowerCase()==='princewillobongha@gmail.com';
     const {data:group,error:groupError}=await supabase.from('community_groups').select('id,owner_id').eq('id',groupId).single();
     if(groupError)fail(groupError.message);
-    if(!admin&&group.owner_id!==user.id)fail('Only the group owner or Calabar Connect City admin can delete this group.');
+    if(!admin&&group.owner_id!==user.id)fail('Only the group owner or Fapreski admin can delete this group.');
     const {error:postsError}=await supabase.from('community_group_posts').select('id').eq('group_id',groupId);
     if(postsError)fail(postsError.message);
     // Group-post reactions are removed by the database's ON DELETE CASCADE
