@@ -465,7 +465,7 @@ async function post(path: string, body: any) {
     const rawWhatsapp=String(body.whatsapp_url||'').trim();
     const whatsapp=normalizeWhatsApp(rawWhatsapp);
     if(rawWhatsapp&&!whatsapp) fail('Enter a valid WhatsApp number (local Nigerian numbers such as 08012345678 work) or a wa.me link.');
-    const {data,error}=await supabase.from('profiles').upsert({id:user.id,username,display_name:String(body.display_name||'').trim()||username,full_name:String(body.full_name||'').trim()||null,bio:String(body.bio||'').trim(),avatar_url:body.avatar_url||null,city:String(body.city||body.location||'Calabar').trim()||'Calabar',state:String(body.state||'Cross River').trim()||'Cross River',location:String(body.location||[body.city,body.state].filter(Boolean).join(', ')||'Calabar, Cross River').trim(),whatsapp_url:whatsapp||null,updated_at:new Date().toISOString()},{onConflict:'id'}).select('*').single();
+    const {data,error}=await supabase.from('profiles').upsert({id:user.id,username,display_name:String(body.display_name||'').trim()||username,full_name:String(body.full_name||'').trim()||null,bio:String(body.bio||'').trim(),avatar_url:body.avatar_url||null,city:String(body.city??body.location??'').trim(),state:String(body.state??'').trim(),location:String(body.location??[body.city,body.state].filter(Boolean).join(', ')).trim(),whatsapp_url:whatsapp||null,updated_at:new Date().toISOString()},{onConflict:'id'}).select('*').single();
     return {data:{item:ensure(data,error)}};
   }
   if(path==='/api/follows/toggle'){
@@ -645,8 +645,8 @@ export const auth = {
   async getUser(){
     const {data}=await supabase.auth.getUser();
     if(!data.user)return null;
-    const {data:profile}=await supabase.from('profiles').select('username,display_name,full_name,avatar_url,bio,is_verified,city,state,location').eq('id',data.user.id).maybeSingle();
-    const emailPrefix=String(data.user.email||'').split('@')[0].toLowerCase(); const displayName=profile?.display_name&&profile.display_name.toLowerCase()!==emailPrefix?profile.display_name:(profile?.username||'Calabar Member'); return {userId:data.user.id,email:data.user.email,name:displayName,username:profile?.username||'',avatar_url:profile?.avatar_url||'',bio:profile?.bio||'',city:profile?.city||'',state:profile?.state||'',location:profile?.location||'',is_verified:!!profile?.is_verified,...data.user};
+    const {data:profile}=await supabase.from('profiles').select('username,display_name,full_name,avatar_url,bio,is_verified,city,state,location,onboarding_required,onboarding_completed_at,onboarding_path').eq('id',data.user.id).maybeSingle();
+    const emailPrefix=String(data.user.email||'').split('@')[0].toLowerCase(); const displayName=profile?.display_name&&profile.display_name.toLowerCase()!==emailPrefix?profile.display_name:(profile?.username||'Calabar Member'); return {userId:data.user.id,email:data.user.email,name:displayName,username:profile?.username||'',avatar_url:profile?.avatar_url||'',bio:profile?.bio||'',city:profile?.city||'',state:profile?.state||'',location:profile?.location||'',is_verified:!!profile?.is_verified,onboarding_required:!!profile?.onboarding_required,onboarding_completed_at:profile?.onboarding_completed_at||null,onboarding_path:profile?.onboarding_path||null,...data.user};
   },
   async signIn(email?:string,password?:string,mode:'signin'|'signup'='signin'){
     if(!email||!password) throw new Error('Enter your email and password.');
