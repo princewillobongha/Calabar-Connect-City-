@@ -63,10 +63,10 @@ begin
   end if;
 
   v_action := case
-    when v_previous = 'active' and p_mode = 'paused' then 'ai_paused'
-    when v_previous in ('paused', 'human_takeover') and p_mode = 'active' then 'ai_resumed'
-    when p_mode = 'human_takeover' then 'human_takeover_started'
     when v_previous = 'human_takeover' and p_mode = 'active' then 'returned_to_ai'
+    when v_previous = 'active' and p_mode = 'paused' then 'ai_paused'
+    when v_previous = 'paused' and p_mode = 'active' then 'ai_resumed'
+    when p_mode = 'human_takeover' then 'human_takeover_started'
     else 'ai_paused'
   end;
 
@@ -88,3 +88,61 @@ $$;
 
 revoke all on function public.admin_set_support_ai_mode(uuid, text, text) from public, anon;
 grant execute on function public.admin_set_support_ai_mode(uuid, text, text) to authenticated;
+
+-- Create or recover the one official support thread for each signed-in member.
+-- The support identity remains the existing admin-managed FAPRESKI Support account;
+-- the AI itself will run only in a server-side function, never as a browser credential.
+create or replace function public.ensure_fapreski_support_conversation()
+returns uuid
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $$
+declare
+  v_member_id uuid := auth.uid();
+  v_admin_id uuid;
+  v_user_a uuid;
+  v_user_b uuid;
+  v_conversation_id uuid;
+begin
+  if v_member_id is null then
+    raise exception 'Sign in to open FAPRESKI Support.';
+  end if;
+
+  select id into v_admin_id
+  from auth.users
+  where lower(email) = 'princewillobongha@gmail.com'
+  limit 1;
+
+  if v_admin_id is null then
+    raise exception 'FAPRESKI Support is temporarily unavailable.';
+  end if;
+  if v_member_id = v_admin_id then
+    raise exception 'The support inbox is not available from the support administrator account.';
+  end if;
+
+  v_user_a := least(v_member_id, v_admin_id);
+  v_user_b := greatest(v_member_id, v_admin_id);
+
+  insert into public.conversations (user_a, user_b, requested_by, status)
+  values (v_user_a, v_user_b, v_admin_id, 'accepted')
+  on conflict (user_a, user_b) do nothing;
+
+  select id into v_conversation_id
+  from public.conversations
+  where user_a = v_user_a and user_b = v_user_b;
+
+  update public.conversations
+  set status = 'accepted'
+  where id = v_conversation_id and status <> 'accepted';
+
+  insert into public.admin_support_conversations (conversation_id, admin_id, member_id)
+  values (v_conversation_id, v_admin_id, v_member_id)
+  on conflict (conversation_id) do nothing;
+
+  return v_conversation_id;
+end;
+$$;
+
+revoke all on function public.ensure_fapreski_support_conversation() from public, anon;
+grant execute on function public.ensure_fapreski_support_conversation() to authenticated;
