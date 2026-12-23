@@ -1227,7 +1227,7 @@ export default function App() {
       )}
       <div className="page-wrap">
         <aside className="sidebar">
-          <div className="side-label">YOUR CALABAR</div>
+          <div className="side-label">YOUR CITY</div>
           {nav.map((item, index) => {
             const Icon = [
               Sparkles,
@@ -1260,12 +1260,12 @@ export default function App() {
             <p>
               Find your people, support local businesses, and grow together.
             </p>
-            <button onClick={() => requireMember('join the Calabar community')}>
+            <button onClick={() => requireMember('join your community')}>
               Join the community <ChevronRight size={15} />
             </button>
           </div>
           <div className="side-foot">
-            Made for Calabar, with care.
+            Built for your city. Connected across Nigeria.
             <br />© Calabar Connect City
           </div>
         </aside>
@@ -1337,7 +1337,7 @@ export default function App() {
               <section className="hero">
                 <div className="hero-copy">
                   <div className="eyebrow">
-                    <span className="pulse" /> CALABAR'S LOCAL COMMUNITY
+                    <span className="pulse" /> YOUR CITY. YOUR COMMUNITY.
                   </div>
                   <h1>
                     Your city.
@@ -1348,8 +1348,8 @@ export default function App() {
                   </h1>
                   <p>
                     Meet the people behind local businesses, discover what's
-                    happening around you, and make Calabar feel a little
-                    smaller.
+                    happening in your city, and connect with communities
+                    across Nigeria.
                   </p>
                   <div className="hero-buttons">
                     <button
@@ -1391,7 +1391,7 @@ export default function App() {
                     <div className="image-label">
                       <MapPin size={15} />
                       <span>
-                        <b>Discover Calabar</b>
+                        <b>Discover your city</b>
                         <small>Good things are closer than you think.</small>
                       </span>
                     </div>
@@ -1400,7 +1400,7 @@ export default function App() {
                     <span className="float-icon">
                       <Store size={18} />
                     </span>
-                    <button className="shop-local-link" onClick={()=>{setActive('Marketplace');setCategory('All');}}><b>Shop local</b><small>Browse products and services in Calabar</small></button>
+                    <button className="shop-local-link" onClick={()=>{setActive('Marketplace');setCategory('All');}}><b>Shop local</b><small>Browse products and services near you</small></button>
                     <span className="float-arrow"><ArrowUpRight size={15} /></span>
                   </div>
                   <div className="hero-sparkle">✳</div>
@@ -1452,7 +1452,7 @@ export default function App() {
                 <div className="section-heading">
                   <div>
                     <div className="eyebrow muted">MORE AROUND YOUR CITY</div>
-                    <h2>Explore Calabar</h2>
+                    <h2>Explore your city</h2>
                     <p className="section-subtitle">Find people, join conversations and discover local offers.</p>
                   </div>
                 </div>
@@ -1496,20 +1496,20 @@ export default function App() {
           {!memberPanel && active === 'Businesses' && (
             <section className="business-directory-page">
               <div className="page-title">
-                <div><div className="eyebrow muted">DISCOVER CALABAR</div><h1>Local businesses & services</h1><p>Explore real businesses and vendors on Calabar Connect City.</p></div>
+                <div><div className="eyebrow muted">DISCOVER YOUR CITY</div><h1>Local businesses & services</h1><p>Explore real businesses and vendors on Calabar Connect City.</p></div>
                 <button className="primary-btn" onClick={()=>{if(requireMember('list a business or item')){if(kycApproved)openListingComposer();else{setKycGateAction('a business listing');setShowKycGate(true);}}}}><Plus size={16}/> List your business</button>
               </div>
               {businesses.length>0?<div className="business-directory-grid">{businesses.map((business:any)=><article className="business-directory-card" key={business.id}>
                 <div className="business-directory-image">{business.cover_image_url||business.latest_listing_image?<img src={business.cover_image_url||business.latest_listing_image} alt={business.business_name}/>:<span><Store size={28}/></span>}<small>{business.category||'Local business'}</small></div>
                 <div className="business-directory-body"><div className="business-directory-title"><h3>{business.business_name||business.owner_name}</h3>{business.is_verified?<BadgeCheck size={17} className="verified-badge" aria-label="Verified business"/>:<span className="not-verified-badge">Not Verified</span>}</div>
-                  <p>{business.description||'A local business on Calabar Connect City.'}</p><div className="business-directory-meta"><MapPin size={14}/>{business.area||business.address||'Calabar, Cross River'}</div><div className="business-directory-meta"><ShoppingBag size={14}/>{business.listing_count||0} active listings</div>
+                  <p>{business.description||'A local business on Calabar Connect City.'}</p><div className="business-directory-meta"><MapPin size={14}/>{business.area||business.address||'Location not provided'}</div><div className="business-directory-meta"><ShoppingBag size={14}/>{business.listing_count||0} active listings</div>
                   <div className="business-directory-actions"><button className="ghost-btn" onClick={()=>void openPublicProfile(business.owner_id)}>View profile</button><button className="primary-btn" onClick={()=>{setMarketplaceQuery(business.business_name||'');setCategory('All');setActive('Marketplace');}}>View listings</button></div>
                 </div>
               </article>)}</div>:<div className="empty-state"><Store size={30}/><h3>Local businesses are joining</h3><p>As members create seller profiles, their real businesses will appear here. No demo businesses are shown.</p><button className="primary-btn" onClick={()=>{if(requireMember('list a business or item')){if(kycApproved)openListingComposer();else{setKycGateAction('a business listing');setShowKycGate(true);}}}}>List the first business</button></div>}
             </section>
           )}
           {!memberPanel && active === 'KYC' && (
-            <section className="kyc-page"><div className="page-title"><div><div className="eyebrow muted">TRUST & SAFETY</div><h1>Identity verification (KYC)</h1><p>Verify your identity to publish marketplace listings, jobs, and opportunities in Calabar Connect City.</p></div></div>{!user?<div className="empty-state"><ShieldCheck size={30}/><h3>Sign in to complete KYC</h3><p>Your identity documents are private and visible only to you and the admin reviewing your request.</p><button className="primary-btn" onClick={()=>setShowAuth(true)}>Sign in</button></div>:kycLoading?<div className="empty-state">Loading your KYC status…</div>:kycSubmission?.status==='approved'?<div className="kyc-status-card kyc-approved"><BadgeCheck size={32}/><h2>KYC passed</h2><p>Your identity has been approved. You can now publish marketplace listings.</p><small>Approved {kycSubmission.reviewed_at?new Date(kycSubmission.reviewed_at).toLocaleDateString():'successfully'}</small></div>:kycSubmission?.status==='pending'?<div className="kyc-status-card"><ShieldCheck size={30}/><h2>KYC submitted</h2><p>Your documents have been submitted and are awaiting admin review. You will receive a notification when a decision is made.</p><small>Submitted {new Date(kycSubmission.created_at).toLocaleString()}</small></div>:<div className="kyc-form-card"><div className="kyc-privacy-note"><ShieldCheck size={20}/><div><b>Your documents are private</b><p>Your NIN and photos are stored in a private bucket and are not shown on your public profile.</p></div></div>{kycSubmission?.status==='rejected'&&<div className="kyc-rejected-note"><b>KYC needs an update</b><p>{kycSubmission.admin_note||'Please review your details and submit again.'}</p></div>}<div className="kyc-form-grid">{([['first_name','First name'],['last_name','Last name'],['phone_number','Phone number'],['business_name','Business name'],['address','Residential/business address'],['location','Location in Nigeria']] as any[]).map(([key,label])=><label key={key}>{label}<input value={(kycForm as any)[key]} onChange={e=>setKycForm(v=>({...v,[key]:e.target.value}))} required placeholder={key==='location'?'e.g. Ikeja, Lagos State':''}/></label>)}<label>Date of birth<input type="date" value={kycForm.date_of_birth} onChange={e=>setKycForm(v=>({...v,date_of_birth:e.target.value}))} required max={new Date().toISOString().slice(0,10)}/></label><label>NIN (11 digits)<input inputMode="numeric" autoComplete="off" maxLength={11} value={kycForm.nin} onChange={e=>setKycForm(v=>({...v,nin:e.target.value.replace(/\D/g,'').slice(0,11)}))} required placeholder="Enter your 11-digit NIN"/></label><label>Face photo (for identity review)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFacePhotoFile(e.target.files?.[0]||null)}/><small>Use a well-lit, clear photo of your face · JPG/PNG/WEBP, max 5 MB.</small>{facePhotoFile&&<small>{facePhotoFile.name}</small>}</label></div><button className="primary-btn full-btn" disabled={kycBusy} onClick={()=>void submitKyc()}>{kycBusy?'Submitting securely…':'Submit KYC for review'} <ArrowUpRight size={16}/></button></div>}</section>
+            <section className="kyc-page"><div className="page-title"><div><div className="eyebrow muted">TRUST & SAFETY</div><h1>Identity verification (KYC)</h1><p>Verify your identity to publish marketplace listings, jobs, and opportunities on our platform.</p></div></div>{!user?<div className="empty-state"><ShieldCheck size={30}/><h3>Sign in to complete KYC</h3><p>Your identity documents are private and visible only to you and the admin reviewing your request.</p><button className="primary-btn" onClick={()=>setShowAuth(true)}>Sign in</button></div>:kycLoading?<div className="empty-state">Loading your KYC status…</div>:kycSubmission?.status==='approved'?<div className="kyc-status-card kyc-approved"><BadgeCheck size={32}/><h2>KYC passed</h2><p>Your identity has been approved. You can now publish marketplace listings.</p><small>Approved {kycSubmission.reviewed_at?new Date(kycSubmission.reviewed_at).toLocaleDateString():'successfully'}</small></div>:kycSubmission?.status==='pending'?<div className="kyc-status-card"><ShieldCheck size={30}/><h2>KYC submitted</h2><p>Your documents have been submitted and are awaiting admin review. You will receive a notification when a decision is made.</p><small>Submitted {new Date(kycSubmission.created_at).toLocaleString()}</small></div>:<div className="kyc-form-card"><div className="kyc-privacy-note"><ShieldCheck size={20}/><div><b>Your documents are private</b><p>Your NIN and photos are stored in a private bucket and are not shown on your public profile.</p></div></div>{kycSubmission?.status==='rejected'&&<div className="kyc-rejected-note"><b>KYC needs an update</b><p>{kycSubmission.admin_note||'Please review your details and submit again.'}</p></div>}<div className="kyc-form-grid">{([['first_name','First name'],['last_name','Last name'],['phone_number','Phone number'],['business_name','Business name'],['address','Residential/business address'],['location','Location in Nigeria']] as any[]).map(([key,label])=><label key={key}>{label}<input value={(kycForm as any)[key]} onChange={e=>setKycForm(v=>({...v,[key]:e.target.value}))} required placeholder={key==='location'?'e.g. Ikeja, Lagos State':''}/></label>)}<label>Date of birth<input type="date" value={kycForm.date_of_birth} onChange={e=>setKycForm(v=>({...v,date_of_birth:e.target.value}))} required max={new Date().toISOString().slice(0,10)}/></label><label>NIN (11 digits)<input inputMode="numeric" autoComplete="off" maxLength={11} value={kycForm.nin} onChange={e=>setKycForm(v=>({...v,nin:e.target.value.replace(/\D/g,'').slice(0,11)}))} required placeholder="Enter your 11-digit NIN"/></label><label>Face photo (for identity review)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFacePhotoFile(e.target.files?.[0]||null)}/><small>Use a well-lit, clear photo of your face · JPG/PNG/WEBP, max 5 MB.</small>{facePhotoFile&&<small>{facePhotoFile.name}</small>}</label></div><button className="primary-btn full-btn" disabled={kycBusy} onClick={()=>void submitKyc()}>{kycBusy?'Submitting securely…':'Submit KYC for review'} <ArrowUpRight size={16}/></button></div>}</section>
           )}
           {!memberPanel && active === 'Marketplace' && (
             <section className="marketplace-fullscreen">
@@ -1536,6 +1536,7 @@ export default function App() {
                   <button className="primary-btn" onClick={()=>{setMarketplaceLocationMode('custom');setShowMarketplaceLocationEditor(false);}}>Apply location</button>
                 </div>}
               </div>
+              <p className="marketplace-intro-copy">Browse products and services near you or anywhere in Nigeria.</p>
               <form className="marketplace-search-form" onSubmit={e=>{e.preventDefault();void searchMarketplace();}}>
                 <Search size={19}/><input value={marketplaceQuery} onChange={e=>{setMarketplaceQuery(e.target.value);if(!e.target.value.trim())setMarketplacePeople([]);}} placeholder="Search products, pets, food, services or sellers…" aria-label="Search marketplace products and vendors"/><button className="primary-btn" type="submit">Search</button>
               </form>
@@ -1619,7 +1620,7 @@ export default function App() {
                   <div className="eyebrow muted">THE CITY SQUARE</div>
                   <h1>Community board</h1>
                   <p>
-                    Questions, recommendations and updates from around Calabar.
+                    Questions, recommendations, conversations and updates from your city and communities across Nigeria.
                   </p>
                 </div>
                 <button
@@ -1684,7 +1685,7 @@ export default function App() {
               <span className="eyebrow">WELCOME TO THE CITY</span>
             </div>
             <h3>
-              Calabar is better
+              Your city is stronger
               <br />
               when we're connected.
             </h3>
@@ -1695,7 +1696,7 @@ export default function App() {
                 else setActive('Community');
               }}
             >
-              {user ? 'Explore your community' : 'Join Calabar Connect'}{' '}
+              {user ? 'Explore your community' : 'Join the community'}{' '}
               <ArrowUpRight size={15} />
             </button>
           </div>
@@ -1762,7 +1763,7 @@ export default function App() {
           </button>
         ))}
       </nav>
-      {showAbout && <div className="modal-backdrop" onClick={() => setShowAbout(false)}><div className="modal form-modal about-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setShowAbout(false)}><X size={18}/></button><div className="eyebrow muted">ABOUT US</div><h2>Calabar Connect City</h2><p>Calabar Connect City brings people, local businesses, community conversations, groups, jobs and marketplace discoveries together in Calabar, Cross River State.</p><p>Our goal is to make it easier for residents to discover trusted local services, connect with neighbours and share useful community updates.</p><button className="primary-btn full-btn" onClick={() => setShowAbout(false)}>Back to Calabar Connect City</button></div></div>}
+      {showAbout && <div className="modal-backdrop" onClick={() => setShowAbout(false)}><div className="modal form-modal about-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setShowAbout(false)}><X size={18}/></button><div className="eyebrow muted">ABOUT US</div><h2>Connecting people. Empowering communities. Growing businesses.</h2><p>Calabar Connect City is a community and marketplace platform that brings individuals, businesses, entrepreneurs and service providers together.</p><p>Discover products and services near you, explore jobs and opportunities, meet people in your city, and take part in conversations with communities across Nigeria.</p><p>Our mission is to make everyday discovery, commerce and community connections easier and more accessible.</p><button className="primary-btn full-btn" onClick={() => setShowAbout(false)}>Back to home</button></div></div>}
       {showAuth && (
         <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
           <div className="modal auth-modal" onClick={e => e.stopPropagation()}>
@@ -2005,7 +2006,7 @@ export default function App() {
         <button className={active==='Chats'?'active':''} onClick={()=>setActive('Chats')}><MessageCircle size={19}/><span>Chats</span>{unreadChats>0&&<i className="bottom-notification-count">{unreadChats>99?'99+':unreadChats}</i>}</button>
       </nav>
       <footer className="site-footer">
-        <div className="site-footer-copy"><span>© 2026 Calabar Connect City</span><span>Built for local discovery in Calabar, Cross River State.</span></div>
+        <div className="site-footer-copy"><span>© 2026 Calabar Connect City</span><span>Built for local discovery across Nigeria.</span></div>
         <nav className="site-footer-links" aria-label="About and contact">
           <button type="button" onClick={() => setShowAbout(true)}>About</button>
           <a href="mailto:Princewillobongha@gmail.com">Contact</a>
