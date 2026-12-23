@@ -5485,3 +5485,66 @@ html.dark-mode .legal-back { border-color: #35473a; }
 .chats-x-layout .fapreski-support-pinned .support-verified-badge{color:#E6B800!important;fill:#E6B800!important;stroke:#E6B800!important}
 .chats-x-layout .fapreski-support-pinned .support-verified-badge path:first-child{fill:#E6B800!important;stroke:#E6B800!important}
 .chats-x-layout .fapreski-support-pinned .support-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+
+/* PR #42 — seller enquiry workspace */
+.vendor-enquiries-page{max-width:1040px;margin:0 auto;padding:24px 18px 100px}
+.vendor-enquiries-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+.vendor-enquiries-heading h1{margin:5px 0;font-size:clamp(25px,4vw,34px)}
+.vendor-enquiries-heading p{margin:0;color:var(--muted,#777)}
+.vendor-enquiry-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.vendor-enquiry-stats>div{padding:16px;border:1px solid var(--border,#ddd);border-radius:14px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:8px}
+.vendor-enquiry-stats span{font-size:13px;color:var(--muted,#777)}
+.vendor-enquiry-stats b{font-size:25px}
+.vendor-enquiry-filters{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px}
+.vendor-enquiry-filters button{border:1px solid var(--border,#ddd);border-radius:999px;background:transparent;padding:9px 14px;white-space:nowrap}
+.vendor-enquiry-filters button.active{background:var(--primary,#1d3557);color:#fff;border-color:transparent}
+.vendor-enquiry-filters span{margin-left:5px;opacity:.75}
+.vendor-enquiry-list{display:grid;gap:12px}
+.vendor-enquiry-card{border:1px solid var(--border,#ddd);border-radius:16px;padding:16px;background:var(--surface,#fff)}
+.vendor-enquiry-card-top,.vendor-enquiry-product,.vendor-enquiry-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vendor-enquiry-customer{display:flex;align-items:center;gap:10px;min-width:0}
+.vendor-enquiry-customer img,.vendor-enquiry-customer>span{width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--soft,#eee)}
+.vendor-enquiry-customer div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vendor-enquiry-customer small{font-size:12px;color:var(--muted,#777)}
+.vendor-enquiry-status{font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:5px 9px;border-radius:99px;background:var(--soft,#eee)}
+.vendor-enquiry-product{margin:16px 0 8px}
+.vendor-enquiry-product span{font-weight:700;white-space:nowrap}
+.vendor-enquiry-message{margin:0 0 14px;color:var(--muted,#777);overflow-wrap:anywhere}
+.vendor-enquiry-actions{justify-content:flex-start;flex-wrap:wrap}
+.vendor-enquiry-actions .primary-btn,.vendor-enquiry-actions .ghost-btn{display:inline-flex;align-items:center;gap:7px}
+@media(max-width:600px){.vendor-enquiries-page{padding:18px 12px 100px}.vendor-enquiries-heading{align-items:flex-start}.vendor-enquiry-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vendor-enquiry-stats>div{padding:12px}.vendor-enquiry-card{padding:13px}.vendor-enquiry-actions>*{flex:1}.vendor-enquiry-actions button{justify-content:center}}
+
+/* PR #42: keep the mobile inbox/list flush to the viewport after a chat is removed. */
+@media (max-width: 760px) {
+  .chats-page.chats-x-layout,
+  .chats-x-layout .chats-layout,
+  .chats-x-layout .chats-inbox,
+  .chats-x-layout .chat-list {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .chats-x-layout .chats-layout {
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+  }
+  .chats-x-layout .chats-inbox {
+    flex: 1 1 100% !important;
+  }
+  .chats-x-layout .chat-list {
+    flex: 1 1 auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chats-x-layout .chat-list-item {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .chats-x-layout .chat-floating-plus {
+    right: max(18px, env(safe-area-inset-right)) !important;
+  }
+}
