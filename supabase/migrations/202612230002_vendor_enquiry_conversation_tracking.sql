@@ -94,7 +94,7 @@ create trigger sync_vendor_enquiry_from_message
 after insert on public.messages
 for each row
 when (new.conversation_id is not null and new.listing_id is not null)
-execute function public.create_vendor_enquiry_from_listing_message();
+execute function public.sync_vendor_enquiry_from_message();
 
 create index if not exists vendor_enquiries_conversation_idx
   on public.vendor_enquiries(conversation_id)
