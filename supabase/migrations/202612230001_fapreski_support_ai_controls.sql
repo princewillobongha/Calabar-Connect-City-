@@ -20,6 +20,8 @@ create index if not exists support_control_events_conversation_created_idx
   on public.support_control_events (conversation_id, created_at desc);
 
 alter table public.support_control_events enable row level security;
+revoke all on public.support_control_events from anon, authenticated;
+grant select on public.support_control_events to authenticated;
 
 drop policy if exists "Only admin can read support control events" on public.support_control_events;
 create policy "Only admin can read support control events"
@@ -174,7 +176,7 @@ declare
   v_inbound public.messages;
   v_ai_message_id uuid;
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'Service role required.';
   end if;
   if p_body is null or length(trim(p_body)) < 1 or length(p_body) > 4000 then
