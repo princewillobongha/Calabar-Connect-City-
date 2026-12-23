@@ -202,7 +202,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const support:any = supportMap.get(row.id);
         const original:any = memberMap.get(otherId);
         const other = support && support.admin_id === otherId
-          ? { ...original, id: otherId, display_name: 'FAPRESKI SUPPORT', username: 'calabar_connect_city_support', is_verified: true, verified_until: '2999-12-31T23:59:59.000Z', support_verified: true }
+          ? { ...original, id: otherId, display_name: 'FAPRESKI SUPPORT', username: 'fapreski_support', is_verified: true, verified_until: '2999-12-31T23:59:59.000Z', support_verified: true }
           : original;
         return { ...row, other, preview: previewMap.get(row.id), unread: unreadMap.get(row.id) || 0 };
       }) as Conversation[];
