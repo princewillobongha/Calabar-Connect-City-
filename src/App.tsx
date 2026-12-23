@@ -1761,7 +1761,43 @@ export default function App() {
           </button>
         ))}
       </nav>
-      {showAbout && <div className="modal-backdrop" onClick={() => setShowAbout(false)}><div className="modal form-modal about-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setShowAbout(false)}><X size={18}/></button><div className="eyebrow muted">ABOUT US</div><h2>Connecting people. Empowering communities. Growing businesses.</h2><p>Calabar Connect City is a community and marketplace platform that brings individuals, businesses, entrepreneurs and service providers together.</p><p>Discover products and services near you, explore jobs and opportunities, meet people in your city, and take part in conversations with communities across Nigeria.</p><p>Our mission is to make everyday discovery, commerce and community connections easier and more accessible.</p><button className="primary-btn full-btn" onClick={() => setShowAbout(false)}>Back to home</button></div></div>}
+      {showAbout && (
+        <main className="about-fullscreen" aria-label="About Calabar Connect City">
+          <header className="about-fullscreen-header">
+            <button type="button" className="about-back-button" onClick={() => setShowAbout(false)}><X size={18}/><span>Back to platform</span></button>
+            <span className="about-brand">CALABAR CONNECT CITY</span>
+          </header>
+          <section className="about-hero">
+            <div className="about-hero-copy">
+              <span className="about-kicker">ABOUT US <i /></span>
+              <h1>Connecting people.<br/><em>Empowering communities.</em><br/>Growing businesses.</h1>
+              <p>One platform for discovering what matters in your city and connecting with opportunities across Nigeria.</p>
+            </div>
+            <div className="about-hero-art" aria-hidden="true">
+              <div className="about-orbit about-orbit-one"/><div className="about-orbit about-orbit-two"/>
+              <div className="about-art-center"><Users size={48}/><span>CONNECTED</span></div>
+              <span className="about-art-tag about-art-tag-one"><Store size={15}/> Local businesses</span>
+              <span className="about-art-tag about-art-tag-two"><Users size={15}/> Communities</span>
+              <span className="about-art-tag about-art-tag-three"><BriefcaseBusiness size={15}/> Opportunities</span>
+            </div>
+          </section>
+          <section className="about-intro-section">
+            <div><span className="about-section-label">WHO WE ARE</span><h2>A place to discover, connect and grow.</h2></div>
+            <div className="about-intro-copy"><p>Calabar Connect City is a community and marketplace platform that brings individuals, businesses, entrepreneurs and service providers together.</p><p>Discover products and services near you, explore jobs and opportunities, meet people in your city, and take part in conversations with communities across Nigeria.</p></div>
+          </section>
+          <section className="about-pillars-section">
+            <div className="about-section-heading"><span className="about-section-label">WHAT YOU CAN DO HERE</span><h2>More ways to move forward.</h2></div>
+            <div className="about-pillar-grid">
+              <article className="about-pillar-card"><span className="about-pillar-icon"><ShoppingBag size={22}/></span><h3>Discover products & services</h3><p>Explore marketplace listings from people and businesses near you or anywhere in Nigeria.</p></article>
+              <article className="about-pillar-card"><span className="about-pillar-icon"><Users size={22}/></span><h3>Connect with people</h3><p>Meet people in your city, follow conversations and take part in community groups.</p></article>
+              <article className="about-pillar-card"><span className="about-pillar-icon"><BriefcaseBusiness size={22}/></span><h3>Find opportunities</h3><p>Explore jobs and opportunities and connect with the people sharing them.</p></article>
+              <article className="about-pillar-card"><span className="about-pillar-icon"><Store size={22}/></span><h3>Grow local visibility</h3><p>Give businesses and service providers a place to showcase what they offer.</p></article>
+            </div>
+          </section>
+          <section className="about-mission-section"><span className="about-section-label">OUR MISSION</span><h2>Make everyday discovery, commerce and community connections easier and more accessible.</h2><p>Built around your city. Connected across Nigeria.</p><button type="button" className="about-explore-button" onClick={() => setShowAbout(false)}>Explore the platform <ArrowUpRight size={17}/></button></section>
+          <footer className="about-page-footer"><span>© 2026 Calabar Connect City</span><span>Built for local discovery across Nigeria.</span></footer>
+        </main>
+      )}
       {showAuth && (
         <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
           <div className="modal auth-modal" onClick={e => e.stopPropagation()}>
