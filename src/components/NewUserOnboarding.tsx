@@ -164,7 +164,7 @@ export default function NewUserOnboarding({ displayName, username, bio, avatarUr
             <span className="onboarding-kicker">SELLER SETUP</span>
             <h1 id="onboarding-title" className="onboarding-section-title">Let's get your business ready.</h1>
             <p className="onboarding-muted">To protect buyers and sellers, your identity must be verified before you can publish a listing. You can browse FAPRESKI while your KYC is being reviewed.</p>
-            <div className="onboarding-kyc-note"><ShieldCheck size={19} /><span><b>Verification comes first</b><small>After approval, you can publish your first listing and complete your seller profile. You do not need to finish KYC just to explore.</small></span></div>
+            <div className="onboarding-kyc-note"><ShieldCheck size={19} /><span><b>Verification comes first</b><small>After approval, publishing your first listing creates your seller profile from your account and listing details. You do not need to finish KYC just to explore.</small></span></div>
             {error && <p className="onboarding-error" role="alert">{error}</p>}
             <button className="onboarding-primary" disabled={busy} onClick={() => void finish(true)}>{busy ? 'Opening verification…' : 'Complete KYC now'} <ArrowRight size={18} /></button>
             <button className="onboarding-skip" disabled={busy} onClick={() => void finish(false)}>I'll do this later</button>
