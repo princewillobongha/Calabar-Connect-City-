@@ -16,7 +16,7 @@ const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeStrin
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
 
-export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
+export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false, openConversationId, onConversationOpened }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void; openConversationId?: string; onConversationOpened?: () => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [lastMessageSenderId, setLastMessageSenderId] = useState<string | null>(null);
@@ -229,6 +229,15 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       setLoading(false);
     }
   }, [userId, onNotice, isAdmin]);
+
+  useEffect(() => {
+    if (!openConversationId || !conversations.length) return;
+    const conversation = conversations.find(item => item.id === openConversationId);
+    if (!conversation) return;
+    setTab('inbox');
+    setSelected(conversation);
+    onConversationOpened?.();
+  }, [openConversationId, conversations, onConversationOpened]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true);
