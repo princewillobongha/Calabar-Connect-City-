@@ -5,11 +5,12 @@
 alter table public.vendor_enquiries
   add column if not exists conversation_id uuid references public.conversations(id) on delete set null;
 
--- Existing production data was checked for duplicate (customer, listing) pairs
--- before adding this unique key. Null listing_id remains available for general enquiries.
-create unique index if not exists vendor_enquiries_customer_listing_unique
+-- Legacy rows already contain repeated buyer/listing contacts and must remain intact.
+-- Scope uniqueness to conversation-linked enquiries created by this workflow; old
+-- unlinked history is preserved and grouped in the dashboard rather than deleted.
+create unique index if not exists vendor_enquiries_customer_listing_conversation_unique
   on public.vendor_enquiries(customer_id, listing_id)
-  where listing_id is not null;
+  where listing_id is not null and conversation_id is not null;
 
 -- Two existing AFTER INSERT triggers both incremented listings.order_count.
 -- Keep the newer timestamp-aware trigger and remove the duplicate legacy increment.
@@ -78,7 +79,7 @@ begin
     (v_vendor_id, v_buyer_id, new.listing_id, new.conversation_id,
      coalesce(nullif(trim(new.body), ''), 'Buyer contacted you about: ' || coalesce(v_listing_title, 'your listing')),
      'new')
-  on conflict (customer_id, listing_id) where listing_id is not null
+  on conflict (customer_id, listing_id) where listing_id is not null and conversation_id is not null
   do update set
     conversation_id = coalesce(public.vendor_enquiries.conversation_id, excluded.conversation_id);
 
