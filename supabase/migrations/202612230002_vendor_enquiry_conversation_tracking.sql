@@ -73,6 +73,21 @@ begin
 
   v_buyer_id := new.sender_id;
 
+  -- Reuse a pre-existing legacy enquiry for this buyer/listing rather than
+  -- creating a second row when that older enquiry has no conversation link.
+  update public.vendor_enquiries e
+  set conversation_id = new.conversation_id,
+      message = coalesce(nullif(trim(e.message), ''), nullif(trim(new.body), ''),
+        'Buyer contacted you about: ' || coalesce(v_listing_title, 'your listing'))
+  where e.customer_id = v_buyer_id
+    and e.listing_id = new.listing_id
+    and e.conversation_id is null
+  returning e.id into v_existing_enquiry_id;
+
+  if v_existing_enquiry_id is not null then
+    return new;
+  end if;
+
   insert into public.vendor_enquiries
     (vendor_id, customer_id, listing_id, conversation_id, message, status)
   values
