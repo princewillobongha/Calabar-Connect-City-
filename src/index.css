@@ -5458,3 +5458,9 @@ html.dark-mode .legal-back { border-color: #35473a; }
   .legal-section p { font-size: 12px; }
   .legal-footer { align-items: flex-start; flex-direction: column; padding: 19px 22px; }
 }
+
+
+/* Admin verification uses the same gold-and-black check treatment as Fapreski Support. */
+.admin-verified-badge{color:#E6B800!important;fill:#E6B800!important;stroke:#E6B800!important;flex:0 0 auto;vertical-align:middle}
+.admin-verified-badge path:first-child{fill:#E6B800!important;stroke:#E6B800!important}
+.admin-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
