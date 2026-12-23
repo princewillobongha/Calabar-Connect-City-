@@ -813,13 +813,38 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
           <div className="chat-list" onScroll={handleListScroll}>
+            {!loading && !isAdmin && tab === 'inbox' && !filteredConversations.some(item => item.is_support_conversation) && (
+              <button type="button" className="chat-list-item fapreski-support-pinned" onClick={async () => {
+                try {
+                  const { data: supportConversationId, error: ensureError } = await supabase.rpc('ensure_fapreski_support_conversation');
+                  if (ensureError) throw ensureError;
+                  if (!supportConversationId) throw new Error('FAPRESKI Support could not be opened. Please try again.');
+                  const { data: conversation, error: conversationError } = await supabase.from('conversations').select('*').eq('id', supportConversationId).single();
+                  if (conversationError) throw conversationError;
+                  const supportAdminId = conversation.user_a === userId ? conversation.user_b : conversation.user_a;
+                  const { data: supportProfile, error: supportProfileError } = await supabase.from('profiles').select('id,username,display_name,avatar_url').eq('id', supportAdminId).single();
+                  if (supportProfileError) throw supportProfileError;
+                  const supportMember = { ...supportProfile, display_name: 'FAPRESKI SUPPORT', username: 'fapreski_support', is_verified: true, verified_until: '2999-12-31T23:59:59.000Z', support_verified: true };
+                  const supportChat = { ...conversation, other: supportMember, is_support_conversation: true, ai_mode: 'active' as const, assigned_agent_id: null };
+                  setSelected(supportChat as Conversation);
+                  await loadMessages(supportConversationId);
+                  await loadInbox();
+                } catch (error: any) {
+                  onNotice(error?.message || 'FAPRESKI Support is temporarily unavailable. Please try again.');
+                }
+              }}>
+                <span className="chat-avatar fapreski-support-avatar"><ShieldCheck size={22}/></span>
+                <span className="chat-list-copy"><b><span className="chat-name-profile support-brand-name">FAPRESKI SUPPORT</span> <BadgeCheck size={14} className="support-verified-badge" aria-label="Verified account"/></b><small>Official FAPRESKI support · AI assistant</small></span>
+                <span className="chat-list-meta"><small>Support</small></span>
+              </button>
+            )}
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
                 <button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }} aria-label={'Open ' + displayName(item.other) + ' profile'}>{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</button>
                 <span className="chat-list-copy"><b><span className={'chat-name-profile '+(item.other?.support_verified?'support-brand-name':'')}>{item.other?.support_verified ? <>FAPRESKI SUPPORT</> : displayName(item.other)}</span> {(item.other?.support_verified || isAdminVerified(item.other)) && <BadgeCheck size={14} className={item.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
               </div>
-            )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : (isAdmin ? 'All registered Fapreski members appear here.' : 'Start a conversation with someone you follow.')}</p></div>}
+            )) : (tab === 'requests' || isAdmin) ? <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : 'All registered Fapreski members appear here.'}</p></div> : null}
             {tab === 'inbox' && followedMembers.filter(member => !conversations.some(item => item.other?.id === member.id) && (!search.trim() || (displayName(member) + ' ' + String(member.username || '')).toLowerCase().includes(search.trim().toLowerCase()))).map(member => (
               <button type="button" key={'followed-' + member.id} className="chat-list-item chat-followed-start" onClick={() => void startConversation(member)}>
                 <span className="chat-avatar">{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</span>
