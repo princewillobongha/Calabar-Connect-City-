@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { auth, api, uploadImage, supabase, cartApi } from './lib/supabase';
 import Chats from './components/Chats';
+import VendorEnquiries from './components/VendorEnquiries';
 import Careers from './components/Careers';
 import TermsOfService from './components/TermsOfService';
 import {
@@ -137,6 +138,17 @@ export default function App() {
   const [viewedPostIds, setViewedPostIds] = useState<Set<string>>(() => new Set());
   const [followedAuthorIds, setFollowedAuthorIds] = useState<Set<string>>(() => new Set());
   const [active, setActive] = useState('Discover');
+  const [hasVendorAccount, setHasVendorAccount] = useState(false);
+  const [openConversationId, setOpenConversationId] = useState('');
+  useEffect(() => {
+    const ownerId = user?.userId || user?.id;
+    if (!ownerId) { setHasVendorAccount(false); return; }
+    let cancelled = false;
+    void supabase.from('vendors').select('id').eq('owner_id', ownerId).limit(1).then(({data,error}) => {
+      if (!cancelled) setHasVendorAccount(!error && !!data?.length);
+    });
+    return () => { cancelled = true; };
+  }, [user?.userId, user?.id]);
   useEffect(() => { const closeCareers = () => setActive('Discover'); const closeCareersAdmin = () => setAdminSection('home'); window.addEventListener('ccc-careers-close', closeCareers); window.addEventListener('ccc-careers-admin-back', closeCareersAdmin); return () => { window.removeEventListener('ccc-careers-close', closeCareers); window.removeEventListener('ccc-careers-admin-back', closeCareersAdmin); }; }, []);
   const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem('ccc-theme') === 'dark'; } catch { return false; } });
   useEffect(() => { document.documentElement.classList.toggle('dark-mode', darkMode); try { localStorage.setItem('ccc-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
@@ -1198,7 +1210,7 @@ export default function App() {
       {menuOpen && (
         <div className="mobile-panel">
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}void openPublicProfile(user?.userId||user?.id);}}><UserRound size={16}/> Profile</button>
-          <button onClick={() => {setActive('KYC');setMenuOpen(false);}}>KYC<ChevronRight size={16}/></button><button className="careers-menu-link" onClick={() => {setActive('Careers');setMemberPanel(null);setMenuOpen(false);}}>Jobs & Opportunities<ChevronRight size={16}/></button>
+          <button onClick={() => {setActive('KYC');setMenuOpen(false);}}>KYC<ChevronRight size={16}/></button>{user && hasVendorAccount && <button onClick={() => {setActive('Enquiries');setMenuOpen(false);}}>Seller enquiries <ChevronRight size={16}/></button>}<button className="careers-menu-link" onClick={() => {setActive('Careers');setMemberPanel(null);setMenuOpen(false);}}>Jobs & Opportunities<ChevronRight size={16}/></button>
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)openListingComposer();else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
@@ -1254,6 +1266,7 @@ export default function App() {
               </button>
             );
           })}
+          {user && hasVendorAccount && <button className={`nav-item ${active === 'Enquiries' ? 'active' : ''}`} onClick={() => setActive('Enquiries')}><MessageCircle size={18}/><span>Seller enquiries</span></button>}
           <button className={`nav-item ${active === 'Search' ? 'active' : ''}`} onClick={() => { setActive('Search'); setPeopleQuery(''); void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.')); }}>
             <Search size={18}/><span>Search</span>
           </button>
@@ -1677,7 +1690,8 @@ export default function App() {
               </div>
             </>
           )}
-          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} onUnreadChats={setUnreadChats} />}
+          {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} openConversationId={openConversationId} onConversationOpened={() => setOpenConversationId('')} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} onUnreadChats={setUnreadChats} />}
+          {!memberPanel && active === 'Enquiries' && <VendorEnquiries userId={user?.userId||user?.id} onNotice={setNotice} onOpenConversation={id => {setOpenConversationId(id);setActive('Chats');}} />}
           {!memberPanel && active === 'Careers' && <Careers userId={user?.userId||user?.id} isAdmin={isAdmin} kycStatus={kycSubmission?.status} onSignIn={()=>setShowAuth(true)} onOpenKyc={()=>{setActive('KYC');setMenuOpen(false);}} onContact={post=>{setProductEnquiry({id:'career-'+post.id,title:post.title,price:post.post_type==='job'?'Job opportunity':'Career opportunity',vendor_owner_id:post.publisher_id,contextType:post.post_type} as any);setActive('Chats');}} />}
         </main>
         <aside className="rightbar">
