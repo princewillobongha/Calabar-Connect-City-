@@ -28,6 +28,7 @@
 - Verify the gold admin badge from a non-admin account.
 
 ## Deployment safety
-- PR #42 migration has not been applied to production.
-- No production deployment has been triggered.
-- PR #42 remains stacked on PR #41 for combined preview testing.
+- PR #42 is now based directly on current `main`; it is no longer stacked on PR #41.
+- The direct-conversation restore RPC was applied separately to the connected production database as a targeted fix. The full vendor-enquiry tracking migration in this PR remains pending and has not been applied to production.
+- No PR #42 production deployment has been triggered.
+- A preview build has been requested from the reconciled branch; its final build result must be checked before merge.
