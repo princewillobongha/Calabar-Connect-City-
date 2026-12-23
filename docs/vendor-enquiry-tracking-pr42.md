@@ -1,40 +1,34 @@
 # PR #42 — Vendor Enquiry Tracking
 
-## Existing system discovered
+## Implemented
+- Extends the existing `vendor_enquiries` table; does not create a competing table.
+- Links a marketplace enquiry to the existing direct-message conversation.
+- Creates one enquiry per buyer + listing from the first product-context message.
+- Follow-up messages do not create duplicate enquiry rows.
+- A vendor reply changes a new enquiry to `responded`.
+- Vendor dashboard lists enquiries for the signed-in vendor only, with All, New / Pending, Responded and Closed filters, counts, customer/listing details, and a button to open the matching conversation.
+- Vendors can mark an enquiry closed.
+- Platform administrator badge uses the stable admin account ID, so all viewers see gold; other verified accounts remain blue.
+- Migration removes duplicate legacy listing-count and seller-notification triggers while retaining one listing counter and one notification linked to the chat.
+- Existing enquiry rows and RLS policies are preserved.
 
-The connected Supabase project already has a `public.vendor_enquiries` table with:
-- `vendor_id`, `customer_id`, optional `listing_id`
-- `message`, `status`, `created_at`
-- RLS policies allowing customers to create enquiries for verified sellers, customers to read their own enquiries, and vendor owners to read/update enquiries for their own vendors.
-- Existing notification and listing-enquiry count triggers.
+## Verified against the connected database schema
+- `vendor_enquiries` already existed with 20 rows and statuses `new`, `responded`, `closed`.
+- `messages.listing_id`, `conversations.user_a/user_b`, `vendors.owner_id`, `listings.is_available/sale_status`, and the notification columns used by the migration exist.
+- The old listing-count triggers both incremented `listings.order_count`; the migration removes the older trigger and keeps the timestamp-aware trigger.
+- Existing duplicate check for buyer + listing pairs returned no duplicates before the unique index was added.
 
-There are currently 20 enquiry records in the table. This means PR #42 must extend and connect the existing feature rather than create a competing enquiries table.
+## Acceptance checks still required
+- Preview build and end-to-end buyer → seller enquiry flow.
+- Buyer A + Listing X creates one enquiry; Buyer B + Listing X creates a separate one.
+- Buyer A + Listing Y creates a separate one.
+- Follow-up messages and repeated chat opens do not increment counts again.
+- Seller can only view and update enquiries for their own vendor account.
+- Seller reply changes status to Responded; seller can close an enquiry.
+- Support chats, career contacts and ordinary DMs never create marketplace enquiries.
+- Verify the gold admin badge from a non-admin account.
 
-## Gaps to close
-
-1. Link a listing enquiry to the actual direct-message conversation, so the vendor can open the existing chat from the enquiry.
-2. Make the first enquiry idempotent per buyer + listing. Follow-up messages and repeated opens must not increment listing enquiry counts.
-3. Ensure messages sent through the existing Contact Seller flow create the enquiry record exactly once.
-4. Build a vendor-facing Enquiries view with New, Pending and Responded filters/statuses, counts and conversation links.
-5. Keep vendor access scoped to listings owned by that vendor; customers can see only their own enquiries; admin retains oversight.
-6. Ensure notifications fire once when a new enquiry is created.
-7. Do not count support conversations, career contacts or ordinary DMs as marketplace enquiries.
-
-## Acceptance checks
-
-- First contact by Buyer A about Listing X creates one enquiry.
-- Reopening the same chat or sending more messages does not create another enquiry or increment the listing counter.
-- Buyer B contacting Listing X creates a separate enquiry.
-- Buyer A contacting Listing Y creates a separate enquiry.
-- A vendor can only see enquiries for their own listings.
-- The enquiry opens the matching existing chat, not a new duplicate conversation.
-- Existing enquiry records remain intact.
-- No production deploy is included in this PR.
-
-## Implementation sequence
-
-- Inspect existing table migrations, triggers, RLS and chat creation flow.
-- Add only additive, backwards-compatible schema changes.
-- Wire the first Contact Seller action to create/find the enquiry and bind the conversation.
-- Add vendor dashboard UI and unread/new enquiry notifications.
-- Test multi-buyer, multi-listing, repeated-contact, permissions and support-chat exclusion scenarios.
+## Deployment safety
+- PR #42 migration has not been applied to production.
+- No production deployment has been triggered.
+- PR #42 remains stacked on PR #41 for combined preview testing.
