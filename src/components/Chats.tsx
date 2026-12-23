@@ -515,7 +515,12 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (error) throw error;
       setSelected(previous => previous ? { ...previous, ai_mode: data?.ai_mode || mode, assigned_agent_id: data?.assigned_agent_id || null } : previous);
       setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, ai_mode: data?.ai_mode || mode, assigned_agent_id: data?.assigned_agent_id || null } : item));
-      onNotice(mode === 'human_takeover' ? 'Human takeover is active. AI replies are disabled for this conversation.' : mode === 'paused' ? 'AI replies paused for this conversation.' : 'AI support resumed for this conversation.');
+      // The database writes the user-facing takeover notice in the same transaction
+      // as the mode change. Refresh this chat so the admin sees that notice immediately.
+      if (mode === 'human_takeover' && selected.ai_mode !== 'human_takeover') {
+        await loadMessages(selected.id);
+      }
+      onNotice(mode === 'human_takeover' ? 'Human takeover is active. The user has been notified in the chat.' : mode === 'paused' ? 'AI replies paused for this conversation.' : 'AI support resumed for this conversation.');
     } catch (error: any) { onNotice(error?.message || 'Could not update AI support controls.'); }
     finally { setBusy(false); }
   };
