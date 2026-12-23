@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
 
     const kycContext = kyc
       ? { status: kyc.status, admin_note: kyc.status === "rejected" ? kyc.admin_note : null }
-      : null;
+      : { status: "not_submitted", admin_note: null };
     const messages = (history || []).reverse().map((m: any) => ({
       role: m.sender_id === support.admin_id ? "assistant" : "user",
       content: String(m.body || "").slice(0, 4000),
