@@ -68,6 +68,19 @@ Deno.serve(async (req: Request) => {
     if (inboundError) throw inboundError;
     if (!inbound || !inbound.body?.trim()) return json({ skipped: true, reason: "No text message." });
 
+    // Basic per-member throttle protects the OpenAI key from accidental or abusive bursts.
+    const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
+    const { count: recentMessageCount, error: rateLimitError } = await admin
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("conversation_id", conversationId)
+      .eq("sender_id", memberId)
+      .gte("created_at", oneMinuteAgo);
+    if (rateLimitError) throw rateLimitError;
+    if ((recentMessageCount || 0) > 6) {
+      return json({ error: "Please wait a moment before sending another support message." }, 429);
+    }
+
     const [{ data: history, error: historyError }, { data: kyc, error: kycError }] = await Promise.all([
       admin.from("messages").select("id,sender_id,body,created_at")
         .eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(16),
