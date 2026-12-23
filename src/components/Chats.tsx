@@ -8,7 +8,7 @@ type Member = { id: string; username?: string | null; display_name?: string | nu
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
 type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
 type ChatProduct = ProductEnquiry & { description?: string; location?: string; contextType?: 'job'|'opportunity' };
-type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; disappearing_seconds?: number; other?: Member; preview?: ChatMessage; unread?: number };
+type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; disappearing_seconds?: number; other?: Member; preview?: ChatMessage; unread?: number; is_support_conversation?: boolean; ai_mode?: 'active'|'paused'|'human_takeover'; assigned_agent_id?: string | null };
 
 const displayName = (member?: Member | null) => member?.display_name || member?.username || 'Calabar member';
 const initials = (member?: Member | null) => displayName(member).trim().slice(0, 1).toUpperCase() || 'M';
@@ -146,11 +146,16 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     if (!userId) { setConversations([]); setLoading(false); return; }
     if (!inboxLoadedRef.current) setLoading(true);
     try {
+      if (!isAdmin) {
+        const { error: ensureError } = await supabase.rpc('ensure_fapreski_support_conversation');
+        if (ensureError) throw ensureError;
+      }
+      const supportQuery = supabase.from('admin_support_conversations').select('conversation_id,admin_id,member_id,ai_mode,assigned_agent_id').eq(isAdmin ? 'admin_id' : 'member_id', userId);
       const [{ data: rows, error }, { data: ownProfile, error: profileError }, { data: userStates, error: stateError }, { data: supportRows, error: supportError }] = await Promise.all([
         supabase.from('conversations').select('*').or('user_a.eq.' + userId + ',user_b.eq.' + userId).in('status', ['accepted', 'pending']).order('created_at', { ascending: false }).limit(150),
         supabase.from('profiles').select('message_privacy').eq('id', userId).maybeSingle(),
         supabase.from('conversation_user_state').select('conversation_id,cleared_at,deleted_at').eq('user_id', userId),
-        supabase.from('admin_support_conversations').select('conversation_id,admin_id,member_id').eq('member_id', userId),
+        supportQuery,
       ]);
       if (error) throw error;
       if (profileError) throw profileError;
@@ -201,12 +206,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const otherId = row.user_a === userId ? row.user_b : row.user_a;
         const support:any = supportMap.get(row.id);
         const original:any = memberMap.get(otherId);
+        const isSupport = !!support;
         const other = support && support.admin_id === otherId
           ? { ...original, id: otherId, display_name: 'FAPRESKI SUPPORT', username: 'fapreski_support', is_verified: true, verified_until: '2999-12-31T23:59:59.000Z', support_verified: true }
           : original;
-        return { ...row, other, preview: previewMap.get(row.id), unread: unreadMap.get(row.id) || 0 };
+        return { ...row, other, is_support_conversation: isSupport, ai_mode: support?.ai_mode || 'active', assigned_agent_id: support?.assigned_agent_id || null, preview: previewMap.get(row.id), unread: unreadMap.get(row.id) || 0 };
       }) as Conversation[];
-      next.sort((a, b) => Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
+      next.sort((a, b) => Number(!!b.is_support_conversation) - Number(!!a.is_support_conversation) || Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
       setConversations(next);
       const activeId = selectedConversationRef.current?.id;
       if (activeId) {
@@ -220,7 +226,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       inboxLoadedRef.current = true;
       setLoading(false);
     }
-  }, [userId, onNotice]);
+  }, [userId, onNotice, isAdmin]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true);
@@ -529,6 +535,18 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     }
   };
 
+  const setSupportAiMode = async (mode: 'active'|'paused'|'human_takeover') => {
+    if (!isAdmin || !selected?.is_support_conversation || busy) return;
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.rpc('admin_set_support_ai_mode', { p_conversation_id: selected.id, p_mode: mode, p_reason: mode === 'human_takeover' ? 'Human agent took over from the Admin Dashboard.' : null });
+      if (error) throw error;
+      setSelected(previous => previous ? { ...previous, ai_mode: data?.ai_mode || mode, assigned_agent_id: data?.assigned_agent_id || null } : previous);
+      setConversations(previous => previous.map(item => item.id === selected.id ? { ...item, ai_mode: data?.ai_mode || mode, assigned_agent_id: data?.assigned_agent_id || null } : item));
+      onNotice(mode === 'human_takeover' ? 'Human takeover is active. AI replies are disabled for this conversation.' : mode === 'paused' ? 'AI replies paused for this conversation.' : 'AI support resumed for this conversation.');
+    } catch (error: any) { onNotice(error?.message || 'Could not update AI support controls.'); }
+    finally { setBusy(false); }
+  };
   const sendMessage = async (event: FormEvent) => {
     event.preventDefault();
     if (!selected || !userId || busy) return;
@@ -562,6 +580,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // A database trigger creates the recipient notification atomically and securely.
       const image_display_url = imagePath ? (await supabase.storage.from('direct-messages').createSignedUrl(imagePath, 3600)).data?.signedUrl : undefined;
       setMessages(previous => [...previous, { ...sent, sender: { id: userId }, image_display_url } as ChatMessage]);
+      if (selected.is_support_conversation && !isAdmin && body) {
+        void supabase.functions.invoke('fapreski-support-ai', {
+          body: { conversation_id: selected.id, message_id: sent.id },
+        }).then(({ error: aiError }) => {
+          if (aiError) onNotice('Your message was sent. FAPRESKI AI Support is temporarily unavailable; a human support agent can still help.');
+        });
+      }
       setLastMessageSenderId(userId);
       // Sending a reply resolves all earlier incoming messages in this conversation.
       // Pending counts are based on message order, not read_at or whether the chat was opened.
@@ -788,13 +813,38 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       <div className={'chats-layout ' + (selected ? 'conversation-open' : '')}>
         <div className="chats-inbox">
           <div className="chat-list" onScroll={handleListScroll}>
+            {!loading && !isAdmin && tab === 'inbox' && !filteredConversations.some(item => item.is_support_conversation) && (
+              <button type="button" className="chat-list-item fapreski-support-pinned" onClick={async () => {
+                try {
+                  const { data: supportConversationId, error: ensureError } = await supabase.rpc('ensure_fapreski_support_conversation');
+                  if (ensureError) throw ensureError;
+                  if (!supportConversationId) throw new Error('FAPRESKI Support could not be opened. Please try again.');
+                  const { data: conversation, error: conversationError } = await supabase.from('conversations').select('*').eq('id', supportConversationId).single();
+                  if (conversationError) throw conversationError;
+                  const supportAdminId = conversation.user_a === userId ? conversation.user_b : conversation.user_a;
+                  const { data: supportProfile, error: supportProfileError } = await supabase.from('profiles').select('id,username,display_name,avatar_url').eq('id', supportAdminId).single();
+                  if (supportProfileError) throw supportProfileError;
+                  const supportMember = { ...supportProfile, display_name: 'FAPRESKI SUPPORT', username: 'fapreski_support', is_verified: true, verified_until: '2999-12-31T23:59:59.000Z', support_verified: true };
+                  const supportChat = { ...conversation, other: supportMember, is_support_conversation: true, ai_mode: 'active' as const, assigned_agent_id: null };
+                  setSelected(supportChat as Conversation);
+                  await loadMessages(supportConversationId);
+                  await loadInbox();
+                } catch (error: any) {
+                  onNotice(error?.message || 'FAPRESKI Support is temporarily unavailable. Please try again.');
+                }
+              }}>
+                <span className="chat-avatar fapreski-support-avatar"><ShieldCheck size={22}/></span>
+                <span className="chat-list-copy"><b><span className="chat-name-profile support-brand-name">FAPRESKI SUPPORT</span> <BadgeCheck size={14} className="support-verified-badge" aria-label="Verified account"/></b><small>Official FAPRESKI support · AI assistant</small></span>
+                <span className="chat-list-meta"><small>Support</small></span>
+              </button>
+            )}
             {loading ? <div className="chat-empty">Loading your conversations…</div> : filteredConversations.length ? filteredConversations.map(item => (
               <div key={item.id} role="button" tabIndex={0} className={'chat-list-item ' + (selected?.id === item.id ? 'selected' : '')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setSelected(item); }} onClick={() => setSelected(item)}>
                 <button type="button" className="chat-avatar chat-profile-open" onClick={event => { event.stopPropagation(); item.other?.id && onOpenProfile(item.other.id); }} aria-label={'Open ' + displayName(item.other) + ' profile'}>{item.other?.avatar_url ? <img src={item.other.avatar_url} alt=""/> : initials(item.other)}{item.other?.presence_visible && item.other.presence === 'online' && <i/>}</button>
                 <span className="chat-list-copy"><b><span className={'chat-name-profile '+(item.other?.support_verified?'support-brand-name':'')}>{item.other?.support_verified ? <>FAPRESKI SUPPORT</> : displayName(item.other)}</span> {(item.other?.support_verified || isAdminVerified(item.other)) && <BadgeCheck size={14} className={item.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{item.preview?.body || (item.preview?.image_url ? 'Photo' : item.status === 'pending' ? 'Message request' : 'Start the conversation')}</small></span>
                 <span className="chat-list-meta"><small>{formatDay(item.preview?.created_at || item.created_at)}</small>{!!item.unread && <i>{item.unread > 99 ? '99+' : item.unread}</i>}</span>
               </div>
-            )) : <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : (isAdmin ? 'All registered Fapreski members appear here.' : 'Start a conversation with someone you follow.')}</p></div>}
+            )) : (tab === 'requests' || isAdmin) ? <div className="chat-empty"><MessageCircle size={27}/><b>{tab === 'requests' ? 'No message requests' : 'No conversations yet'}</b><p>{tab === 'requests' ? 'Requests from people you do not follow will appear here.' : 'All registered Fapreski members appear here.'}</p></div> : null}
             {tab === 'inbox' && followedMembers.filter(member => !conversations.some(item => item.other?.id === member.id) && (!search.trim() || (displayName(member) + ' ' + String(member.username || '')).toLowerCase().includes(search.trim().toLowerCase()))).map(member => (
               <button type="button" key={'followed-' + member.id} className="chat-list-item chat-followed-start" onClick={() => void startConversation(member)}>
                 <span className="chat-avatar">{member.avatar_url ? <img src={member.avatar_url} alt=""/> : initials(member)}</span>
@@ -808,9 +858,17 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
           {selected ? <>
             <div className="chat-conversation-head">
               {isAdmin ? <button className="chat-back admin-chat-exit" onClick={() => { setActionOpen(false); setSelected(null); }} aria-label="Exit conversation"><X size={20}/></button> : <button className="chat-back" onClick={() => { const list = chatViewportRef.current?.querySelector('.chat-list') as HTMLElement | null; setComposeVisible((list?.scrollTop ?? lastListScroll.current) < 12); setSelected(null); }} aria-label="Back to inbox"><ArrowLeft size={19}/></button>}
-              <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b><span className={selected.other?.support_verified?'support-brand-name':''}>{selected.other?.support_verified ? <>FAPRESKI SUPPORT</> : displayName(selected.other)}</span> {(selected.other?.support_verified || isAdminVerified(selected.other)) && <BadgeCheck size={15} className={selected.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Fapreski member'}</small></span></button>
-              <div className="chat-more-wrap" ref={actionMenuRef}><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><label className="chat-disappearing-setting"><span>Disappearing messages</span><select disabled={busy} value={selected.disappearing_seconds || 0} onChange={event => void updateDisappearing(Number(event.target.value))}><option value={0}>Off</option><option value={86400}>24 hours</option><option value={604800}>7 days</option><option value={7776000}>90 days</option></select></label><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void clearConversation()}><X size={15}/> Clear conversation</button><button onClick={() => void blockMember()}><ShieldAlert size={15}/> Block messages</button><button className="chat-danger-action" onClick={() => void deleteConversation()}><X size={15}/> Delete conversation</button></div>}</div>
+              <button type="button" className="chat-recipient-identity chat-recipient-profile-button" onClick={() => selected.other?.id && onOpenProfile(selected.other.id)} aria-label={"Open " + displayName(selected.other) + " profile"}><span className="chat-recipient-avatar">{selected.other?.avatar_url ? <img src={selected.other.avatar_url} alt="" /> : initials(selected.other)}</span><span className="chat-recipient-profile-copy"><b><span className={selected.other?.support_verified?'support-brand-name':''}>{selected.other?.support_verified ? <>FAPRESKI SUPPORT</> : displayName(selected.other)}</span> {(selected.other?.support_verified || isAdminVerified(selected.other)) && <BadgeCheck size={15} className={selected.other?.support_verified?'support-verified-badge':'verified-badge'} aria-label="Verified account"/>}</b><small>{selected.other?.support_verified ? 'AI assistant · Human support available' : selected.other?.presence_visible && selected.other.presence === 'online' ? 'Online' : selected.other?.username ? '@' + selected.other.username : 'Fapreski member'}</small></span></button>
+              <div className="chat-more-wrap" ref={actionMenuRef}><button className="chat-back" onClick={() => setActionOpen(value => !value)} aria-label="Conversation actions"><MoreHorizontal size={20}/></button>{actionOpen && <div className="chat-action-menu"><label className="chat-disappearing-setting"><span>Disappearing messages</span><select disabled={busy} value={selected.disappearing_seconds || 0} onChange={event => void updateDisappearing(Number(event.target.value))}><option value={0}>Off</option><option value={86400}>24 hours</option><option value={604800}>7 days</option><option value={7776000}>90 days</option></select></label>{!selected.is_support_conversation && <><button onClick={() => void reportMember()}><ShieldAlert size={15}/> Report member</button><button onClick={() => void clearConversation()}><X size={15}/> Clear conversation</button><button onClick={() => void blockMember()}><ShieldAlert size={15}/> Block messages</button><button className="chat-danger-action" onClick={() => void deleteConversation()}><X size={15}/> Delete conversation</button></>}</div>}</div>
             </div>
+            {isAdmin && selected.is_support_conversation && <div className="support-ai-controls">
+              <div className="support-ai-status"><b>AI support: {selected.ai_mode === 'human_takeover' ? 'Human takeover' : selected.ai_mode === 'paused' ? 'Paused' : 'Active'}</b><small>{selected.ai_mode === 'human_takeover' ? 'AI is silent while a human agent handles this chat.' : selected.ai_mode === 'paused' ? 'Automated replies are paused.' : 'FAPRESKI AI can reply automatically.'}</small></div>
+              <div className="support-ai-actions">
+                {selected.ai_mode === 'human_takeover'
+                  ? <button type="button" className="primary-btn" disabled={busy} onClick={() => void setSupportAiMode('active')}>Return to AI</button>
+                  : <><button type="button" className="ghost-btn" disabled={busy} onClick={() => void setSupportAiMode(selected.ai_mode === 'paused' ? 'active' : 'paused')}>{selected.ai_mode === 'paused' ? 'Resume AI' : 'Pause AI'}</button><button type="button" className="primary-btn" disabled={busy} onClick={() => void setSupportAiMode('human_takeover')}>Take over</button></>}
+              </div>
+            </div>}
             {(selected.disappearing_seconds || 0) > 0 && <div className="chat-disappearing-banner">Disappearing messages are on. New messages disappear after {selected.disappearing_seconds === 86400 ? '24 hours' : selected.disappearing_seconds === 604800 ? '7 days' : '90 days'}.</div>}
              {activeProductContext && selected.other?.id === activeProductContext.vendor_owner_id && <div className="chat-product-context"><div className="chat-product-context-label">PRODUCT ENQUIRY</div><div className="chat-product-context-row">{activeProductContext.image && <img src={activeProductContext.image} alt={activeProductContext.title}/>}<div><b>{activeProductContext.title}</b><strong>{activeProductContext.price}</strong><small>Seller: {activeProductContext.vendor || displayName(selected.other)}</small></div></div><p>Your message is ready. Send it to ask the seller whether this product is available.</p></div>}
             {selected.status === 'pending' && selected.requested_by !== userId && <div className="chat-request-banner"><b>Message request</b><p>Accept this request to reply and continue the conversation.</p><div><button className="primary-btn" disabled={busy} onClick={() => void respondToRequest(true)}><Check size={15}/> Accept</button><button className="ghost-btn" disabled={busy} onClick={() => void respondToRequest(false)}>Decline</button></div></div>}
