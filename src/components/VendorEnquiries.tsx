@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 type Enquiry = {
   id: string; vendor_id: string; customer_id: string; listing_id: string | null;
   conversation_id: string | null; message: string | null; status: string; created_at: string;
-  listing?: any; customer?: any;
+  listing?: any; customer?: any; legacyCount?: number;
 };
 
 export default function VendorEnquiries({ userId, onNotice, onOpenConversation }: {
@@ -41,9 +41,22 @@ export default function VendorEnquiries({ userId, onNotice, onOpenConversation }
       if (profileResult.error) throw profileResult.error;
       const listingMap = new Map((listingResult.data || []).map((item: any) => [item.id, item]));
       const profileMap = new Map((profileResult.data || []).map((item: any) => [item.id, item]));
-      setRows((enquiries || []).map((item: any) => ({
-        ...item, listing: listingMap.get(item.listing_id), customer: profileMap.get(item.customer_id),
-      })));
+      const mapped = (enquiries || []).map((item: any) => ({
+        ...item, listing: listingMap.get(item.listing_id), customer: profileMap.get(item.customer_id), legacyCount: 1,
+      })) as Enquiry[];
+      const grouped = new Map<string, Enquiry>();
+      for (const item of mapped) {
+        const key = item.listing_id ? item.customer_id + ':' + item.listing_id : 'general:' + item.id;
+        const existing = grouped.get(key);
+        if (!existing) { grouped.set(key, item); continue; }
+        existing.legacyCount = (existing.legacyCount || 1) + 1;
+        if (!existing.conversation_id && item.conversation_id) existing.conversation_id = item.conversation_id;
+        if (Date.parse(item.created_at) > Date.parse(existing.created_at)) {
+          existing.created_at = item.created_at;
+          existing.message = item.message || existing.message;
+        }
+      }
+      setRows([...grouped.values()]);
     } catch (error: any) {
       onNotice(error?.message || 'Could not load seller enquiries.');
     } finally { setLoading(false); }
@@ -96,7 +109,7 @@ export default function VendorEnquiries({ userId, onNotice, onOpenConversation }
           <span className={'vendor-enquiry-status status-'+row.status}>{row.status}</span>
         </div>
         <div className="vendor-enquiry-product"><b>{row.listing?.title || 'Marketplace listing'}</b>{row.listing?.price_ngn != null && <span>₦{Number(row.listing.price_ngn).toLocaleString('en-NG')}</span>}</div>
-        <p className="vendor-enquiry-message">{row.message || 'Customer contacted you about this listing.'}</p>
+        <p className="vendor-enquiry-message">{row.message || 'Customer contacted you about this listing.'}</p>{(row.legacyCount || 1) > 1 && <small className="muted">{row.legacyCount} earlier enquiry records are grouped here; original history is preserved.</small>}
         <div className="vendor-enquiry-actions">
           {row.conversation_id ? <button className="primary-btn" onClick={() => onOpenConversation(row.conversation_id!)}><MessageCircle size={16}/> Open conversation</button> : <span className="muted">No linked conversation</span>}
           {row.status !== 'closed' && <button className="ghost-btn" disabled={updating === row.id} onClick={() => void closeEnquiry(row)}>{updating === row.id ? 'Updating…' : <><CheckCircle2 size={16}/> Mark closed</>}</button>}
