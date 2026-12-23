@@ -15,7 +15,7 @@ create unique index if not exists vendor_enquiries_customer_listing_unique
 -- Keep the newer timestamp-aware trigger and remove the duplicate legacy increment.
 drop trigger if exists increment_listing_enquiries on public.vendor_enquiries;
 
-create or replace function public.create_vendor_enquiry_from_listing_message()
+create or replace function public.sync_vendor_enquiry_from_message()
 returns trigger
 language plpgsql
 security definer
@@ -26,8 +26,22 @@ declare
   v_owner_id uuid;
   v_buyer_id uuid;
   v_listing_title text;
+  v_existing_enquiry_id uuid;
 begin
-  if new.conversation_id is null or new.listing_id is null then
+  if new.conversation_id is null then
+    return new;
+  end if;
+
+  -- A vendor's reply updates the existing enquiry; it never creates a new one.
+  update public.vendor_enquiries e
+  set status = 'responded'
+  from public.vendors v
+  where e.conversation_id = new.conversation_id
+    and v.id = e.vendor_id
+    and v.owner_id = new.sender_id
+    and e.status = 'new';
+
+  if new.listing_id is null then
     return new;
   end if;
 
@@ -72,10 +86,11 @@ begin
 end;
 $$;
 
-revoke all on function public.create_vendor_enquiry_from_listing_message() from public, anon, authenticated;
+revoke all on function public.sync_vendor_enquiry_from_message() from public, anon, authenticated;
 
 drop trigger if exists create_vendor_enquiry_from_listing_message on public.messages;
-create trigger create_vendor_enquiry_from_listing_message
+drop trigger if exists sync_vendor_enquiry_from_message on public.messages;
+create trigger sync_vendor_enquiry_from_message
 after insert on public.messages
 for each row
 when (new.conversation_id is not null and new.listing_id is not null)
@@ -84,3 +99,58 @@ execute function public.create_vendor_enquiry_from_listing_message();
 create index if not exists vendor_enquiries_conversation_idx
   on public.vendor_enquiries(conversation_id)
   where conversation_id is not null;
+
+
+-- Replace two legacy seller-notification triggers with one notification that
+-- opens the actual conversation. This prevents duplicate alerts and dead WhatsApp links.
+drop trigger if exists notify_listing_enquiry_after_insert on public.vendor_enquiries;
+drop trigger if exists vendor_enquiry_notify_seller on public.vendor_enquiries;
+drop trigger if exists notify_vendor_enquiry_once on public.vendor_enquiries;
+
+create or replace function public.notify_vendor_enquiry_once()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_owner_id uuid;
+  v_listing_title text;
+  v_buyer_name text;
+begin
+  select v.owner_id, l.title
+    into v_owner_id, v_listing_title
+  from public.vendors v
+  left join public.listings l on l.id = new.listing_id
+  where v.id = new.vendor_id;
+
+  if v_owner_id is null or v_owner_id = new.customer_id then
+    return new;
+  end if;
+
+  select coalesce(nullif(trim(p.display_name), ''), nullif(trim(p.username), ''), 'A FAPRESKI member')
+    into v_buyer_name
+  from public.profiles p
+  where p.id = new.customer_id;
+
+  insert into public.notifications(user_id, actor_id, kind, title, body, target_url)
+  values (
+    v_owner_id,
+    new.customer_id,
+    'listing_enquiry',
+    'New marketplace enquiry',
+    coalesce(v_buyer_name, 'A FAPRESKI member') || ' is interested in ' || coalesce(v_listing_title, 'your listing') || '. Open the conversation to reply.',
+    case when new.conversation_id is not null
+      then 'chat://' || new.conversation_id::text
+      else 'listing://' || coalesce(new.listing_id::text, '')
+    end
+  );
+
+  return new;
+end;
+$$;
+
+revoke all on function public.notify_vendor_enquiry_once() from public, anon, authenticated;
+create trigger notify_vendor_enquiry_once
+after insert on public.vendor_enquiries
+for each row execute function public.notify_vendor_enquiry_once();
