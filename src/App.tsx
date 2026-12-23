@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { auth, api, uploadImage, supabase, cartApi } from './lib/supabase';
 import Chats from './components/Chats';
 import Careers from './components/Careers';
+import TermsOfService from './components/TermsOfService';
 import {
   Search,
   Send,
@@ -211,6 +212,7 @@ export default function App() {
   const [postImagePreview, setPostImagePreview] = useState('');
   const [showProfile, setShowProfile] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
   const [profile, setProfile] = useState<any>({username:'',display_name:'',full_name:'',bio:'',avatar_url:'',city:'Calabar',state:'Cross River'});
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showCart, setShowCart] = useState(false);
@@ -321,7 +323,7 @@ export default function App() {
     const channel=supabase.channel('calabar-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+id},()=>{void refresh();}).subscribe();
     return ()=>{live=false;void supabase.removeChannel(channel);};
   },[user?.userId,user?.id,memberPanel]);
-  const overlayStates = { showAuth, showProfile, showAbout, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
+  const overlayStates = { showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
   const previousOverlayRef = useRef<Record<string, boolean>>({});
   useEffect(() => {
     const previous = previousOverlayRef.current;
@@ -331,6 +333,7 @@ export default function App() {
     if (newlyOpened !== 'showAuth') setShowAuth(false);
     if (newlyOpened !== 'showProfile') setShowProfile(false);
     if (newlyOpened !== 'showAbout') setShowAbout(false);
+    if (newlyOpened !== 'showTerms') setShowTerms(false);
     if (newlyOpened !== 'showListingForm') setShowListingForm(false);
     if (newlyOpened !== 'showPostForm') setShowPostForm(false);
     if (newlyOpened !== 'showGroupForm') setShowGroupForm(false);
@@ -344,10 +347,10 @@ export default function App() {
     if (newlyOpened !== 'selectedPost') setSelectedPost(null);
     if (newlyOpened !== 'myGroupsOpen') setMyGroupsOpen(false);
     setMemberPanel(null);
-  }, [showAuth, showProfile, showAbout, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile, selectedListing, selectedPost, myGroupsOpen]);
-  useEffect(()=>{const anyModal=showAuth||showProfile||showAbout||showListingForm||showPostForm||showGroupForm||showGroupComposer||showPollForm||showCart||showPeople||showAdmin||showSubscriptions||showUserSupportChat||showKycGate||!!publicProfile||!!selectedListing||!!selectedPost||!!reportTarget||myGroupsOpen;document.body.style.overflow=anyModal?'hidden':'';const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowUserSupportChat(false);setShowKycGate(false);setPublicProfile(null);setSelectedListing(null);setSelectedPost(null);setReportTarget(null);setMyGroupsOpen(false);}};window.addEventListener('keydown',onKey);return()=>{document.body.style.overflow='';window.removeEventListener('keydown',onKey);};},[showAuth,showProfile,showAbout,showListingForm,showPostForm,showGroupForm,showGroupComposer,showPollForm,showCart,showPeople,showAdmin,showSubscriptions,showUserSupportChat,showKycGate,publicProfile,selectedListing,selectedPost,reportTarget,myGroupsOpen]);
+  }, [showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile, selectedListing, selectedPost, myGroupsOpen]);
+  useEffect(()=>{const anyModal=showAuth||showProfile||showAbout||showTerms||showListingForm||showPostForm||showGroupForm||showGroupComposer||showPollForm||showCart||showPeople||showAdmin||showSubscriptions||showUserSupportChat||showKycGate||!!publicProfile||!!selectedListing||!!selectedPost||!!reportTarget||myGroupsOpen;document.body.style.overflow=anyModal?'hidden':'';const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowTerms(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowUserSupportChat(false);setShowKycGate(false);setPublicProfile(null);setSelectedListing(null);setSelectedPost(null);setReportTarget(null);setMyGroupsOpen(false);}};window.addEventListener('keydown',onKey);return()=>{document.body.style.overflow='';window.removeEventListener('keydown',onKey);};},[showAuth,showProfile,showAbout,showTerms,showListingForm,showPostForm,showGroupForm,showGroupComposer,showPollForm,showCart,showPeople,showAdmin,showSubscriptions,showUserSupportChat,showKycGate,publicProfile,selectedListing,selectedPost,reportTarget,myGroupsOpen]);
   useEffect(()=>{
-    setSelectedListing(null);setSelectedPost(null);setPublicProfile(null);setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowGroupActionMenu(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowKycGate(false);setMyGroupsOpen(false);setMemberPanel(null);setMenuOpen(false);
+    setSelectedListing(null);setSelectedPost(null);setPublicProfile(null);setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowTerms(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowGroupActionMenu(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowKycGate(false);setMyGroupsOpen(false);setMemberPanel(null);setMenuOpen(false);
     // Start each section at its beginning instead of carrying over the previous section's scroll position.
     window.scrollTo({top:0,left:0,behavior:'auto'});
     document.documentElement.scrollTop=0;
@@ -1798,6 +1801,7 @@ export default function App() {
           <footer className="about-page-footer"><span>© 2026 Calabar Connect City</span><span>Built for local discovery across Nigeria.</span></footer>
         </main>
       )}
+      {showTerms && <TermsOfService onBack={() => setShowTerms(false)} />}
       {showAuth && (
         <div className="modal-backdrop" onClick={() => setShowAuth(false)}>
           <div className="modal auth-modal" onClick={e => e.stopPropagation()}>
@@ -2041,8 +2045,9 @@ export default function App() {
       </nav>
       <footer className="site-footer">
         <div className="site-footer-copy"><span>© 2026 Calabar Connect City</span><span>Built for local discovery across Nigeria.</span></div>
-        <nav className="site-footer-links" aria-label="About and contact">
+        <nav className="site-footer-links" aria-label="Platform information and contact">
           <button type="button" onClick={() => setShowAbout(true)}>About</button>
+          <button type="button" onClick={() => setShowTerms(true)}>Terms of Service</button>
           <a href="mailto:Princewillobongha@gmail.com">Contact</a>
           <button type="button" onClick={() => setNotice('Safety first: report suspicious listings and never share your passwords or one-time codes.')}>Safety & trust</button>
         </nav>
