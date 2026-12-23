@@ -1,7 +1,7 @@
 {
-  "name": "Calabar Connect City",
-  "short_name": "Calabar Connect",
-  "description": "Discover local businesses, products, jobs and community groups in Calabar, Cross River State.",
+  "name": "Fapreski",
+  "short_name": "Fapreski",
+  "description": "Discover businesses, products, jobs, services and community groups across Nigeria.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
