@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { auth, api, uploadImage, supabase, cartApi } from './lib/supabase';
 import Chats from './components/Chats';
 import VendorEnquiries from './components/VendorEnquiries';
+import NewUserOnboarding from './components/NewUserOnboarding';
 import Careers from './components/Careers';
 import TermsOfService from './components/TermsOfService';
 import {
@@ -129,6 +130,7 @@ function shuffleList<T>(items: T[]): T[] {
 }
 export default function App() {
   const [user, setUser] = useState<any>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const isAdmin = (user?.email || '').toLowerCase() === 'princewillobongha@gmail.com';
   const [, setLoading] = useState(true);
   const [listings, setListings] = useState<Listing[]>([]);
@@ -140,6 +142,16 @@ export default function App() {
   const [active, setActive] = useState('Discover');
   const [hasVendorAccount, setHasVendorAccount] = useState(false);
   const [openConversationId, setOpenConversationId] = useState('');
+  useEffect(() => {
+    const id = user?.userId || user?.id;
+    if (!id) { setShowOnboarding(false); return; }
+    let live = true;
+    void supabase.from('profiles').select('onboarding_required,onboarding_completed_at').eq('id', id).maybeSingle().then(({data,error}) => {
+      if (!live || error) return;
+      setShowOnboarding(data?.onboarding_required === true && !data?.onboarding_completed_at);
+    });
+    return () => { live = false; };
+  }, [user?.userId, user?.id]);
   useEffect(() => {
     const ownerId = user?.userId || user?.id;
     if (!ownerId) { setHasVendorAccount(false); return; }
@@ -336,7 +348,7 @@ export default function App() {
     const channel=supabase.channel('calabar-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+id},()=>{void refresh();}).subscribe();
     return ()=>{live=false;void supabase.removeChannel(channel);};
   },[user?.userId,user?.id,memberPanel]);
-  const overlayStates = { showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
+  const overlayStates = { showOnboarding, showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
   const previousOverlayRef = useRef<Record<string, boolean>>({});
   useEffect(() => {
     const previous = previousOverlayRef.current;
@@ -360,8 +372,8 @@ export default function App() {
     if (newlyOpened !== 'selectedPost') setSelectedPost(null);
     if (newlyOpened !== 'myGroupsOpen') setMyGroupsOpen(false);
     setMemberPanel(null);
-  }, [showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile, selectedListing, selectedPost, myGroupsOpen]);
-  useEffect(()=>{const anyModal=showAuth||showProfile||showAbout||showTerms||showListingForm||showPostForm||showGroupForm||showGroupComposer||showPollForm||showCart||showPeople||showAdmin||showSubscriptions||showUserSupportChat||showKycGate||!!publicProfile||!!selectedListing||!!selectedPost||!!reportTarget||myGroupsOpen;document.body.style.overflow=anyModal?'hidden':'';const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowTerms(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowUserSupportChat(false);setShowKycGate(false);setPublicProfile(null);setSelectedListing(null);setSelectedPost(null);setReportTarget(null);setMyGroupsOpen(false);}};window.addEventListener('keydown',onKey);return()=>{document.body.style.overflow='';window.removeEventListener('keydown',onKey);};},[showAuth,showProfile,showAbout,showTerms,showListingForm,showPostForm,showGroupForm,showGroupComposer,showPollForm,showCart,showPeople,showAdmin,showSubscriptions,showUserSupportChat,showKycGate,publicProfile,selectedListing,selectedPost,reportTarget,myGroupsOpen]);
+  }, [showOnboarding, showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile, selectedListing, selectedPost, myGroupsOpen]);
+  useEffect(()=>{const anyModal=showOnboarding||showAuth||showProfile||showAbout||showTerms||showListingForm||showPostForm||showGroupForm||showGroupComposer||showPollForm||showCart||showPeople||showAdmin||showSubscriptions||showUserSupportChat||showKycGate||!!publicProfile||!!selectedListing||!!selectedPost||!!reportTarget||myGroupsOpen;document.body.style.overflow=anyModal?'hidden':'';const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowTerms(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowUserSupportChat(false);setShowKycGate(false);setPublicProfile(null);setSelectedListing(null);setSelectedPost(null);setReportTarget(null);setMyGroupsOpen(false);}};window.addEventListener('keydown',onKey);return()=>{document.body.style.overflow='';window.removeEventListener('keydown',onKey);};},[showAuth,showProfile,showAbout,showTerms,showListingForm,showPostForm,showGroupForm,showGroupComposer,showPollForm,showCart,showPeople,showAdmin,showSubscriptions,showUserSupportChat,showKycGate,publicProfile,selectedListing,selectedPost,reportTarget,myGroupsOpen]);
   useEffect(()=>{
     setSelectedListing(null);setSelectedPost(null);setPublicProfile(null);setShowAuth(false);setShowProfile(false);setShowAbout(false);setShowTerms(false);setShowListingForm(false);setShowPostForm(false);setShowGroupForm(false);setShowGroupComposer(false);setShowPollForm(false);setShowGroupActionMenu(false);setShowCart(false);setShowPeople(false);setShowAdmin(false);setShowSubscriptions(false);setShowKycGate(false);setMyGroupsOpen(false);setMemberPanel(null);setMenuOpen(false);
     // Start each section at its beginning instead of carrying over the previous section's scroll position.
@@ -818,6 +830,22 @@ export default function App() {
     if(!/^[a-z0-9][a-z0-9_]{1,18}[a-z0-9]$/.test(username)){setUsernameStatus('Please correct your username before saving.');setNotice('Username must be 3–20 characters using lowercase letters, numbers, and underscores, and cannot start or end with an underscore.');return;}
     try{const {data:existing,error:checkError}=await supabase.from('profiles').select('id').eq('username',username).maybeSingle();const selfId=user?.userId||user?.id;if(!checkError&&existing&&existing.id!==selfId){setUsernameStatus('That username is already taken.');setNotice('That username is already taken. Choose a suggested username or try another.');return;}const r=await api.post('/api/profile',{...profile,location:[profile.city,profile.state].filter(Boolean).join(', '),username});setProfile(r.data.item);setUser((u:any)=>({...u,name:r.data.item.display_name,username:r.data.item.username,avatar_url:r.data.item.avatar_url,city:r.data.item.city,state:r.data.item.state,location:r.data.item.location}));setUsernameStatus('');setUsernameSuggestions([]);setShowProfile(false);setNotice('Profile saved.');}catch(e:any){const message=e?.message||'Could not save profile.';if(/username|unique|duplicate|already exists/i.test(message)){setUsernameStatus('That username may already be taken. Try a suggested alternative.');const base=username.slice(0,15);setUsernameSuggestions([base+'_ng',base+'_01',base+'2026'].filter(x=>x.length<=20));setNotice('That username may already be in use. Choose another one.');}else setNotice(message);}
   };
+  const saveOnboardingProfile = async (draft:any) => {
+    const location = [draft.city, draft.state].filter(Boolean).join(', ');
+    const result = await api.post('/api/profile', { ...draft, location });
+    const saved = result.data?.item;
+    if (!saved) throw new Error('Your profile could not be saved. Please try again.');
+    setUser((current:any) => ({ ...current, name: saved.display_name, username: saved.username, bio: saved.bio || '', avatar_url: saved.avatar_url || '', city: saved.city || '', state: saved.state || '', location: saved.location || '' }));
+  };
+  const finishOnboarding = async (path:'explore'|'seller', goToKyc:boolean) => {
+    const id = user?.userId || user?.id;
+    if (!id) throw new Error('Please sign in again to finish setup.');
+    const { error } = await supabase.from('profiles').update({ onboarding_required:false, onboarding_completed_at:new Date().toISOString(), onboarding_path:path, updated_at:new Date().toISOString() }).eq('id', id);
+    if (error) throw error;
+    setShowOnboarding(false);
+    setNotice(path === 'seller' ? (goToKyc ? 'Your profile is ready. Complete KYC to unlock seller publishing.' : 'Your seller setup is saved. Complete KYC whenever you are ready.') : 'Welcome to FAPRESKI. Start exploring!');
+    if (goToKyc) setActive('KYC');
+  };
   const refreshMemberRestrictions = async (id:string) => {
     const r=await api.get('/api/admin/restrictions?user_id='+encodeURIComponent(id));
     return r.data?.items||[];
@@ -1172,6 +1200,7 @@ export default function App() {
   const reviewKyc = async (decision:'approved'|'rejected') => {if(!isAdmin||!selectedAdminKyc||adminKycBusy)return;if(decision==='rejected'&&!adminKycNote.trim()){setNotice('Add a short reason before declining KYC.');return;}setAdminKycBusy(true);try{const uid=user.userId||user.id;const {data,error}=await supabase.from('kyc_submissions').update({status:decision,admin_note:adminKycNote.trim()||null,reviewed_by:uid,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',selectedAdminKyc.id).select('*').single();if(error)throw error;const title=decision==='approved'?'KYC approved — you can now list':'KYC needs an update';const body=decision==='approved'?'Your Fapreski KYC has been approved. You can now publish marketplace listings.':'Your KYC was not approved yet. Open KYC to review the admin note and resubmit.';const {error:ne}=await supabase.from('notifications').insert({user_id:selectedAdminKyc.user_id,actor_id:uid,kind:decision==='approved'?'kyc_approved':'kyc_rejected',title,body,target_url:'kyc://status'});if(ne)throw ne;setAdminKycItems(items=>items.map(x=>x.id===data.id?data:x));setSelectedAdminKyc(data);setNotice(decision==='approved'?'KYC approved and the member has been notified.':'KYC declined and the member has been notified.');}catch(e:any){setNotice(e?.message||'Could not update the KYC decision.');}finally{setAdminKycBusy(false);}};
   return (
     <div className={`app-shell ${active === 'Marketplace' ? 'marketplace-active' : ''}`}>
+      {showOnboarding && user && <NewUserOnboarding displayName={user.name || ''} username={user.username || ''} bio={user.bio || ''} avatarUrl={user.avatar_url || ''} onSaveProfile={saveOnboardingProfile} onUploadAvatar={uploadImage} onFinish={finishOnboarding} />}
       <header className="topbar">
         <a className="brand brand-logo-only" href="#home" aria-label="Fapreski home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark">Fapreski</span></a>
   
