@@ -226,7 +226,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       inboxLoadedRef.current = true;
       setLoading(false);
     }
-  }, [userId, onNotice]);
+  }, [userId, onNotice, isAdmin]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true);
