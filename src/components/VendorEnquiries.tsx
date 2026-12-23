@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MessageCircle, RefreshCw, Store, CheckCircle2, Clock3, Inbox } from 'lucide-react';
+import { MessageCircle, RefreshCw, Store, CheckCircle2, Inbox } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type Enquiry = {
@@ -79,12 +79,12 @@ export default function VendorEnquiries({ userId, onNotice, onOpenConversation }
     </div>
     <div className="vendor-enquiry-stats">
       <div><span>Total enquiries</span><b>{counts.all}</b></div>
-      <div><span>New</span><b>{counts.new}</b></div>
+      <div><span>New / Pending</span><b>{counts.new}</b></div>
       <div><span>Responded</span><b>{counts.responded}</b></div>
       <div><span>Closed</span><b>{counts.closed}</b></div>
     </div>
     <div className="vendor-enquiry-filters">
-      {(['all','new','responded','closed'] as const).map(value => <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{value === 'all' ? 'All' : value[0].toUpperCase()+value.slice(1)} <span>{counts[value]}</span></button>)}
+      {(['all','new','responded','closed'] as const).map(value => <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{value === 'all' ? 'All' : value === 'new' ? 'New / Pending' : value[0].toUpperCase()+value.slice(1)} <span>{counts[value]}</span></button>)}
     </div>
     {loading ? <div className="empty-state"><RefreshCw size={24}/><p>Loading enquiries…</p></div>
       : !rows.length ? <div className="empty-state"><Store size={28}/><h3>No enquiries yet</h3><p>When customers contact you from a product listing, their enquiry will appear here.</p></div>
