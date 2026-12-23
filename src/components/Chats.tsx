@@ -16,7 +16,7 @@ const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeStrin
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
 
-export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void }) {
+export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false, openConversationId, onConversationOpened }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void; openConversationId?: string; onConversationOpened?: () => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [lastMessageSenderId, setLastMessageSenderId] = useState<string | null>(null);
@@ -101,25 +101,16 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const sellerId = productEnquiry.vendor_owner_id;
       if (!sellerId || sellerId === userId) { onNotice('You cannot contact yourself about your own listing.'); onProductEnquiryHandled?.(); return; }
       try {
-        const [{ data: seller, error: sellerError }, { data: existing, error: existingError }] = await Promise.all([
-          supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible,message_privacy').eq('id', sellerId).single(),
-          supabase.from('conversations').select('*').or('and(user_a.eq.' + userId + ',user_b.eq.' + sellerId + '),and(user_a.eq.' + sellerId + ',user_b.eq.' + userId + ')').maybeSingle()
-        ]);
+        const { data: seller, error: sellerError } = await supabase.from('profiles')
+          .select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible')
+          .eq('id', sellerId).single();
         if (sellerError) throw sellerError;
-        if (existingError) throw existingError;
-        let conversation = existing;
-        if (conversation?.status === 'declined') throw new Error('This seller declined the earlier message request. They must start a new conversation.');
-        if (!conversation) {
-          const { data: follows, error: followError } = await supabase.from('community_follows').select('follower_id').eq('follower_id', sellerId).eq('followed_id', userId).maybeSingle();
-          if (followError) throw followError;
-          const privacy = seller.message_privacy || 'everyone';
-          const direct = !!follows;
-          if (privacy === 'nobody' || (!direct && privacy === 'following')) throw new Error('This seller is not accepting new message requests right now.');
-          const [user_a, user_b] = [userId, sellerId].sort();
-          const { data: created, error: createError } = await supabase.from('conversations').insert({ user_a, user_b, requested_by: userId, status: direct ? 'accepted' : 'pending' }).select('*').single();
-          if (createError) throw createError;
-          conversation = created;
-        }
+        // Use the guarded database RPC for both creating and restoring a seller chat.
+        // This keeps privacy, block and participant checks in one authoritative path.
+        const { data: conversationId, error: openError } = await supabase.rpc('open_or_restore_direct_conversation', { p_recipient_id: sellerId });
+        if (openError) throw openError;
+        const { data: conversation, error: conversationError } = await supabase.from('conversations').select('*').eq('id', conversationId).single();
+        if (conversationError) throw conversationError;
         if (cancelled) return;
         setActiveProductContext(productEnquiry);
         setPendingProductMessage(true);
@@ -229,6 +220,15 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       setLoading(false);
     }
   }, [userId, onNotice, isAdmin]);
+
+  useEffect(() => {
+    if (!openConversationId || !conversations.length) return;
+    const conversation = conversations.find(item => item.id === openConversationId);
+    if (!conversation) return;
+    setTab('inbox');
+    setSelected(conversation);
+    onConversationOpened?.();
+  }, [openConversationId, conversations, onConversationOpened]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
     setMessagesLoading(true);
@@ -487,49 +487,19 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         setTab('inbox');
         return;
       }
-      const pairFilter = 'and(user_a.eq.' + userId + ',user_b.eq.' + member.id + '),and(user_a.eq.' + member.id + ',user_b.eq.' + userId + ')';
-      const { data: existing, error: existingError } = await supabase.from('conversations').select('*').or(pairFilter).maybeSingle();
-      if (existingError) throw existingError;
-      if (existing) {
-        if (existing.status === 'declined') throw new Error('This message request was declined. The other member must start a new chat.');
-        // Restore the member's own deleted inbox entry and its history.
-        // The database still enforces the recipient-turn rule for sending.
-        const { error: restoreError } = await supabase.rpc('restore_direct_conversation', {
-          p_conversation_id: existing.id,
-        });
-        if (restoreError) throw restoreError;
-        // Refresh inbox state first so the restored clear timestamp is available
-        // before the conversation screen calculates whether a reply is due.
-        await loadInbox();
-        setSelected({ ...existing, other: member });
-        setComposeOpen(false);
-        setTab('inbox');
-        return;
-      }
-      const { data: recipient, error: recipientError } = await supabase.from('profiles').select('message_privacy').eq('id', member.id).single();
-      if (recipientError) throw recipientError;
-      const { data: follows, error: followsError } = await supabase.from('community_follows').select('follower_id').eq('follower_id', member.id).eq('followed_id', userId).maybeSingle();
-      if (followsError) throw followsError;
-      const canMessageDirectly = !!follows;
-      const recipientPrivacy = recipient?.message_privacy || 'everyone';
-      const recipientFollowsRequester = !!follows;
-      const canRequest = recipientPrivacy === 'everyone' || (recipientPrivacy === 'following' && recipientFollowsRequester);
-      if (recipientPrivacy === 'nobody') {
-        throw new Error('This member is not accepting new conversations.');
-      }
-      if (!canMessageDirectly && !canRequest) {
-        throw new Error('This member only accepts requests from people they follow.');
-      }
-      const [user_a, user_b] = [userId, member.id].sort();
-      const { data: created, error: createError } = await supabase.from('conversations').insert({
-        user_a, user_b, requested_by: userId, status: canMessageDirectly ? 'accepted' : 'pending',
-      }).select('*').single();
-      if (createError) throw createError;
-      setSelected({ ...created, other: member });
+      // One guarded RPC handles new chats and restoring a deleted inbox entry.
+      // It enforces recipient privacy and blocks before writing the conversation.
+      const { data: conversationId, error: openError } = await supabase.rpc('open_or_restore_direct_conversation', {
+        p_recipient_id: member.id,
+      });
+      if (openError) throw openError;
+      const { data: conversation, error: conversationError } = await supabase.from('conversations').select('*').eq('id', conversationId).single();
+      if (conversationError) throw conversationError;
+      setSelected({ ...conversation, other: member });
       setComposeOpen(false);
       setTab('inbox');
       await loadInbox();
-      if (!canMessageDirectly) onNotice('Message request created. Send your first message to introduce yourself.');
+      if (conversation.status === 'pending') onNotice('Message request created. Send your first message to introduce yourself.');
     } catch (error: any) {
       onNotice(error?.message || 'Could not start this conversation.');
     } finally {
