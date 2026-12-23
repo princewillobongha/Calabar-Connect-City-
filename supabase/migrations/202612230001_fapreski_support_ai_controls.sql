@@ -146,3 +146,74 @@ $$;
 
 revoke all on function public.ensure_fapreski_support_conversation() from public, anon;
 grant execute on function public.ensure_fapreski_support_conversation() to authenticated;
+
+-- Record each inbound member message once and atomically gate AI replies against takeover.
+create table if not exists public.support_ai_replies (
+  inbound_message_id uuid primary key references public.messages(id) on delete cascade,
+  ai_message_id uuid not null unique references public.messages(id) on delete cascade,
+  conversation_id uuid not null references public.admin_support_conversations(conversation_id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.support_ai_replies enable row level security;
+revoke all on public.support_ai_replies from anon, authenticated;
+grant select, insert, update, delete on public.support_ai_replies to service_role;
+
+create or replace function public.insert_fapreski_ai_reply(
+  p_conversation_id uuid,
+  p_member_id uuid,
+  p_inbound_message_id uuid,
+  p_body text
+) returns uuid
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $$
+declare
+  v_support public.admin_support_conversations;
+  v_inbound public.messages;
+  v_ai_message_id uuid;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Service role required.';
+  end if;
+  if p_body is null or length(trim(p_body)) < 1 or length(p_body) > 4000 then
+    raise exception 'AI reply must contain between 1 and 4000 characters.';
+  end if;
+
+  select * into v_support
+  from public.admin_support_conversations
+  where conversation_id = p_conversation_id and member_id = p_member_id
+  for update;
+
+  if not found or v_support.ai_mode <> 'active' then
+    return null;
+  end if;
+
+  if exists (select 1 from public.support_ai_replies where inbound_message_id = p_inbound_message_id) then
+    return null;
+  end if;
+
+  select * into v_inbound
+  from public.messages
+  where id = p_inbound_message_id
+    and conversation_id = p_conversation_id
+    and sender_id = p_member_id;
+
+  if not found then
+    raise exception 'Member message not found in this support conversation.';
+  end if;
+
+  insert into public.messages (conversation_id, sender_id, body)
+  values (p_conversation_id, v_support.admin_id, trim(p_body))
+  returning id into v_ai_message_id;
+
+  insert into public.support_ai_replies (inbound_message_id, ai_message_id, conversation_id)
+  values (p_inbound_message_id, v_ai_message_id, p_conversation_id);
+
+  return v_ai_message_id;
+end;
+$$;
+
+revoke all on function public.insert_fapreski_ai_reply(uuid, uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.insert_fapreski_ai_reply(uuid, uuid, uuid, text) to service_role;
