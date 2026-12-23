@@ -5513,3 +5513,38 @@ html.dark-mode .legal-back { border-color: #35473a; }
 .vendor-enquiry-actions{justify-content:flex-start;flex-wrap:wrap}
 .vendor-enquiry-actions .primary-btn,.vendor-enquiry-actions .ghost-btn{display:inline-flex;align-items:center;gap:7px}
 @media(max-width:600px){.vendor-enquiries-page{padding:18px 12px 100px}.vendor-enquiries-heading{align-items:flex-start}.vendor-enquiry-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vendor-enquiry-stats>div{padding:12px}.vendor-enquiry-card{padding:13px}.vendor-enquiry-actions>*{flex:1}.vendor-enquiry-actions button{justify-content:center}}
+
+/* PR #42: keep the mobile inbox/list flush to the viewport after a chat is removed. */
+@media (max-width: 760px) {
+  .chats-page.chats-x-layout,
+  .chats-x-layout .chats-layout,
+  .chats-x-layout .chats-inbox,
+  .chats-x-layout .chat-list {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .chats-x-layout .chats-layout {
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+  }
+  .chats-x-layout .chats-inbox {
+    flex: 1 1 100% !important;
+  }
+  .chats-x-layout .chat-list {
+    flex: 1 1 auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chats-x-layout .chat-list-item {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .chats-x-layout .chat-floating-plus {
+    right: max(18px, env(safe-area-inset-right)) !important;
+  }
+}
