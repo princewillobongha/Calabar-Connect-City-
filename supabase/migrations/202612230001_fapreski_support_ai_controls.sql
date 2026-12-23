@@ -142,6 +142,18 @@ begin
   values (v_conversation_id, v_admin_id, v_member_id)
   on conflict (conversation_id) do nothing;
 
+  -- If the member previously deleted the official support thread, reopen it as a fresh conversation.
+  -- Preserve an intentional prior clear unless the thread was explicitly deleted.
+  insert into public.conversation_user_state (user_id, conversation_id, cleared_at, deleted_at)
+  values (v_member_id, v_conversation_id, now(), null)
+  on conflict (user_id, conversation_id) do update
+    set cleared_at = case
+          when public.conversation_user_state.deleted_at is not null then now()
+          else public.conversation_user_state.cleared_at
+        end,
+        deleted_at = null,
+        updated_at = now();
+
   return v_conversation_id;
 end;
 $$;
