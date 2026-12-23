@@ -50,6 +50,9 @@ begin
     into v_vendor_id, v_owner_id, v_listing_title
   from public.listings l
   join public.vendors v on v.id = l.vendor_id
+  join public.profiles seller_profile on seller_profile.id = v.owner_id
+    and seller_profile.is_verified = true
+    and (seller_profile.verified_until is null or seller_profile.verified_until > now())
   where l.id = new.listing_id
     and l.is_available = true
     and l.sale_status = 'available';
