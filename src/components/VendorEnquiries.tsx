@@ -34,7 +34,7 @@ export default function VendorEnquiries({ userId, onNotice, onOpenConversation }
       const listingIds = [...new Set((enquiries || []).map((e: any) => e.listing_id).filter(Boolean))];
       const customerIds = [...new Set((enquiries || []).map((e: any) => e.customer_id).filter(Boolean))];
       const [listingResult, profileResult] = await Promise.all([
-        listingIds.length ? supabase.from('listings').select('id,title,price_ngn,image_urls,area,state').in('id', listingIds) : Promise.resolve({data:[],error:null} as any),
+        listingIds.length ? supabase.from('listings').select('id,title,price_ngn').in('id', listingIds) : Promise.resolve({data:[],error:null} as any),
         customerIds.length ? supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', customerIds) : Promise.resolve({data:[],error:null} as any),
       ]);
       if (listingResult.error) throw listingResult.error;
