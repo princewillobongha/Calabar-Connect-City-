@@ -79,9 +79,15 @@ begin
   set conversation_id = new.conversation_id,
       message = coalesce(nullif(trim(e.message), ''), nullif(trim(new.body), ''),
         'Buyer contacted you about: ' || coalesce(v_listing_title, 'your listing'))
-  where e.customer_id = v_buyer_id
-    and e.listing_id = new.listing_id
-    and e.conversation_id is null
+  where e.id = (
+    select legacy.id
+    from public.vendor_enquiries legacy
+    where legacy.customer_id = v_buyer_id
+      and legacy.listing_id = new.listing_id
+      and legacy.conversation_id is null
+    order by legacy.created_at desc
+    limit 1
+  )
   returning e.id into v_existing_enquiry_id;
 
   if v_existing_enquiry_id is not null then
