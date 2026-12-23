@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 type Enquiry = {
   id: string; vendor_id: string; customer_id: string; listing_id: string | null;
   conversation_id: string | null; message: string | null; status: string; created_at: string;
-  listing?: any; customer?: any; legacyCount?: number;
+  listing?: any; customer?: any; legacyCount?: number; legacyIds?: string[];
 };
 
 export default function VendorEnquiries({ userId, onNotice, onOpenConversation }: {
@@ -42,7 +42,7 @@ export default function VendorEnquiries({ userId, onNotice, onOpenConversation }
       const listingMap = new Map((listingResult.data || []).map((item: any) => [item.id, item]));
       const profileMap = new Map((profileResult.data || []).map((item: any) => [item.id, item]));
       const mapped = (enquiries || []).map((item: any) => ({
-        ...item, listing: listingMap.get(item.listing_id), customer: profileMap.get(item.customer_id), legacyCount: 1,
+        ...item, listing: listingMap.get(item.listing_id), customer: profileMap.get(item.customer_id), legacyCount: 1, legacyIds: [item.id],
       })) as Enquiry[];
       const grouped = new Map<string, Enquiry>();
       for (const item of mapped) {
@@ -50,6 +50,7 @@ export default function VendorEnquiries({ userId, onNotice, onOpenConversation }
         const existing = grouped.get(key);
         if (!existing) { grouped.set(key, item); continue; }
         existing.legacyCount = (existing.legacyCount || 1) + 1;
+        existing.legacyIds = [...(existing.legacyIds || [existing.id]), item.id];
         if (!existing.conversation_id && item.conversation_id) existing.conversation_id = item.conversation_id;
         if (Date.parse(item.created_at) > Date.parse(existing.created_at)) {
           existing.created_at = item.created_at;
@@ -76,7 +77,7 @@ export default function VendorEnquiries({ userId, onNotice, onOpenConversation }
     if (updating) return;
     setUpdating(row.id);
     try {
-      const { error } = await supabase.from('vendor_enquiries').update({ status: 'closed' }).eq('id', row.id);
+      const { error } = await supabase.from('vendor_enquiries').update({ status: 'closed' }).in('id', row.legacyIds?.length ? row.legacyIds : [row.id]);
       if (error) throw error;
       setRows(previous => previous.map(item => item.id === row.id ? { ...item, status: 'closed' } : item));
       onNotice('Enquiry marked as closed.');
