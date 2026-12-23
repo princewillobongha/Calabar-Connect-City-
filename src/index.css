@@ -5474,3 +5474,14 @@ html.dark-mode .legal-back { border-color: #35473a; }
 .support-ai-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .support-ai-actions button{min-height:36px;padding:7px 11px;font-size:12px}
 @media(max-width:560px){.support-ai-controls{align-items:flex-start;flex-direction:column}.support-ai-actions{width:100%}.support-ai-actions button{flex:1}}
+
+
+/* Keep the official support account visually pinned above the member inbox. */
+.chats-x-layout .fapreski-support-pinned{order:-1;background:rgba(230,184,0,.055)!important;border-bottom:1px solid rgba(230,184,0,.24)!important}
+.chats-x-layout .fapreski-support-pinned:hover{background:rgba(230,184,0,.10)!important}
+.chats-x-layout .fapreski-support-avatar{display:grid;place-items:center;background:#d9ad32!important;color:#171717!important;flex:0 0 48px}
+.chats-x-layout .fapreski-support-pinned .chat-list-copy b{display:flex;align-items:center;gap:5px}
+.chats-x-layout .fapreski-support-pinned .chat-list-copy small{color:#b9aa79}
+.chats-x-layout .fapreski-support-pinned .support-verified-badge{color:#E6B800!important;fill:#E6B800!important;stroke:#E6B800!important}
+.chats-x-layout .fapreski-support-pinned .support-verified-badge path:first-child{fill:#E6B800!important;stroke:#E6B800!important}
+.chats-x-layout .fapreski-support-pinned .support-verified-badge path:last-child{fill:none!important;stroke:#171717!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
