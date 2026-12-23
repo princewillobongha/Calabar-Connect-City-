@@ -147,8 +147,10 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     if (!inboxLoadedRef.current) setLoading(true);
     try {
       if (!isAdmin) {
-        const { error: ensureError } = await supabase.rpc('ensure_fapreski_support_conversation');
-        if (ensureError) throw ensureError;
+        // The official support row is rendered independently below. If the
+        // additive support migration is not deployed yet, keep the member's
+        // ordinary inbox usable instead of failing the entire inbox load.
+        await supabase.rpc('ensure_fapreski_support_conversation');
       }
       const supportQuery = supabase.from('admin_support_conversations').select('conversation_id,admin_id,member_id,ai_mode,assigned_agent_id').eq(isAdmin ? 'admin_id' : 'member_id', userId);
       const [{ data: rows, error }, { data: ownProfile, error: profileError }, { data: userStates, error: stateError }, { data: supportRows, error: supportError }] = await Promise.all([
@@ -830,7 +832,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
                   await loadMessages(supportConversationId);
                   await loadInbox();
                 } catch (error: any) {
-                  onNotice(error?.message || 'FAPRESKI Support is temporarily unavailable. Please try again.');
+                  const message = String(error?.message || '');
+                  const migrationMissing = /ensure_fapreski_support_conversation|schema cache|function.*not found/i.test(message);
+                  onNotice(migrationMissing
+                    ? 'FAPRESKI Support is being set up. Please try again shortly.'
+                    : (message || 'FAPRESKI Support is temporarily unavailable. Please try again.'));
                 }
               }}>
                 <span className="chat-avatar fapreski-support-avatar"><ShieldCheck size={22}/></span>
