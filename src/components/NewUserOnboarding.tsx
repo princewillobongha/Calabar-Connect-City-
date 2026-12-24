@@ -48,6 +48,7 @@ export default function NewUserOnboarding({ onFinish }: Props) {
             <h1 id="onboarding-title" className="onboarding-3d-title"><span>Welcome to</span><strong>FAPRESKI</strong></h1>
           </div>
           <p className="onboarding-lead">Your space to discover businesses, meet people, explore opportunities and grow your ideas across Nigeria.</p>
+          <p className="onboarding-profile-tip">Make FAPRESKI yours: add a profile photo, choose your username and write a short bio. You can do this anytime from <strong>Profile → Edit profile</strong>.</p>
           {error && <p className="onboarding-error" role="alert">{error}</p>}
           <button className="onboarding-primary" onClick={() => void getStarted()} disabled={busy}>
             {busy ? 'Getting things ready…' : 'Get started'} <ArrowRight size={18} />
