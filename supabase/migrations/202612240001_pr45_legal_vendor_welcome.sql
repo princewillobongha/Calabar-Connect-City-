@@ -99,7 +99,7 @@ BEGIN
     NEW.id,
     'Hello ' || v_name || '! Welcome to FAPRESKI. I am your personal AI assistant from FAPRESKI SUPPORT. I can help you explore the marketplace, set up your profile, understand vendor onboarding and KYC, manage listings and enquiries, and find your way around the community. ' ||
     CASE WHEN v_role = 'vendor'
-      THEN 'I see you are joining as a vendor. Once your KYC is approved, you will receive your Welcome Vendor badge for 21 days. '
+      THEN 'I see you are joining as a vendor. Once your KYC is approved, you will receive your FAPRESKI verification badge for 21 days. '
       ELSE 'If you decide to become a vendor later, I can guide you through the steps. '
     END ||
     'I hope you enjoy your experience on FAPRESKI. How can I help you today?'
@@ -144,7 +144,7 @@ BEGIN
         INTO v_name FROM public.profiles WHERE id = NEW.user_id;
       PERFORM private.send_fapreski_support_welcome(
         NEW.user_id,
-        'Congratulations ' || COALESCE(v_name,'there') || '! Your vendor KYC has been approved. Welcome to the FAPRESKI vendor community. Your FAPRESKI verification badge is active. The Welcome Vendor label will appear on your profile during your first 21 days as an approved vendor. You can now set up your vendor profile, publish eligible listings, and manage customer enquiries from your Vendor Dashboard. We are excited to have your business on FAPRESKI!'
+        'Congratulations ' || COALESCE(v_name,'there') || '! Your vendor KYC has been approved. Welcome to the FAPRESKI vendor community. Your FAPRESKI verification badge is active. Your FAPRESKI verification badge will remain active for 21 days. You can now set up your vendor profile, publish eligible listings, and manage customer enquiries from your Vendor Dashboard. We are excited to have your business on FAPRESKI!'
       );
     END IF;
   END IF;
