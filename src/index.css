@@ -5875,13 +5875,14 @@ html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
 
 /* Keep pinned posts aligned with the same centred feed column as ordinary posts. */
 .feed-list{width:100%;min-width:0}
-.feed-list>.feed-card-pinned{
+
+.feed-list>.feed-card-pinned,.group-post-list>.feed-card-pinned{
   position:relative!important;display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;
   align-items:start!important;width:100%!important;max-width:760px!important;
   margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;
 }
-.feed-list>.feed-card-pinned>.post-pin-indicator{top:14px!important;right:16px!important;left:auto!important}
-.feed-list>.feed-card-pinned>div:nth-child(2){min-width:0!important;width:100%!important}
+.feed-list>.feed-card-pinned>.post-pin-indicator,.group-post-list>.feed-card-pinned>.post-pin-indicator{top:14px!important;right:16px!important;left:auto!important}
+.feed-list>.feed-card-pinned>div:nth-child(2),.group-post-list>.feed-card-pinned>div:nth-child(2){min-width:0!important;width:100%!important}
 
 
 /* Consistent, branded confirmation surface for destructive and important actions. */
