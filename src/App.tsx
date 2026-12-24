@@ -830,13 +830,6 @@ export default function App() {
     if(!/^[a-z0-9][a-z0-9_]{1,18}[a-z0-9]$/.test(username)){setUsernameStatus('Please correct your username before saving.');setNotice('Username must be 3–20 characters using lowercase letters, numbers, and underscores, and cannot start or end with an underscore.');return;}
     try{const {data:existing,error:checkError}=await supabase.from('profiles').select('id').eq('username',username).maybeSingle();const selfId=user?.userId||user?.id;if(!checkError&&existing&&existing.id!==selfId){setUsernameStatus('That username is already taken.');setNotice('That username is already taken. Choose a suggested username or try another.');return;}const r=await api.post('/api/profile',{...profile,location:[profile.city,profile.state].filter(Boolean).join(', '),username});setProfile(r.data.item);setUser((u:any)=>({...u,name:r.data.item.display_name,username:r.data.item.username,avatar_url:r.data.item.avatar_url,city:r.data.item.city,state:r.data.item.state,location:r.data.item.location}));setUsernameStatus('');setUsernameSuggestions([]);setShowProfile(false);setNotice('Profile saved.');}catch(e:any){const message=e?.message||'Could not save profile.';if(/username|unique|duplicate|already exists/i.test(message)){setUsernameStatus('That username may already be taken. Try a suggested alternative.');const base=username.slice(0,15);setUsernameSuggestions([base+'_ng',base+'_01',base+'2026'].filter(x=>x.length<=20));setNotice('That username may already be in use. Choose another one.');}else setNotice(message);}
   };
-  const saveOnboardingProfile = async (draft:any) => {
-    const location = [draft.city, draft.state].filter(Boolean).join(', ');
-    const result = await api.post('/api/profile', { ...draft, location });
-    const saved = result.data?.item;
-    if (!saved) throw new Error('Your profile could not be saved. Please try again.');
-    setUser((current:any) => ({ ...current, name: saved.display_name, username: saved.username, bio: saved.bio || '', avatar_url: saved.avatar_url || '', city: saved.city || '', state: saved.state || '', location: saved.location || '' }));
-  };
   const finishOnboarding = async (path:'explore'|'seller', goToKyc:boolean) => {
     const id = user?.userId || user?.id;
     if (!id) throw new Error('Please sign in again to finish setup.');
