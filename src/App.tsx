@@ -1292,7 +1292,6 @@ export default function App() {
               </button>
             );
           })}
-          {user && hasVendorAccount && <button className={`nav-item ${active === 'Enquiries' ? 'active' : ''}`} onClick={() => setActive('Enquiries')}><MessageCircle size={18}/><span>Seller enquiries</span></button>}
           <button className={`nav-item ${active === 'Search' ? 'active' : ''}`} onClick={() => { setActive('Search'); setPeopleQuery(''); void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.')); }}>
             <Search size={18}/><span>Search</span>
           </button>
