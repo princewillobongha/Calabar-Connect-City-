@@ -1086,8 +1086,19 @@ export default function App() {
       if (!item.read) setUnreadNotifications(value=>Math.max(0,value-1));
     } catch { setNotice('Could not update this notification. Please try again.'); }
   };
-  const deleteNotification = async (item:any) => { if(!item?.id)return;try{await api.delete('/api/notifications/'+item.id);setMemberItems(items=>items.filter((n:any)=>n.id!==item.id));if(!item.read)setUnreadNotifications(value=>Math.max(0,value-1));}catch(e:any){setNotice(e?.message||'Could not delete this notification.');} };
-  const clearAllNotifications = async () => {if(!memberItems.length)return;if(!window.confirm('Delete all your notifications? This cannot be undone.'))return;try{await api.delete('/api/notifications/clear-all');setMemberItems([]);setUnreadNotifications(0);setNotice('All notifications cleared.');}catch(e:any){setNotice(e?.message||'Could not clear notifications.');}};
+  const markAllNotificationsRead = async () => {
+    const unread = memberItems.filter((item:any) => item.id && !item.read);
+    if (!unread.length) return;
+    try {
+      await Promise.all(unread.map((item:any) => api.post('/api/notifications/' + item.id + '/read', {})));
+      const ids = new Set(unread.map((item:any) => item.id));
+      setMemberItems(items => items.map((item:any) => ids.has(item.id) ? { ...item, read: true } : item));
+      setUnreadNotifications(0);
+      setNotice('All notifications marked as read.');
+    } catch {
+      setNotice('Some notifications could not be marked as read. Please try again.');
+    }
+  };
   const openNotification = async (item:any) => {
     await markNotificationRead(item);
     setMemberPanel(null);
@@ -1171,7 +1182,15 @@ export default function App() {
       }
       const path = kind === 'friends' ? '/api/friends' : '/api/notifications';
       const result = await api.get(path);
-      const panelItems=kind==='notifications'?(result.data?.items||[]).filter((n:any)=>n.kind!=='direct_message'):(result.data?.items||[]);
+      let panelItems=kind==='notifications'?(result.data?.items||[]).filter((n:any)=>n.kind!=='direct_message'):(result.data?.items||[]);
+      if (kind === 'notifications') {
+        const actorIds = [...new Set(panelItems.map((item:any) => item.actor_id).filter(Boolean))] as string[];
+        if (actorIds.length) {
+          const { data: actors } = await supabase.from('profiles').select('id,display_name,username,avatar_url').in('id', actorIds);
+          const actorMap = new Map((actors || []).map((actor:any) => [actor.id, actor]));
+          panelItems = panelItems.map((item:any) => ({ ...item, actor_profile: item.actor_id ? actorMap.get(item.actor_id) || null : null }));
+        }
+      }
       setMemberItems(panelItems);
       if(kind==='notifications')setUnreadNotifications(panelItems.filter((n:any)=>!n.read).length);
     } catch {
@@ -1345,20 +1364,23 @@ export default function App() {
                   <button className="primary-btn" disabled={!recipientId}>Send connection request <Users size={16} /></button>
                 </form>
               )}
-              <div className="member-list">
-                {memberPanel==='notifications'&&memberItems.length>0&&<div className="notification-list-actions"><span>{memberItems.length} notifications</span><button className="danger-link" onClick={()=>void clearAllNotifications()}>Clear all</button></div>}
+              <div className={'member-list '+(memberPanel==='notifications'?'notification-feed':'')}>
+                {memberPanel==='notifications'&&memberItems.length>0&&<div className="notification-list-actions"><span>{memberItems.length} updates</span><button className="text-link" onClick={()=>void markAllNotificationsRead()}>Mark all as read</button></div>}
                 {memberItems.length ? memberItems.map((item, i) => (
-                  <article className={'member-item '+(memberPanel==='notifications'&&!item.read?'notification-unread':'')} key={item.id || i} role={memberPanel==='notifications'?'button':undefined} tabIndex={memberPanel==='notifications'?0:undefined} onKeyDown={e=>{if(memberPanel==='notifications'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();void openNotification(item);}}} onClick={()=>{if(memberPanel==='notifications')void openNotification(item);}}>
-                    <b>{item.title || item.from_name || item.sender_name || item.kind || 'Community update'}</b>
-                    <p>{item.body || item.text || (item.status ? 'Status: ' + item.status : '')}</p>
-                    <small>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}{item.sender_id ? ' · Member ID: ' + (item.sender_id === user?.userId ? item.recipient_id : item.sender_id) : ''}</small>
+                  <article className={'member-item '+(memberPanel==='notifications'?'notification-feed-item ':'')+(memberPanel==='notifications'&&!item.read?'notification-unread':'')} key={item.id || i} role={memberPanel==='notifications'?'button':undefined} tabIndex={memberPanel==='notifications'?0:undefined} onKeyDown={e=>{if(memberPanel==='notifications'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();void openNotification(item);}}} onClick={()=>{if(memberPanel==='notifications')void openNotification(item);}}>
+                    {memberPanel==='notifications'&&<span className="notification-avatar">{item.actor_profile?.avatar_url?<img src={item.actor_profile.avatar_url} alt=""/>:item.actor_profile?(item.actor_profile.display_name||item.actor_profile.username||'M').slice(0,1).toUpperCase():<Bell size={20}/>}</span>}
+                    <div className={memberPanel==='notifications'?'notification-copy':''}>
+                      <b>{item.title || item.from_name || item.sender_name || item.kind || 'Community update'}</b>
+                      <p>{item.body || item.text || (item.status ? 'Status: ' + item.status : '')}</p>
+                      <small>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</small>
+                    </div>
                     {memberPanel === 'friends' && item.status === 'pending' && item.to_id === user?.userId && (
                       <div className="member-actions">
                         <button className="primary-btn" onClick={async () => { await api.post('/api/friends/' + item.id + '/respond', { accept: true }); await openMemberPanel('friends'); }}>Accept</button>
                         <button className="ghost-btn" onClick={async () => { await api.post('/api/friends/' + item.id + '/respond', { accept: false }); await openMemberPanel('friends'); }}>Decline</button>
                       </div>
                     )}
-                    {memberPanel === 'notifications' && <div className="notification-item-actions">{!item.read&&item.id&&<button className="text-link" onClick={async(e)=>{e.stopPropagation();await markNotificationRead(item);}}>Mark as read</button>}<button className="notification-delete-button" aria-label="Delete notification" title="Delete notification" onClick={e=>{e.stopPropagation();void deleteNotification(item);}}><X size={15}/></button></div>}
+                    {memberPanel === 'notifications' && !item.read && <span className="notification-unread-dot" aria-label="Unread notification"/>}
                   </article>
                 )) : (
                   <div className="empty-state"><Bell size={26} /><h3>{memberPanel==='notifications'?'No notifications yet':'No connection requests yet'}</h3><p>{memberPanel==='notifications'?'You’re all caught up. New listings, community posts, group activity and new followers will appear here.':'Connection requests will appear here when members want to connect.'}</p></div>
