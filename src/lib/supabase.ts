@@ -139,7 +139,7 @@ async function get(path: string) {
   if (publicProfileMatch) {
     const user=await currentUser();
     const targetId=publicProfileMatch[1];
-    const {data,error}=await supabase.from('profiles').select('id,username,display_name,full_name,avatar_url,bio,city,is_verified,verified_until,verified_days,created_at').eq('id',targetId).single();
+    const {data,error}=await supabase.from('profiles').select('id,username,display_name,full_name,avatar_url,bio,city,is_verified,verified_until,verified_days,vendor_welcome_granted_at,created_at').eq('id',targetId).single();
     if(error) fail(error.message);
     let profileData:any=data;
     if(!profileData.avatar_url){
@@ -159,7 +159,7 @@ async function get(path: string) {
     if(followError) fail(followError.message);
     const [{count:followers},{count:following}]=await Promise.all([supabase.from('community_follows').select('*',{count:'exact',head:true}).eq('followed_id',targetId),supabase.from('community_follows').select('*',{count:'exact',head:true}).eq('follower_id',targetId)]);
     const {data:ratings,error:ratingError}=await supabase.from('profile_ratings').select('rating,rater_id').eq('profile_id',targetId); if(ratingError)fail(ratingError.message); const ratingRows=ratings||[]; const ratingAverage=ratingRows.length?ratingRows.reduce((sum:number,r:any)=>sum+Number(r.rating),0)/ratingRows.length:0; const {data:targetVendor}=await supabase.from('vendors').select('id').eq('owner_id',targetId).maybeSingle(); const targetListingsResult:any=targetVendor?await supabase.from('listings').select('id,title,description,price_ngn,category,area,image_urls,created_at,order_count').eq('vendor_id',targetVendor.id).eq('is_available',true).order('created_at',{ascending:false}).limit(50):{data:[],error:null}; if(targetListingsResult.error)fail(targetListingsResult.error.message); const targetListings=targetListingsResult.data; const orders=(targetListings||[]).reduce((sum:number,l:any)=>sum+Number(l.order_count||0),0);
-    return {data:{item:{...profileData,verified_until:undefined,verified_days:undefined,is_verified:!!profileData.is_verified&&!!profileData.verified_until&&new Date(profileData.verified_until).getTime()>Date.now(),rating_average:ratingAverage,rating_count:ratingRows.length,my_rating:ratingRows.find((r:any)=>r.rater_id===user.id)?.rating||0,order_count:orders||0,followers_count:followers||0,following_count:following||0,listings:(targetListings||[]).map((l:any)=>({id:l.id,title:l.title,description:l.description,price:l.price_ngn?String(l.price_ngn):'Ask for price',category:l.category,location:l.area||'Calabar, Cross River',image:Array.isArray(l.image_urls)?l.image_urls[0]||'':l.image_urls||''})),posts:(posts||[]).map((p:any)=>({...p,like_count:(postLikes||[]).filter((x:any)=>x.post_id===p.id).length,liked_by_me:(postLikes||[]).some((x:any)=>x.post_id===p.id&&x.user_id===user.id),share_count:(postShares||[]).filter((x:any)=>x.post_id===p.id).length,shared_by_me:(postShares||[]).some((x:any)=>x.post_id===p.id&&x.user_id===user.id)}))},is_following:!!follow}};
+    return {data:{item:{...profileData,verified_until:undefined,verified_days:undefined,welcome_vendor_badge_active:!!profileData.vendor_welcome_granted_at&&!!profileData.is_verified&&!!profileData.verified_until&&new Date(profileData.verified_until).getTime()>Date.now(),is_verified:!!profileData.is_verified&&!!profileData.verified_until&&new Date(profileData.verified_until).getTime()>Date.now(),rating_average:ratingAverage,rating_count:ratingRows.length,my_rating:ratingRows.find((r:any)=>r.rater_id===user.id)?.rating||0,order_count:orders||0,followers_count:followers||0,following_count:following||0,listings:(targetListings||[]).map((l:any)=>({id:l.id,title:l.title,description:l.description,price:l.price_ngn?String(l.price_ngn):'Ask for price',category:l.category,location:l.area||'Calabar, Cross River',image:Array.isArray(l.image_urls)?l.image_urls[0]||'':l.image_urls||''})),posts:(posts||[]).map((p:any)=>({...p,like_count:(postLikes||[]).filter((x:any)=>x.post_id===p.id).length,liked_by_me:(postLikes||[]).some((x:any)=>x.post_id===p.id&&x.user_id===user.id),share_count:(postShares||[]).filter((x:any)=>x.post_id===p.id).length,shared_by_me:(postShares||[]).some((x:any)=>x.post_id===p.id&&x.user_id===user.id)}))},is_following:!!follow}};
   }
   if (path === '/api/profile') {
     const user=await currentUser();
@@ -645,17 +645,17 @@ export const auth = {
   async getUser(){
     const {data}=await supabase.auth.getUser();
     if(!data.user)return null;
-    const {data:profile}=await supabase.from('profiles').select('username,display_name,full_name,avatar_url,bio,is_verified,city,state,location,onboarding_required,onboarding_completed_at,onboarding_path').eq('id',data.user.id).maybeSingle();
+    const {data:profile}=await supabase.from('profiles').select('username,display_name,full_name,avatar_url,bio,is_verified,city,state,location,onboarding_required,onboarding_completed_at,onboarding_path,vendor_welcome_granted_at').eq('id',data.user.id).maybeSingle();
     const emailPrefix=String(data.user.email||'').split('@')[0].toLowerCase(); const displayName=profile?.display_name&&profile.display_name.toLowerCase()!==emailPrefix?profile.display_name:(profile?.username||'Calabar Member'); return {userId:data.user.id,email:data.user.email,name:displayName,username:profile?.username||'',avatar_url:profile?.avatar_url||'',bio:profile?.bio||'',city:profile?.city||'',state:profile?.state||'',location:profile?.location||'',is_verified:!!profile?.is_verified,onboarding_required:!!profile?.onboarding_required,onboarding_completed_at:profile?.onboarding_completed_at||null,onboarding_path:profile?.onboarding_path||null,...data.user};
   },
-  async signIn(email?:string,password?:string,mode:'signin'|'signup'='signin'){
+  async signIn(email?:string,password?:string,mode:'signin'|'signup'='signin',signupOptions?:{role:'member'|'vendor';termsVersion:string;privacyVersion:string}){
     if(!email||!password) throw new Error('Enter your email and password.');
     const normalizedEmail=email.trim().toLowerCase();
     const passwordLogin = () => withTimeout(supabase.auth.signInWithPassword({email:normalizedEmail,password}),25000);
     let result:any;
     try {
       result = await withTimeout(mode==='signup'
-        ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'Calabar Member'},emailRedirectTo:authRedirectUrl}})
+        ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'Calabar Member',member_kind:signupOptions?.role||'member',legal_accepted:'true',terms_version:signupOptions?.termsVersion||'2026-12-24-v1',privacy_version:signupOptions?.privacyVersion||'2026-12-24-v1'},emailRedirectTo:authRedirectUrl}})
         : supabase.auth.signInWithPassword({email:normalizedEmail,password}),25000);
     } catch (networkError:any) {
       const networkFailure = /failed to fetch|networkerror|load failed|fetch failed/i.test(String(networkError?.message||networkError));
