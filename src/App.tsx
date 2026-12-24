@@ -955,7 +955,21 @@ export default function App() {
     finally{setCommentBusy(false);}
   };
   const deletePost = async (post:any) => {if(!window.confirm('Delete your post? This cannot be undone.'))return;try{await api.delete('/api/posts/'+post.id);setPosts(v=>v.filter(p=>p.id!==post.id));if(selectedPost?.id===post.id)setSelectedPost(null);setNotice('Post deleted.');}catch(e:any){setNotice(e?.message||'Could not delete this post.');}};
-  const deleteListing = async (id:string) => {if(!window.confirm('Remove this listing from the marketplace? This cannot be undone.'))return;try{await api.delete('/api/listings/'+id);setListings(v=>v.filter(item=>item.id!==id));setSelectedListing(null);setNotice('Your listing has been deleted.');}catch(e:any){setNotice(e?.message||'Could not delete this listing.');}};
+  const deleteListing = async (id:string) => {
+    if(!window.confirm('Remove this listing from the marketplace? This cannot be undone.'))return;
+    try{
+      if(isAdmin){
+        const {data,error}=await supabase.from('listings').delete().eq('id',id).select('id').maybeSingle();
+        if(error)throw error;
+        if(!data?.id)throw new Error('The listing was not removed. Refresh the marketplace list and try again.');
+      }else{
+        await api.delete('/api/listings/'+id);
+      }
+      setListings(v=>v.filter(item=>item.id!==id));
+      setSelectedListing(null);
+      setNotice('Listing removed from the marketplace.');
+    }catch(e:any){setNotice(e?.message||'Could not delete this listing.');}
+  };
   const markListingSold = async (item:Listing) => { if(!requireMember('manage your listing'))return; const next=item.sale_status==='sold'?'available':'sold'; const prompt=next==='sold'?'Mark this product as SOLD? It will remain visible until its availability expires.':'Mark this product as available again?'; if(!window.confirm(prompt))return; try { await api.post('/api/listings/'+item.id+'/status',{sale_status:next}); setListings(prev=>prev.map(x=>x.id===item.id?({...x,sale_status:next}):x)); setSelectedListing(p=>p?.id===item.id?({...p,sale_status:next}):p); setNotice(next==='sold'?'Listing marked SOLD.':'Listing marked available again.'); } catch(e:any) { setNotice(e?.message||'Could not update listing status.'); } };
   const deleteGroup = async (group:any) => { if(!group?.id||(!isAdmin&&!group.is_owner))return; if(!window.confirm('Delete this group and its posts? This cannot be undone.'))return; try { await api.delete('/api/groups/'+group.id); setGroups(prev=>prev.filter(g=>g.id!==group.id)); setSelectedGroup(null); setNotice('Group and its posts have been deleted.'); } catch(e:any) { setNotice(e?.message||'Could not delete this group.'); } };
   const toggleGroupPostLike = async (post:any) => {if(!selectedGroup||!requireMember('Sign in to like group posts.'))return;try{await api.post('/api/groups/'+selectedGroup.id+'/posts/'+post.id+'/like',{});await openGroup(selectedGroup);}catch(e:any){setNotice(e?.message||'Could not update group post like.');}};
