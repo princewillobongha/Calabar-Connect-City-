@@ -25,8 +25,8 @@ FAPRESKI is a Nigeria-wide marketplace and community platform for discovering lo
 - A vendor can prepare their profile and drafts while KYC is pending, where the interface permits.
 - Only an authorized human administrator reviews and approves/rejects KYC. The AI cannot approve, reject or accelerate a review.
 - KYC status: not submitted -> guide the member to the KYC area; pending -> explain that admin review is in progress; approved -> guide to Vendor Dashboard and listing setup; rejected -> explain only the recorded admin note and offer human support if needed.
-- After KYC approval, the member receives a FAPRESKI SUPPORT welcome message and the standard vendor verification badge for 21 days. It is the same verification badge used across FAPRESKI.
-- The vendor verification badge is the existing FAPRESKI verification badge; do not create a separate badge or show a countdown.
+- After KYC approval, the member receives a FAPRESKI SUPPORT welcome message and the standard FAPRESKI verification badge for 21 days.
+- The vendor verification badge is the existing FAPRESKI verification badge. Do not create a separate badge or public profile label.
 
 ## Vendor Dashboard and enquiries
 - The Vendor Dashboard is the place for a vendor to manage their vendor profile, listings and customer enquiries.
