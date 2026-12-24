@@ -739,6 +739,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
 
   const markAllRead = async () => {
     if (!userId || busy) return;
+    // Admin inbox is a moderation/support view, not the recipient's personal inbox.
+    if (isAdmin) {
+      onNotice('Admin view cannot mark members’ direct messages as read.');
+      return;
+    }
     const conversationIds = conversations.map(item => item.id);
     if (!conversationIds.length) { onNotice('There are no conversations to mark as read.'); return; }
     setBusy(true);
