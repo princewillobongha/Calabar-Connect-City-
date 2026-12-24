@@ -144,7 +144,7 @@ BEGIN
         INTO v_name FROM public.profiles WHERE id = NEW.user_id;
       PERFORM private.send_fapreski_support_welcome(
         NEW.user_id,
-        'Congratulations ' || COALESCE(v_name,'there') || '! Your vendor KYC has been approved. Welcome to the FAPRESKI vendor community. Your vendor verification badge is now active for 21 days. You can now set up your vendor profile, publish eligible listings, and manage customer enquiries from your Vendor Dashboard. We are excited to have your business on FAPRESKI!'
+        'Congratulations ' || COALESCE(v_name,'there') || '! Your vendor KYC has been approved. Welcome to the FAPRESKI vendor community. Your FAPRESKI verification badge is active. The Welcome Vendor label will appear on your profile during your first 21 days as an approved vendor. You can now set up your vendor profile, publish eligible listings, and manage customer enquiries from your Vendor Dashboard. We are excited to have your business on FAPRESKI!'
       );
     END IF;
   END IF;
