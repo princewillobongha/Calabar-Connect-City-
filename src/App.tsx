@@ -536,6 +536,7 @@ export default function App() {
       setAuthPasswordVisible(false);
       setAuthConfirmVisible(false);
       if((result as any).confirmationRequired) {
+        setAuthMode('signin');
         setConfirmationEmail(authEmail.trim());
         setConfirmationFeedback('');
         setNotice('A confirmation link was sent to '+authEmail.trim()+'. Confirm your email before signing in.');
@@ -548,6 +549,7 @@ export default function App() {
       const signupTimedOut = authMode === 'signup' && /taking longer than expected|timeout|timed out/i.test(message);
       const needsConfirmation = e?.code === 'email_not_confirmed' || (authMode === 'signup' && /already registered|already been registered|user already exists/i.test(message));
       if (needsConfirmation || signupTimedOut) {
+        setAuthMode('signin');
         setConfirmationEmail(authEmail.trim());
         setConfirmationFeedback(signupTimedOut ? 'The request took longer than expected. Check your inbox before requesting another link.' : 'If the email is already confirmed, sign in instead.');
         setShowAuth(false);
