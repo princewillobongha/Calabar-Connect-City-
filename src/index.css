@@ -5709,3 +5709,20 @@ html.dark-mode .onboarding-kyc-note small{color:#a8b8ab}
 @media(max-width:640px){
   .cosmic-welcome .onboarding-profile-tip{font-size:12px;margin:13px auto 18px;padding:11px 12px}
 }
+
+/* PR #48 — Seller Enquiries contrast in light and dark themes. */
+.vendor-enquiries-page{color:#222b24}
+.vendor-enquiry-stats>div,.vendor-enquiry-card{background:#fff;color:#202820;border-color:#dfe5dd}
+.vendor-enquiry-stats span,.vendor-enquiries-heading p,.vendor-enquiry-customer small,.vendor-enquiry-message{color:#657267}
+.vendor-enquiry-product,.vendor-enquiry-product b,.vendor-enquiry-product span,.vendor-enquiry-customer b{color:#202820}
+.vendor-enquiry-filters button{color:#26352a;background:#fff;border-color:#cbd6cb}
+.vendor-enquiry-filters button.active{color:#fff;background:#1d3557;border-color:#1d3557}
+.vendor-enquiry-status{color:#344337;background:#edf2ed}
+.vendor-enquiry-actions .muted{color:#68766c}
+html.dark-mode .vendor-enquiries-page{color:#e6eee7}
+html.dark-mode .vendor-enquiry-stats>div,html.dark-mode .vendor-enquiry-card{background:#17231a!important;color:#e6eee7!important;border-color:#344738!important}
+html.dark-mode .vendor-enquiry-stats span,html.dark-mode .vendor-enquiries-heading p,html.dark-mode .vendor-enquiry-customer small,html.dark-mode .vendor-enquiry-message,html.dark-mode .vendor-enquiry-actions .muted{color:#b8c7bb!important}
+html.dark-mode .vendor-enquiry-product,html.dark-mode .vendor-enquiry-product b,html.dark-mode .vendor-enquiry-product span,html.dark-mode .vendor-enquiry-customer b{color:#e6eee7!important}
+html.dark-mode .vendor-enquiry-filters button{color:#e6eee7;background:#17231a;border-color:#526354}
+html.dark-mode .vendor-enquiry-filters button.active{color:#fff;background:#254b36;border-color:#477c58}
+html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
