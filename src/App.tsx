@@ -838,7 +838,7 @@ export default function App() {
     const { error } = await supabase.from('profiles').update({ onboarding_required:false, onboarding_completed_at:new Date().toISOString(), onboarding_path:path, updated_at:new Date().toISOString() }).eq('id', id);
     if (error) throw error;
     setShowOnboarding(false);
-    setNotice(path === 'seller' ? (goToKyc ? 'Your profile is ready. Complete KYC to unlock seller publishing.' : 'Your seller setup is saved. Complete KYC whenever you are ready.') : 'Welcome to FAPRESKI. Start exploring!');
+    setNotice(path === 'seller' ? (goToKyc ? 'Your profile is ready. Complete KYC to unlock seller publishing.' : 'Your seller setup is saved. Complete KYC whenever you are ready.') : 'Welcome to FAPRESKI. Add a profile photo, username and bio anytime from Profile → Edit profile.');
     if (goToKyc) setActive('KYC');
   };
   const refreshMemberRestrictions = async (id:string) => {
