@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { ArrowLeft, BadgeCheck, Check, CheckCheck, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, Settings, ShieldAlert, ShieldCheck, UserRound, UsersRound, ChevronRight, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
+import { useConfirmDialog } from './ConfirmDialog';
 
 type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; verified_until?: string | null; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody'; support_verified?: boolean };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
@@ -17,6 +18,7 @@ const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
 
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false, openConversationId, onConversationOpened }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void; openConversationId?: string; onConversationOpened?: () => void }) {
+  const { confirm: confirmAction, dialog: confirmDialog } = useConfirmDialog();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [lastMessageSenderId, setLastMessageSenderId] = useState<string | null>(null);
@@ -610,7 +612,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
 
   const clearConversation = async () => {
     if (!selected || busy) return;
-    if (!window.confirm('Clear all messages from this conversation on your account? The other person will keep their copy.')) return;
+    if (!(await confirmAction({title:'Clear conversation?',message:'This clears the messages from your inbox only. The other person will keep their copy.',confirmLabel:'Clear'}))) return;
     setBusy(true);
     try {
       const { error } = await supabase.rpc('clear_direct_conversation', { p_conversation_id: selected.id });
@@ -626,7 +628,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
 
   const deleteConversation = async () => {
     if (!selected || busy) return;
-    if (!window.confirm('Delete this conversation from your inbox? The other person keeps their copy. It may return if they message you again.')) return;
+    if (!(await confirmAction({title:'Delete conversation?',message:'This removes the conversation from your inbox. The other person keeps their copy, and it may return if they message you again.'}))) return;
     setBusy(true);
     try {
       const { error } = await supabase.rpc('delete_direct_conversation', { p_conversation_id: selected.id });
@@ -664,7 +666,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
 
   const blockMember = async () => {
     if (!selected || !userId || busy) return;
-    if (!window.confirm('Block ' + displayName(selected.other) + '? They will no longer be able to message you.')) return;
+    if (!(await confirmAction({title:'Block member?',message:displayName(selected.other) + ' will no longer be able to message you.',confirmLabel:'Block'}))) return;
     setBusy(true);
     try {
       const { error } = await supabase.from('user_blocks').insert({ blocker_id: userId, blocked_id: selected.other?.id });
@@ -782,6 +784,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
 
   return (
     <section ref={chatViewportRef} className={"chats-page chats-x-layout" + (isAdmin ? " admin-chats-workspace" : "")}>
+      {confirmDialog}
       <header className="chats-x-header">
         <label className="chat-search chat-header-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search"/></label>
         {isAdmin ? <button type="button" className="chat-settings-icon admin-inbox-exit" onClick={() => {setSettingsOpen(false);setSelected(null);onExit?.();}} aria-label="Exit admin chats" title="Back to admin dashboard"><X size={25}/></button> : <button type="button" className="chat-settings-icon" onClick={() => {setSettingsOpen(value => !value);void loadBlockedMembers();}} aria-label="Chat settings" title="Chat settings"><Settings size={21}/></button>}
