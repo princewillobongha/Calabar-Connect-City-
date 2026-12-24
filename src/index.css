@@ -5726,3 +5726,64 @@ html.dark-mode .vendor-enquiry-product,html.dark-mode .vendor-enquiry-product b,
 html.dark-mode .vendor-enquiry-filters button{color:#e6eee7;background:#17231a;border-color:#526354}
 html.dark-mode .vendor-enquiry-filters button.active{color:#fff;background:#254b36;border-color:#477c58}
 html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
+
+
+/* PR #50 — make the admin inbox comfortable and scrollable on mobile. */
+@media (max-width: 760px) {
+  .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page),
+  .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page) > .admin-support-page,
+  .admin-dashboard-modal.admin-workspace-open .admin-support-page > .chats-page.admin-chats-workspace {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .admin-chats-workspace .chats-layout,
+  .admin-chats-workspace .chats-layout.conversation-open {
+    flex: 1 1 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+
+  .admin-chats-workspace .chat-list-item {
+    min-height: 96px !important;
+    padding: 13px 18px !important;
+    gap: 14px !important;
+  }
+
+  .admin-chats-workspace .chat-list-item .chat-avatar {
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    min-height: 64px !important;
+  }
+
+  .admin-chats-workspace .chat-list-copy > b { font-size: 16px !important; }
+  .admin-chats-workspace .chat-list-copy > small { font-size: 13px !important; }
+
+  .admin-chats-workspace .chat-conversation {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+
+  .admin-chats-workspace .chat-messages {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+  }
+}
