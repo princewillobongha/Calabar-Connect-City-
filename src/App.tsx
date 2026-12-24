@@ -1336,7 +1336,7 @@ export default function App() {
         </aside>
         <main className="main-content">
           {memberPanel && (
-            <section className="member-panel">
+            <section className={'member-panel '+(memberPanel==='notifications'?'notifications-fullscreen':'')}>
               <div className="page-title">
                 <div>
                   <div className="eyebrow muted">YOUR ACCOUNT</div>
