@@ -5692,3 +5692,20 @@ html.dark-mode .onboarding-kyc-note small{color:#a8b8ab}
   .onboarding-starfield span{animation:none!important;display:none}
   .cosmic-welcome .onboarding-3d-title{animation:none!important}
 }
+
+.cosmic-welcome .onboarding-profile-tip{
+  max-width:520px;
+  margin:16px auto 22px;
+  padding:12px 15px;
+  border:1px solid rgba(141,227,187,.22);
+  border-radius:14px;
+  background:rgba(8,28,29,.58);
+  color:#b8d1ca;
+  font-size:13px;
+  line-height:1.65;
+  text-align:center;
+}
+.cosmic-welcome .onboarding-profile-tip strong{color:#a4f0c9;font-weight:700}
+@media(max-width:640px){
+  .cosmic-welcome .onboarding-profile-tip{font-size:12px;margin:13px auto 18px;padding:11px 12px}
+}
