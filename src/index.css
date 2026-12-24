@@ -5882,3 +5882,26 @@ html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
 }
 .feed-list>.feed-card-pinned>.post-pin-indicator{top:14px!important;right:16px!important;left:auto!important}
 .feed-list>.feed-card-pinned>div:nth-child(2){min-width:0!important;width:100%!important}
+
+
+/* Consistent, branded confirmation surface for destructive and important actions. */
+.fapreski-confirm-backdrop{
+  position:fixed!important;inset:0!important;z-index:12000!important;display:grid!important;
+  place-items:center!important;padding:22px!important;background:rgba(0,0,0,.72)!important;
+  backdrop-filter:blur(5px)!important;
+}
+.fapreski-confirm-dialog{
+  width:min(100%,420px)!important;padding:24px!important;border:1px solid #343b36!important;
+  border-radius:22px!important;background:#151a17!important;color:#edf3ee!important;
+  box-shadow:0 24px 80px rgba(0,0,0,.48)!important;
+}
+.fapreski-confirm-dialog h2{margin:0 0 10px!important;font-size:20px!important;font-weight:850!important;color:#f5f7f5!important}
+.fapreski-confirm-dialog p{margin:0!important;color:#b7c2ba!important;font-size:14px!important;line-height:1.65!important}
+.fapreski-confirm-actions{display:flex!important;justify-content:flex-end!important;gap:10px!important;margin-top:24px!important}
+.fapreski-confirm-actions button{
+  min-width:94px!important;min-height:44px!important;padding:0 17px!important;border-radius:12px!important;
+  font:inherit!important;font-size:13px!important;font-weight:800!important;cursor:pointer!important;
+}
+.fapreski-confirm-cancel{border:1px solid #465149!important;background:#202823!important;color:#e5eee7!important}
+.fapreski-confirm-delete{border:1px solid #b64242!important;background:#b83232!important;color:#fff!important}
+.fapreski-confirm-primary{border:1px solid #347e54!important;background:#246641!important;color:#fff!important}
