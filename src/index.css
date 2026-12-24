@@ -5641,3 +5641,33 @@ html.dark-mode .onboarding-kyc-note small{color:#a8b8ab}
   .new-user-onboarding *, .new-user-onboarding *:before, .new-user-onboarding *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .onboarding-3d-title strong{transform:none;text-shadow:none}
 }
+
+/* PR #45 — registration consent and vendor workspace */
+.signup-role-choice{display:grid;gap:9px;padding:13px 14px;border:1px solid var(--border,#ddd);border-radius:14px}
+.signup-role-choice .field-label{font-weight:700}
+.signup-role-choice label{display:flex;align-items:center;gap:9px;font-size:13px}
+.signup-role-choice input,.legal-consent input{accent-color:var(--accent,#18a66a)}
+.legal-consent{display:flex!important;align-items:flex-start;gap:9px;font-size:12px!important;line-height:1.55;color:var(--muted,#777)}
+.legal-consent input{margin-top:3px;flex:0 0 auto}
+.inline-policy-link{border:0;background:none;padding:0;color:var(--accent,#159b64);text-decoration:underline;font:inherit;cursor:pointer}
+.policy-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:18px}
+.policy-panel{position:relative;width:min(100%,680px);max-height:88vh;overflow:auto;background:var(--panel,#fff);color:var(--text,#222);border-radius:20px;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.policy-panel h2{margin:0 34px 18px 0}.policy-panel p{font-size:14px;line-height:1.75}
+.vendor-dashboard-page{width:100%;max-width:1050px;margin:0 auto;padding:28px 22px 70px}
+.vendor-dashboard-page .section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.vendor-dashboard-page h1{font-size:clamp(26px,4vw,38px);margin:5px 0}
+.vendor-dashboard-page h2{font-size:19px;margin:0}
+.vendor-dashboard-page p{color:var(--muted,#777);line-height:1.65}
+.vendor-dashboard-empty{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px 20px;border:1px solid var(--border,#ddd);border-radius:20px;margin-top:22px}
+.vendor-dashboard-empty p{max-width:520px}
+.vendor-dashboard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0}
+.vendor-dashboard-stats article{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--border,#ddd);border-radius:16px;background:var(--card,transparent)}
+.vendor-dashboard-stats strong{font-size:28px}.vendor-dashboard-stats span{font-size:12px;color:var(--muted,#777)}
+.vendor-dashboard-businesses{padding:20px;border:1px solid var(--border,#ddd);border-radius:18px}
+.vendor-dashboard-business{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--border,#ddd)}
+.vendor-dashboard-business h3{margin:0 0 5px}.vendor-dashboard-business p{margin:0;font-size:12px}
+.vendor-dashboard-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.status-pill{font-size:11px;border-radius:999px;padding:6px 10px;background:var(--surface,#eee)}
+@media(max-width:600px){.vendor-dashboard-page{padding:20px 14px 55px}.vendor-dashboard-stats{gap:8px}.vendor-dashboard-stats article{padding:13px 10px}.vendor-dashboard-stats strong{font-size:23px}.vendor-dashboard-stats span{font-size:10px}.vendor-dashboard-business{align-items:flex-start;flex-direction:column}.policy-panel{padding:22px 18px}}
+
+.welcome-vendor-badge{display:inline-flex;align-items:center;width:max-content;margin:2px 0 8px;padding:5px 10px;border-radius:999px;background:rgba(16,145,105,.12);border:1px solid rgba(16,145,105,.35);color:#11835f;font-size:11px;font-weight:750;letter-spacing:.02em}
