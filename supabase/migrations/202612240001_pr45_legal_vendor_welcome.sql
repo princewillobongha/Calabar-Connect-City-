@@ -121,6 +121,7 @@ SET search_path = public, auth, private, pg_temp
 AS $$
 DECLARE
   v_name text;
+  v_admin_id uuid;
 BEGIN
   IF NEW.status = 'approved'
      AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'approved') THEN
@@ -142,6 +143,16 @@ BEGIN
     IF FOUND THEN
       SELECT COALESCE(NULLIF(display_name,''),NULLIF(username,''),'there')
         INTO v_name FROM public.profiles WHERE id = NEW.user_id;
+      SELECT id INTO v_admin_id FROM auth.users WHERE lower(email) = 'princewillobongha@gmail.com' LIMIT 1;
+      INSERT INTO public.notifications (user_id, actor_id, kind, title, body, target_url)
+      VALUES (
+        NEW.user_id,
+        v_admin_id,
+        'kyc_approved',
+        'FAPRESKI SUPPORT',
+        'Congratulations! Your vendor KYC has been approved. Your FAPRESKI verification badge is now active for 21 days. You can now publish marketplace listings and manage your business from your Vendor Dashboard.',
+        'kyc://status'
+      );
       PERFORM private.send_fapreski_support_welcome(
         NEW.user_id,
         'Congratulations ' || COALESCE(v_name,'there') || '! Your vendor KYC has been approved. Welcome to the FAPRESKI vendor community. Your FAPRESKI verification badge is active. Your FAPRESKI verification badge will remain active for 21 days. You can now set up your vendor profile, publish eligible listings, and manage customer enquiries from your Vendor Dashboard. We are excited to have your business on FAPRESKI!'
