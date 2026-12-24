@@ -5641,3 +5641,71 @@ html.dark-mode .onboarding-kyc-note small{color:#a8b8ab}
   .new-user-onboarding *, .new-user-onboarding *:before, .new-user-onboarding *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .onboarding-3d-title strong{transform:none;text-shadow:none}
 }
+
+
+/* PR #47 — cinematic falling-light welcome screen. */
+.cosmic-welcome{
+  background:
+    radial-gradient(ellipse at 50% 44%,rgba(20,73,57,.34) 0%,transparent 48%),
+    radial-gradient(ellipse at 50% 0%,#14283a 0%,#09131f 48%,#050b13 100%) !important;
+  color:#edf7f2 !important;
+  overflow:hidden !important;
+}
+.cosmic-welcome:before{
+  background:radial-gradient(ellipse at center,transparent 15%,rgba(1,7,13,.48) 100%) !important;
+}
+.cosmic-welcome .onboarding-topbar{border-color:rgba(157,207,190,.18)}
+.cosmic-welcome .onboarding-wordmark{color:#e8f5ee}
+.cosmic-welcome .onboarding-step-label{color:#a4bcb5}
+.cosmic-welcome .onboarding-kicker{color:#8de3bb}
+.cosmic-welcome .onboarding-3d-title span{color:#c5d9d5}
+.cosmic-welcome .onboarding-3d-title strong{
+  background:linear-gradient(180deg,#e4fff2 0%,#83e8ba 48%,#2b9c76 100%);
+  background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:0 2px 0 rgba(35,112,87,.8),0 8px 26px rgba(68,228,169,.2);
+}
+.cosmic-welcome .onboarding-lead{color:#b6c9c7}
+.cosmic-welcome .onboarding-primary{
+  background:linear-gradient(135deg,#35c88c,#167d65);
+  box-shadow:0 12px 34px rgba(25,196,132,.25);
+}
+.cosmic-welcome .onboarding-trust-line{color:#9bb8b0}
+.cosmic-welcome .onboarding-footer{color:#819d96;letter-spacing:.14em;font-weight:700}
+.cosmic-welcome .onboarding-glow-one{background:#1d9b80;opacity:.2}
+.cosmic-welcome .onboarding-glow-two{background:#2461a0;opacity:.2}
+.onboarding-starfield{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.onboarding-starfield span{
+  position:absolute;top:-12vh;display:block;border-radius:50%;
+  background:#d8fff1;box-shadow:0 0 7px 2px rgba(116,255,205,.8),0 0 20px 5px rgba(70,214,169,.32);
+  opacity:.72;animation-name:onboarding-star-fall;animation-timing-function:linear;animation-iteration-count:infinite;
+}
+.onboarding-starfield span:nth-child(3n){width:2px!important;height:22px!important;border-radius:4px;background:linear-gradient(180deg,transparent,#baffdf 45%,rgba(92,229,178,.1));box-shadow:0 0 9px rgba(115,255,204,.65)}
+.onboarding-starfield span:nth-child(5n){opacity:.42;filter:blur(1px)}
+.cosmic-welcome .onboarding-topbar,.cosmic-welcome .onboarding-content,.cosmic-welcome .onboarding-footer{position:relative;z-index:1}
+@keyframes onboarding-star-fall{
+  0%{transform:translate3d(0,-12vh,0) scale(.65);opacity:0}
+  12%{opacity:.78}
+  82%{opacity:.58}
+  100%{transform:translate3d(-24px,115vh,0) scale(1.12);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .onboarding-starfield span{animation:none!important;display:none}
+  .cosmic-welcome .onboarding-3d-title{animation:none!important}
+}
+
+.cosmic-welcome .onboarding-profile-tip{
+  max-width:520px;
+  margin:16px auto 22px;
+  padding:12px 15px;
+  border:1px solid rgba(141,227,187,.22);
+  border-radius:14px;
+  background:rgba(8,28,29,.58);
+  color:#b8d1ca;
+  font-size:13px;
+  line-height:1.65;
+  text-align:center;
+}
+.cosmic-welcome .onboarding-profile-tip strong{color:#a4f0c9;font-weight:700}
+@media(max-width:640px){
+  .cosmic-welcome .onboarding-profile-tip{font-size:12px;margin:13px auto 18px;padding:11px 12px}
+}
