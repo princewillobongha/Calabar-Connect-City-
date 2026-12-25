@@ -209,6 +209,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const publishPostLock = useRef(false);
   const [memberPanel, setMemberPanel] = useState<'friends' | 'notifications' | null>(null);
+  const [notificationNavHidden, setNotificationNavHidden] = useState(false);
+  const notificationScrollTop = useRef(0);
   const [memberItems, setMemberItems] = useState<any[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadChats, setUnreadChats] = useState(0);
@@ -1176,6 +1178,7 @@ export default function App() {
     setShowGroupForm(false); setShowCart(false); setShowPeople(false); setShowAdmin(false);
     setShowSubscriptions(false); setShowUserSupportChat(false); setPublicProfile(null); setSelectedListing(null); setSelectedPost(null); setMyGroupsOpen(false);
     setMemberPanel(kind);
+    if (kind === 'notifications') { setActive('Notifications'); setNotificationNavHidden(false); notificationScrollTop.current = 0; }
     setMemberItems([]);
     try {
       if (kind === 'friends') {
@@ -1339,14 +1342,14 @@ export default function App() {
         <main className="main-content">
           {confirmDialog}
           {memberPanel && (
-            <section className={'member-panel '+(memberPanel==='notifications'?'notifications-fullscreen':'')}>
+            <section className={'member-panel '+(memberPanel==='notifications'?'notifications-fullscreen':'')} onScroll={memberPanel==='notifications'?e=>{const next=e.currentTarget.scrollTop;const delta=next-notificationScrollTop.current;if(Math.abs(delta)>5){setNotificationNavHidden(delta>0 && next>40);notificationScrollTop.current=next;}}:undefined}>
               <div className="page-title">
                 <div>
                   <div className="eyebrow muted">YOUR ACCOUNT</div>
                   <h1>{memberPanel === 'friends' ? 'Connections' : 'Notifications'}</h1>
-                  <p>{memberPanel === 'friends' ? 'Review connection requests.' : 'Updates about your community activity and connections.'}</p>
+                  {memberPanel === 'friends' && <p>Review connection requests.</p>}
                 </div>
-                <button className="ghost-btn" onClick={() => setMemberPanel(null)}>Close <X size={15} /></button>
+                {memberPanel === 'friends' && <button className="ghost-btn" onClick={() => setMemberPanel(null)}>Close <X size={15} /></button>}
               </div>
               {memberPanel === 'friends' && (
                 <form className="member-compose" onSubmit={async e => {
@@ -1368,7 +1371,6 @@ export default function App() {
                 </form>
               )}
               <div className={'member-list '+(memberPanel==='notifications'?'notification-feed':'')}>
-                {memberPanel==='notifications'&&memberItems.length>0&&<div className="notification-list-actions"><span>{memberItems.length} updates</span><button className="text-link" onClick={()=>void markAllNotificationsRead()}>Mark all as read</button></div>}
                 {memberItems.length ? memberItems.map((item, i) => (
                   <article className={'member-item '+(memberPanel==='notifications'?'notification-feed-item ':'')+(memberPanel==='notifications'&&!item.read?'notification-unread':'')} key={item.id || i} role={memberPanel==='notifications'?'button':undefined} tabIndex={memberPanel==='notifications'?0:undefined} onKeyDown={e=>{if(memberPanel==='notifications'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();void openNotification(item);}}} onClick={()=>{if(memberPanel==='notifications')void openNotification(item);}}>
                     {memberPanel==='notifications'&&<span className="notification-avatar">{item.actor_profile?.avatar_url?<img src={item.actor_profile.avatar_url} alt=""/>:item.actor_profile?(item.actor_profile.display_name||item.actor_profile.username||'M').slice(0,1).toUpperCase():<Bell size={20}/>}</span>}
@@ -1815,7 +1817,7 @@ export default function App() {
           </div>
         </aside>
       </div>
-      <nav className="mobile-bottom">
+      <nav className={'mobile-bottom '+(memberPanel==='notifications'?(notificationNavHidden?'notification-nav-hidden':'notification-nav-visible'):'')}>
         {[
           { n: 'Discover', label: 'Home', i: Sparkles },
           { n: 'Community', label: 'Community', i: MessageCircle },
@@ -1825,8 +1827,8 @@ export default function App() {
         ].map(({ n, label, i: Icon }) => (
           <button
             key={n}
-            className={active === n ? 'selected' : ''}
-            onClick={() => { if(n==='Notifications'){void openMemberPanel('notifications');return;} setActive(n); }}
+            className={active === n || (n === 'Notifications' && memberPanel === 'notifications') ? 'selected' : ''}
+            onClick={() => { if(n==='Notifications'){void openMemberPanel('notifications');return;} setMemberPanel(null);setNotificationNavHidden(false);setActive(n);setSelectedGroup(null); }}
           >
             <Icon size={20} />
             <span>{label}</span>
@@ -2104,12 +2106,12 @@ export default function App() {
           </div>
         </div>
       )}
-      <nav className="bottom-nav" aria-label="Primary navigation">
-        <button className={active==='Discover'?'active':''} onClick={()=>{setActive('Discover');setSelectedGroup(null);setMemberPanel(null);}}><Sparkles size={19}/><span>Home</span></button>
-        <button className={active==='Community'?'active':''} onClick={()=>{setActive('Community');setSelectedGroup(null);setMemberPanel(null);}}><Heart size={19}/><span>Community</span></button>
-        <button className={active==='Marketplace'?'active':''} onClick={()=>{setActive('Marketplace');setSelectedGroup(null);setMemberPanel(null);}}><ShoppingBag size={19}/><span>Market</span></button>
+      <nav className={'bottom-nav '+(memberPanel==='notifications'?(notificationNavHidden?'notification-nav-hidden':'notification-nav-visible'):'')} aria-label="Primary navigation">
+        <button className={active==='Discover'?'active':''} onClick={()=>{setActive('Discover');setSelectedGroup(null);setMemberPanel(null);setNotificationNavHidden(false);}}><Sparkles size={19}/><span>Home</span></button>
+        <button className={active==='Community'?'active':''} onClick={()=>{setActive('Community');setSelectedGroup(null);setMemberPanel(null);setNotificationNavHidden(false);}}><Heart size={19}/><span>Community</span></button>
+        <button className={active==='Marketplace'?'active':''} onClick={()=>{setActive('Marketplace');setSelectedGroup(null);setMemberPanel(null);setNotificationNavHidden(false);}}><ShoppingBag size={19}/><span>Market</span></button>
         <button className={memberPanel==='notifications'?'active':''} onClick={()=>void openMemberPanel('notifications')}><Bell size={19}/><span>Notifications</span>{unreadNotifications>0&&<i className="bottom-notification-count">{unreadNotifications>99?'99+':unreadNotifications}</i>}</button>
-        <button className={active==='Chats'?'active':''} onClick={()=>setActive('Chats')}><MessageCircle size={19}/><span>Chats</span>{unreadChats>0&&<i className="bottom-notification-count">{unreadChats>99?'99+':unreadChats}</i>}</button>
+        <button className={active==='Chats'?'active':''} onClick={()=>{setMemberPanel(null);setNotificationNavHidden(false);setActive('Chats');}}><MessageCircle size={19}/><span>Chats</span>{unreadChats>0&&<i className="bottom-notification-count">{unreadChats>99?'99+':unreadChats}</i>}</button>
       </nav>
       <footer className="site-footer">
         <div className="site-footer-copy"><span>© 2026 Fapreski</span><span>Built for local discovery across Nigeria.</span></div>
