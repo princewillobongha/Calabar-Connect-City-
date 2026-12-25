@@ -6086,3 +6086,212 @@ html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
   .brand-wordmark { font-size: 18px; }
   .brand-christmas-hat { transform: scale(.88) rotate(-13deg); transform-origin: bottom left; }
 }
+
+
+/* PR #55 — notification theme follows the app theme; FAPRESKI green accents. */
+.notifications-fullscreen {
+  background: #ffffff !important;
+  color: #202820 !important;
+}
+.notifications-fullscreen .page-title {
+  position: sticky !important;
+  padding: 12px 64px 18px 18px !important;
+  border-bottom: 1px solid #e4e9e4 !important;
+  background: rgba(255,255,255,.97) !important;
+}
+.notifications-fullscreen .page-title h1 { color: #202820 !important; }
+.notifications-fullscreen .page-title p { color: #68756b !important; }
+.notifications-fullscreen .page-title .notification-close-btn {
+  position: absolute !important;
+  top: max(8px, env(safe-area-inset-top)) !important;
+  right: 12px !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  padding: 0 !important;
+  border: 1px solid #dce6dd !important;
+  border-radius: 50% !important;
+  background: #f4f8f4 !important;
+  color: #245b39 !important;
+}
+.notifications-fullscreen .notification-list-actions {
+  border-bottom-color: #e4e9e4 !important;
+  color: #68756b !important;
+}
+.notifications-fullscreen .notification-list-actions button { color: #247346 !important; }
+.notifications-fullscreen .notification-feed-item {
+  border-bottom-color: #edf1ed !important;
+  background: #ffffff !important;
+  color: #202820 !important;
+}
+.notifications-fullscreen .notification-feed-item:active { background: #f4f8f4 !important; }
+.notifications-fullscreen .notification-avatar {
+  background: #e7f3e9 !important;
+  color: #286b43 !important;
+}
+.notifications-fullscreen .notification-copy b { color: #202820 !important; }
+.notifications-fullscreen .notification-copy p { color: #526056 !important; }
+.notifications-fullscreen .notification-copy small { color: #778279 !important; }
+.notifications-fullscreen .notification-unread { background: #f1f8f2 !important; }
+.notifications-fullscreen .notification-unread-dot { background: #269653 !important; }
+.notifications-fullscreen .empty-state { background: #ffffff !important; color: #202820 !important; }
+html.dark-mode .notifications-fullscreen {
+  background: #000000 !important;
+  color: #e7e9ea !important;
+}
+html.dark-mode .notifications-fullscreen .page-title {
+  border-bottom-color: #292929 !important;
+  background: rgba(0,0,0,.97) !important;
+}
+html.dark-mode .notifications-fullscreen .page-title h1 { color: #f2f4f5 !important; }
+html.dark-mode .notifications-fullscreen .page-title p { color: #858b91 !important; }
+html.dark-mode .notifications-fullscreen .page-title .notification-close-btn {
+  border-color: #34483a !important;
+  background: #17231a !important;
+  color: #a8e2b8 !important;
+}
+html.dark-mode .notifications-fullscreen .notification-list-actions { border-bottom-color: #292929 !important; color: #858b91 !important; }
+html.dark-mode .notifications-fullscreen .notification-list-actions button { color: #79d69a !important; }
+html.dark-mode .notifications-fullscreen .notification-feed-item {
+  border-bottom-color: #222529 !important;
+  background: #000000 !important;
+  color: #e7e9ea !important;
+}
+html.dark-mode .notifications-fullscreen .notification-feed-item:active { background: #101914 !important; }
+html.dark-mode .notifications-fullscreen .notification-avatar { background: #1b3022 !important; color: #a8d9b5 !important; }
+html.dark-mode .notifications-fullscreen .notification-copy b { color: #f2f4f5 !important; }
+html.dark-mode .notifications-fullscreen .notification-copy p { color: #c2c8ce !important; }
+html.dark-mode .notifications-fullscreen .notification-copy small { color: #89928c !important; }
+html.dark-mode .notifications-fullscreen .notification-unread { background: #0b1710 !important; }
+html.dark-mode .notifications-fullscreen .notification-unread-dot { background: #36b96b !important; }
+html.dark-mode .notifications-fullscreen .empty-state { background: #000000 !important; color: #e7e9ea !important; }
+
+/* PR #55 — full-screen chat settings with explicit light/dark surfaces. */
+.chat-settings-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 12000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: max(12px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)) !important;
+  background: #ffffff !important;
+  color: #202820 !important;
+}
+.chat-settings-fullscreen-head {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  min-height: 66px !important;
+  padding: 8px 18px !important;
+  border-bottom: 1px solid #e4e9e4 !important;
+  background: rgba(255,255,255,.97) !important;
+}
+.chat-settings-fullscreen-head small { color: #6a786d !important; font-size: 10px !important; letter-spacing: .12em !important; }
+.chat-settings-fullscreen-head h1 { margin: 2px 0 0 !important; color: #202820 !important; font-size: 21px !important; }
+.chat-settings-fullscreen-head button {
+  display: grid !important;
+  place-items: center !important;
+  width: 42px !important;
+  height: 42px !important;
+  border: 1px solid #dce6dd !important;
+  border-radius: 50% !important;
+  background: #f4f8f4 !important;
+  color: #245b39 !important;
+}
+.chat-settings-fullscreen-content {
+  display: grid !important;
+  gap: 0 !important;
+  width: min(100%, 760px) !important;
+  margin: 0 auto !important;
+  padding: 8px 18px 28px !important;
+}
+.chat-settings-fullscreen .chat-privacy-panel {
+  display: grid !important;
+  gap: 12px !important;
+  margin: 10px 0 0 !important;
+  padding: 18px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e4e9e4 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #202820 !important;
+}
+.chat-settings-fullscreen .chat-privacy-panel p,
+.chat-settings-fullscreen .chat-settings-actions p,
+.chat-settings-fullscreen .chat-blocked-list p { color: #68756b !important; }
+.chat-settings-fullscreen .chat-privacy-panel select {
+  width: 100% !important;
+  min-height: 46px !important;
+  border: 1px solid #d7e0d8 !important;
+  border-radius: 12px !important;
+  background: #f7faf7 !important;
+  color: #202820 !important;
+}
+.chat-settings-fullscreen .chat-settings-actions {
+  padding: 18px 0 !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid #e4e9e4 !important;
+  color: #202820 !important;
+}
+.chat-settings-fullscreen .chat-settings-actions button,
+.chat-settings-fullscreen .chat-blocked-list > div > button {
+  min-height: 40px !important;
+  margin: 6px 8px 6px 0 !important;
+  border: 1px solid #cbdccc !important;
+  border-radius: 22px !important;
+  background: #f2f8f3 !important;
+  color: #246b40 !important;
+}
+.chat-settings-fullscreen .chat-blocked-list {
+  padding-top: 18px !important;
+  border-top: 0 !important;
+  color: #202820 !important;
+}
+.chat-settings-fullscreen .chat-blocked-list > div { border-bottom: 1px solid #edf1ed !important; }
+html.dark-mode .chat-settings-fullscreen {
+  background: #000000 !important;
+  color: #e7e9ea !important;
+}
+html.dark-mode .chat-settings-fullscreen-head {
+  border-bottom-color: #292d2a !important;
+  background: rgba(0,0,0,.97) !important;
+}
+html.dark-mode .chat-settings-fullscreen-head small { color: #9aa79d !important; }
+html.dark-mode .chat-settings-fullscreen-head h1 { color: #f2f4f2 !important; }
+html.dark-mode .chat-settings-fullscreen-head button {
+  border-color: #34483a !important;
+  background: #17231a !important;
+  color: #a8e2b8 !important;
+}
+html.dark-mode .chat-settings-fullscreen .chat-privacy-panel,
+html.dark-mode .chat-settings-fullscreen .chat-settings-actions,
+html.dark-mode .chat-settings-fullscreen .chat-blocked-list { color: #e7e9ea !important; }
+html.dark-mode .chat-settings-fullscreen .chat-privacy-panel { border-bottom-color: #292d2a !important; }
+html.dark-mode .chat-settings-fullscreen .chat-privacy-panel p,
+html.dark-mode .chat-settings-fullscreen .chat-settings-actions p,
+html.dark-mode .chat-settings-fullscreen .chat-blocked-list p { color: #a0aaa2 !important; }
+html.dark-mode .chat-settings-fullscreen .chat-privacy-panel select {
+  border-color: #3b4a3e !important;
+  background: #151b17 !important;
+  color: #e7e9ea !important;
+}
+html.dark-mode .chat-settings-fullscreen .chat-settings-actions { border-bottom-color: #292d2a !important; }
+html.dark-mode .chat-settings-fullscreen .chat-settings-actions button,
+html.dark-mode .chat-settings-fullscreen .chat-blocked-list > div > button {
+  border-color: #3c6047 !important;
+  background: #17271d !important;
+  color: #91dda9 !important;
+}
+html.dark-mode .chat-settings-fullscreen .chat-blocked-list > div { border-bottom-color: #252d27 !important; }
