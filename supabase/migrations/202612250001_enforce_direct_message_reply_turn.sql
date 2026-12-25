@@ -16,6 +16,7 @@ as $$
     select 1
     from public.conversations c
     where c.id = p_conversation_id
+      and p_sender_id = auth.uid()
       and (c.user_a = p_sender_id or c.user_b = p_sender_id)
       and c.status in ('pending', 'accepted')
       and not public.is_direct_message_blocked(c.user_a, c.user_b)
@@ -35,17 +36,13 @@ as $$
         )
         or (
           c.status = 'accepted'
-          and not exists (
-            select 1
-            from public.messages latest
-            where latest.conversation_id = c.id
-              and latest.created_at = (
-                select max(m.created_at)
-                from public.messages m
-                where m.conversation_id = c.id
-              )
-              and latest.sender_id = p_sender_id
-          )
+          and (
+            select m.sender_id
+            from public.messages m
+            where m.conversation_id = c.id
+            order by m.created_at desc, m.id desc
+            limit 1
+          ) is distinct from p_sender_id
         )
       )
   );
