@@ -339,11 +339,11 @@ export default function App() {
   useEffect(() => {
     const id=user?.userId||user?.id; if(!id) { setUnreadNotifications(0); return; }
     let live=true;
-    const refresh=async()=>{try{const r=await api.get('/api/notifications');const items=r.data?.items||[];if(live){const feedItems=items.filter((n:any)=>n.kind!=='direct_message');setUnreadNotifications(feedItems.filter((n:any)=>!n.read).length);if(memberPanel==='notifications')setMemberItems(feedItems);}}catch{}};
+    const refresh=async()=>{try{const r=await api.get('/api/notifications');const items=r.data?.items||[];if(live){const feedItems=items.filter((n:any)=>n.kind!=='direct_message');setUnreadNotifications(feedItems.filter((n:any)=>!n.read).length);}}catch{}};
     void refresh();
     const channel=supabase.channel('calabar-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+id},()=>{void refresh();}).subscribe();
     return ()=>{live=false;void supabase.removeChannel(channel);};
-  },[user?.userId,user?.id,memberPanel]);
+  },[user?.userId,user?.id]);
   const overlayStates = { showOnboarding, showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
   const previousOverlayRef = useRef<Record<string, boolean>>({});
   useEffect(() => {
