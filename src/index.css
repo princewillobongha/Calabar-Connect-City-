@@ -6131,3 +6131,6 @@ html.dark-mode .notifications-fullscreen .empty-state p{color:#aebbb2!important}
   .admin-chats-workspace .chat-composer-shell,.admin-chats-workspace .chat-composer-shell textarea{display:flex!important;visibility:visible!important;opacity:1!important}
   .admin-chats-workspace .chat-composer-shell textarea{display:block!important}
 }
+
+@media(max-width:760px){.app-shell:has(.notifications-fullscreen) .mobile-bottom{display:flex!important}.app-shell:has(.notifications-fullscreen) .bottom-nav{display:none!important}}
+@media(min-width:761px){.app-shell:has(.notifications-fullscreen) .mobile-bottom{display:none!important}.app-shell:has(.notifications-fullscreen) .bottom-nav{display:flex!important}}
