@@ -444,7 +444,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
   useEffect(() => { onUnreadChats?.(conversations.filter(item => (item.unread || 0) > 0).length); }, [conversations, onUnreadChats]);
 
   const inboundRequests = useMemo(() => conversations.filter(item => item.status === 'pending' && item.requested_by !== userId), [conversations, userId]);
-  const inbox = useMemo(() => conversations.filter(item => item.status === 'accepted' || (item.status === 'pending' && item.requested_by === userId)), [conversations, userId]);
+  const inbox = useMemo(() => conversations.filter(item => item.status === 'accepted' || (item.status === 'pending' && (isAdmin || item.requested_by === userId))), [conversations, userId, isAdmin]);
   const visibleConversations = (tab === 'requests' ? inboundRequests : inbox).filter(item => {
     const term = search.trim().toLowerCase();
     return !term || displayName(item.other).toLowerCase().includes(term) || String(item.other?.username || '').toLowerCase().includes(term) || String(item.preview?.body || '').toLowerCase().includes(term);
