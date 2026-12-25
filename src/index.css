@@ -6134,3 +6134,112 @@ html.dark-mode .notifications-fullscreen .empty-state p{color:#aebbb2!important}
 
 @media(max-width:760px){.app-shell:has(.notifications-fullscreen) .mobile-bottom{display:flex!important}.app-shell:has(.notifications-fullscreen) .bottom-nav{display:none!important}}
 @media(min-width:761px){.app-shell:has(.notifications-fullscreen) .mobile-bottom{display:none!important}.app-shell:has(.notifications-fullscreen) .bottom-nav{display:flex!important}}
+
+
+/* PR #55 — correct the admin composer keyboard viewport instead of relying on sticky positioning. */
+@media(max-width:760px){
+  .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){
+    position:fixed!important;
+    inset:var(--chat-visual-offset,0px) 0 auto 0!important;
+    width:100vw!important;
+    height:var(--chat-visual-height,100dvh)!important;
+    max-height:var(--chat-visual-height,100dvh)!important;
+    min-height:0!important;
+    overflow:hidden!important;
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page)>.admin-support-page{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  .admin-dashboard-modal.admin-workspace-open .admin-support-page>.chats-page.admin-chats-workspace{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  .admin-chats-workspace .chats-layout,
+  .admin-chats-workspace .chats-layout.conversation-open{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+  }
+  .admin-chats-workspace .chat-conversation{
+    display:flex!important;
+    flex-direction:column!important;
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+  }
+  .admin-chats-workspace .chat-messages{
+    flex:1 1 0!important;
+    height:0!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  .admin-chats-workspace .chat-composer{
+    position:relative!important;
+    inset:auto!important;
+    display:flex!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-height:68px!important;
+    z-index:30!important;
+    transform:none!important;
+    visibility:visible!important;
+    opacity:1!important;
+    background:#101713!important;
+    border-top:1px solid #34443a!important;
+    padding:10px 12px max(12px,env(safe-area-inset-bottom))!important;
+  }
+  .admin-chats-workspace .chat-composer-shell{
+    display:flex!important;
+    flex:1 1 auto!important;
+    min-width:0!important;
+    min-height:50px!important;
+    background:#18221b!important;
+    border:1px solid #3c5945!important;
+    border-radius:16px!important;
+  }
+  .admin-chats-workspace .chat-composer-shell textarea{
+    display:block!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:42px!important;
+    color:#f1f5f2!important;
+    -webkit-text-fill-color:#f1f5f2!important;
+    caret-color:#72d69a!important;
+    background:transparent!important;
+    visibility:visible!important;
+    opacity:1!important;
+    position:relative!important;
+    z-index:2!important;
+  }
+}
+.notification-loading{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:12px!important;min-height:180px!important;padding:28px!important;
+  color:#267447!important;text-align:center!important;
+}
+.notification-loading-spinner{
+  width:19px;height:19px;border:2px solid #cde4d3;border-top-color:#279653;
+  border-radius:50%;animation:fapreski-notification-spin .7s linear infinite;
+}
+@keyframes fapreski-notification-spin{to{transform:rotate(360deg)}}
+html.dark-mode .notification-loading{color:#8cdaa7!important}
+html.dark-mode .notification-loading-spinner{border-color:#284333;border-top-color:#75d49a}
