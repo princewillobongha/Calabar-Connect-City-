@@ -1346,7 +1346,7 @@ export default function App() {
                   <h1>{memberPanel === 'friends' ? 'Connections' : 'Notifications'}</h1>
                   <p>{memberPanel === 'friends' ? 'Review connection requests.' : 'Updates about your community activity and connections.'}</p>
                 </div>
-                <button className="ghost-btn" onClick={() => setMemberPanel(null)}>Close <X size={15} /></button>
+                <button className={memberPanel === 'notifications' ? "ghost-btn notification-close-btn" : "ghost-btn"} onClick={() => setMemberPanel(null)} aria-label="Close panel" title="Close">{memberPanel === 'notifications' ? <X size={21} /> : <>Close <X size={15} /></>}</button>
               </div>
               {memberPanel === 'friends' && (
                 <form className="member-compose" onSubmit={async e => {
