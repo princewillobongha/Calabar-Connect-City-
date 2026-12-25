@@ -211,6 +211,8 @@ export default function App() {
   const [memberPanel, setMemberPanel] = useState<'friends' | 'notifications' | null>(null);
   const [notificationNavHidden, setNotificationNavHidden] = useState(false);
   const notificationScrollTop = useRef(0);
+  const [memberPanelLoading, setMemberPanelLoading] = useState(false);
+  const memberPanelRequest = useRef(0);
   const [memberItems, setMemberItems] = useState<any[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadChats, setUnreadChats] = useState(0);
@@ -1177,29 +1179,56 @@ export default function App() {
     setShowAuth(false); setShowProfile(false); setShowListingForm(false); setShowPostForm(false);
     setShowGroupForm(false); setShowCart(false); setShowPeople(false); setShowAdmin(false);
     setShowSubscriptions(false); setShowUserSupportChat(false); setPublicProfile(null); setSelectedListing(null); setSelectedPost(null); setMyGroupsOpen(false);
+    const requestId = ++memberPanelRequest.current;
     setMemberPanel(kind);
-    if (kind === 'notifications') { setActive('Notifications'); setNotificationNavHidden(false); notificationScrollTop.current = 0; }
-    setMemberItems([]);
+    if (kind === 'notifications') {
+      setActive('Notifications');
+      setNotificationNavHidden(false);
+      notificationScrollTop.current = 0;
+      setMemberPanelLoading(true);
+    } else {
+      setMemberPanelLoading(false);
+      setMemberItems([]);
+    }
     try {
       if (kind === 'friends') {
         const peopleResult = await api.get('/api/people');
+        if (requestId !== memberPanelRequest.current) return;
         setPeople(shuffleList(peopleResult.data?.items || []));
       }
       const path = kind === 'friends' ? '/api/friends' : '/api/notifications';
       const result = await api.get(path);
-      let panelItems=kind==='notifications'?(result.data?.items||[]).filter((n:any)=>n.kind!=='direct_message'):(result.data?.items||[]);
+      if (requestId !== memberPanelRequest.current) return;
+      let panelItems = kind === 'notifications'
+        ? (result.data?.items || []).filter((n:any) => n.kind !== 'direct_message')
+        : (result.data?.items || []);
+      // Render notification rows as soon as the notification API responds. Profile
+      // enrichment is optional and must never delay the first visible feed.
+      setMemberItems(panelItems);
       if (kind === 'notifications') {
+        setUnreadNotifications(panelItems.filter((n:any) => !n.read).length);
+        setMemberPanelLoading(false);
         const actorIds = [...new Set(panelItems.map((item:any) => item.actor_id).filter(Boolean))] as string[];
         if (actorIds.length) {
-          const { data: actors } = await supabase.from('profiles').select('id,display_name,username,avatar_url').in('id', actorIds);
-          const actorMap = new Map((actors || []).map((actor:any) => [actor.id, actor]));
-          panelItems = panelItems.map((item:any) => ({ ...item, actor_profile: item.actor_id ? actorMap.get(item.actor_id) || null : null }));
+          void supabase.from('profiles').select('id,display_name,username,avatar_url').in('id', actorIds)
+            .then(({data: actors}:any) => {
+              if (requestId !== memberPanelRequest.current || !actors?.length) return;
+              const actorMap = new Map(actors.map((actor:any) => [actor.id, actor]));
+              setMemberItems(current => current.map((item:any) => ({
+                ...item,
+                actor_profile: item.actor_id ? actorMap.get(item.actor_id) || item.actor_profile || null : item.actor_profile || null
+              })));
+            })
+            .catch(() => {});
         }
       }
-      setMemberItems(panelItems);
-      if(kind==='notifications')setUnreadNotifications(panelItems.filter((n:any)=>!n.read).length);
     } catch {
-      setNotice('Could not load this area. Please try again.');
+      if (requestId === memberPanelRequest.current) {
+        setMemberPanelLoading(false);
+        setNotice('Could not load this area. Please try again.');
+      }
+    } finally {
+      if (requestId === memberPanelRequest.current) setMemberPanelLoading(false);
     }
   };
   const nav = ['Discover', 'Marketplace', 'Community', 'KYC'];
@@ -1371,7 +1400,7 @@ export default function App() {
                 </form>
               )}
               <div className={'member-list '+(memberPanel==='notifications'?'notification-feed':'')}>
-                {memberItems.length ? memberItems.map((item, i) => (
+                {memberPanel === 'notifications' && memberPanelLoading ? <div className="notification-loading" role="status"><span className="notification-loading-spinner"/><b>Loading notifications…</b></div> : memberItems.length ? memberItems.map((item, i) => (
                   <article className={'member-item '+(memberPanel==='notifications'?'notification-feed-item ':'')+(memberPanel==='notifications'&&!item.read?'notification-unread':'')} key={item.id || i} role={memberPanel==='notifications'?'button':undefined} tabIndex={memberPanel==='notifications'?0:undefined} onKeyDown={e=>{if(memberPanel==='notifications'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();void openNotification(item);}}} onClick={()=>{if(memberPanel==='notifications')void openNotification(item);}}>
                     {memberPanel==='notifications'&&<span className="notification-avatar">{item.actor_profile?.avatar_url?<img src={item.actor_profile.avatar_url} alt=""/>:item.actor_profile?(item.actor_profile.display_name||item.actor_profile.username||'M').slice(0,1).toUpperCase():<Bell size={20}/>}</span>}
                     <div className={memberPanel==='notifications'?'notification-copy':''}>
@@ -1823,7 +1852,7 @@ export default function App() {
           { n: 'Community', label: 'Community', i: MessageCircle },
           { n: 'Marketplace', label: 'Market', i: ShoppingBag },
           { n: 'Notifications', label: 'Notifications', i: Bell },
-          { n: 'Chats', label: 'Chats', i: Send },
+          { n: 'Chats', label: 'Chats', i: MessageCircle },
         ].map(({ n, label, i: Icon }) => (
           <button
             key={n}
