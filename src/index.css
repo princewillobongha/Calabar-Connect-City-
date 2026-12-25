@@ -6086,3 +6086,48 @@ html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
   .brand-wordmark { font-size: 18px; }
   .brand-christmas-hat { transform: scale(.88) rotate(-13deg); transform-origin: bottom left; }
 }
+
+
+/* PR #54 — notification centre theme, persistent navigation and keyboard-safe admin composer. */
+.notifications-fullscreen{background:#fff!important;color:#202820!important;padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.notifications-fullscreen .page-title{background:rgba(255,255,255,.97)!important;border-bottom:1px solid #e3e9e3!important}
+.notifications-fullscreen .page-title h1{color:#17251b!important}
+.notifications-fullscreen .page-title p{display:none!important}
+.notifications-fullscreen .page-title .ghost-btn{color:#267447!important}
+.notifications-fullscreen .notification-feed-item{background:#fff!important;color:#202820!important;border-bottom-color:#e6ece6!important}
+.notifications-fullscreen .notification-feed-item:active{background:#f3f8f4!important}
+.notifications-fullscreen .notification-copy b{color:#17251b!important}
+.notifications-fullscreen .notification-copy p{color:#526257!important}
+.notifications-fullscreen .notification-copy small{color:#849087!important}
+.notifications-fullscreen .notification-unread{background:#f0f8f2!important}
+.notifications-fullscreen .notification-avatar{background:#e7f3ea!important;color:#277548!important}
+.notification-unread-dot{background:#269653!important}
+.notifications-fullscreen .empty-state{background:#fff!important;color:#26372b!important}
+.notifications-fullscreen .empty-state p{color:#68776c!important}
+.notifications-fullscreen .member-list.notification-feed{max-width:760px!important;margin:0 auto!important;width:100%!important}
+html.dark-mode .notifications-fullscreen{background:#000!important;color:#e7e9ea!important}
+html.dark-mode .notifications-fullscreen .page-title{background:rgba(0,0,0,.96)!important;border-bottom-color:#292929!important}
+html.dark-mode .notifications-fullscreen .page-title h1{color:#f2f4f5!important}
+html.dark-mode .notifications-fullscreen .page-title .ghost-btn{color:#75d49a!important}
+html.dark-mode .notifications-fullscreen .notification-feed-item{background:#000!important;color:#e7e9ea!important;border-bottom-color:#222529!important}
+html.dark-mode .notifications-fullscreen .notification-feed-item:active{background:#101914!important}
+html.dark-mode .notifications-fullscreen .notification-copy b{color:#f2f4f5!important}
+html.dark-mode .notifications-fullscreen .notification-copy p{color:#c2c8ce!important}
+html.dark-mode .notifications-fullscreen .notification-copy small{color:#858f88!important}
+html.dark-mode .notifications-fullscreen .notification-unread{background:#101b14!important}
+html.dark-mode .notifications-fullscreen .notification-avatar{background:#1c3023!important;color:#8cdaa7!important}
+html.dark-mode .notification-unread-dot{background:#52c77c!important}
+html.dark-mode .notifications-fullscreen .empty-state{background:#000!important;color:#e7e9ea!important}
+html.dark-mode .notifications-fullscreen .empty-state p{color:#aebbb2!important}
+.app-shell:has(.notifications-fullscreen) .mobile-bottom,.app-shell:has(.notifications-fullscreen) .bottom-nav{display:flex!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:700!important;visibility:visible!important;opacity:1!important;transform:translateY(0)!important;transition:transform .2s ease,opacity .2s ease!important}
+.app-shell:has(.notifications-fullscreen) .mobile-bottom.notification-nav-hidden,.app-shell:has(.notifications-fullscreen) .bottom-nav.notification-nav-hidden{transform:translateY(110%)!important;opacity:0!important;pointer-events:none!important}
+.app-shell:has(.notifications-fullscreen) .mobile-bottom.notification-nav-visible,.app-shell:has(.notifications-fullscreen) .bottom-nav.notification-nav-visible{transform:translateY(0)!important;opacity:1!important;pointer-events:auto!important}
+@media(max-width:760px){.notifications-fullscreen{padding-left:0!important;padding-right:0!important}.app-shell:has(.notifications-fullscreen) .mobile-bottom{padding-bottom:env(safe-area-inset-bottom)!important}}
+@media(min-width:761px){.app-shell:has(.notifications-fullscreen) .mobile-bottom{display:none!important}.app-shell:has(.notifications-fullscreen) .bottom-nav{display:flex!important}}
+@media(max-width:760px){
+  .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){height:var(--chat-visual-height,100dvh)!important;max-height:var(--chat-visual-height,100dvh)!important;top:var(--chat-visual-offset,0px)!important;bottom:auto!important}
+  .admin-chats-workspace .chat-conversation{min-height:0!important}
+  .admin-chats-workspace .chat-composer{position:sticky!important;bottom:0!important;z-index:20!important;flex-shrink:0!important;transform:none!important;visibility:visible!important}
+  .admin-chats-workspace .chat-composer-shell,.admin-chats-workspace .chat-composer-shell textarea{display:flex!important;visibility:visible!important;opacity:1!important}
+  .admin-chats-workspace .chat-composer-shell textarea{display:block!important}
+}
