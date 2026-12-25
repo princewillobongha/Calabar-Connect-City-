@@ -71,9 +71,14 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     const root = chatViewportRef.current;
     const viewport = window.visualViewport;
     if (!root || !viewport) return;
+    const adminWorkspace = root.closest('.admin-dashboard-modal.admin-workspace-open') as HTMLElement | null;
     const syncViewport = () => {
-      root.style.setProperty('--chat-visual-height', viewport.height + 'px');
-      root.style.setProperty('--chat-visual-offset', viewport.offsetTop + 'px');
+      const height = viewport.height + 'px';
+      const offset = viewport.offsetTop + 'px';
+      root.style.setProperty('--chat-visual-height', height);
+      root.style.setProperty('--chat-visual-offset', offset);
+      adminWorkspace?.style.setProperty('--chat-visual-height', height);
+      adminWorkspace?.style.setProperty('--chat-visual-offset', offset);
     };
     syncViewport();
     viewport.addEventListener('resize', syncViewport);
@@ -85,6 +90,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       window.removeEventListener('orientationchange', syncViewport);
       root.style.removeProperty('--chat-visual-height');
       root.style.removeProperty('--chat-visual-offset');
+      adminWorkspace?.style.removeProperty('--chat-visual-height');
+      adminWorkspace?.style.removeProperty('--chat-visual-offset');
     };
   }, [selected?.id]);
 
