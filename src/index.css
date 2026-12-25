@@ -5873,16 +5873,30 @@ html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
   .notifications-fullscreen .notification-feed-item{padding-left:22px!important;padding-right:22px!important}
 }
 
-/* Keep pinned posts aligned with the same centred feed column as ordinary posts. */
-.feed-list{width:100%;min-width:0}
-
+/* PR #52 — preserve the normal feed flex layout for pinned posts.
+   The pin marker is absolutely positioned and must never become a feed column. */
+.feed-list{width:100%;min-width:0;align-items:stretch}
 .feed-list>.feed-card-pinned,.group-post-list>.feed-card-pinned{
-  position:relative!important;display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;
-  align-items:start!important;width:100%!important;max-width:760px!important;
-  margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;
+  position:relative!important;display:flex!important;flex-direction:row!important;
+  align-items:flex-start!important;gap:12px!important;width:100%!important;
+  max-width:760px!important;margin-left:auto!important;margin-right:auto!important;
+  box-sizing:border-box!important;
 }
-.feed-list>.feed-card-pinned>.post-pin-indicator,.group-post-list>.feed-card-pinned>.post-pin-indicator{top:14px!important;right:16px!important;left:auto!important}
-.feed-list>.feed-card-pinned>div:nth-child(2),.group-post-list>.feed-card-pinned>div:nth-child(2){min-width:0!important;width:100%!important}
+.feed-list>.feed-card-pinned>.post-pin-indicator,
+.group-post-list>.feed-card-pinned>.post-pin-indicator{
+  position:absolute!important;top:14px!important;right:16px!important;left:auto!important;
+}
+.feed-list>.feed-card-pinned>.feed-avatar,
+.group-post-list>.feed-card-pinned>.feed-avatar{flex:0 0 36px!important}
+.feed-list>.feed-card-pinned>div:nth-child(2),
+.group-post-list>.feed-card-pinned>div:nth-child(2){flex:1 1 auto!important;min-width:0!important;width:auto!important}
+
+/* A pinned-post detail keeps the author identity grouped on the left;
+   the pin marker floats independently at the upper-right. */
+.community-post-detail-modal{width:min(680px,calc(100vw - 28px))!important;margin-left:auto!important;margin-right:auto!important}
+.post-detail-author{position:relative!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;box-sizing:border-box!important;padding-right:34px!important}
+.post-detail-author>div{flex:1 1 auto!important;min-width:0!important}
+.post-detail-author .detail-pin-indicator{position:absolute!important;top:8px!important;right:0!important;left:auto!important;margin:0!important;align-self:flex-start!important}
 
 
 /* Consistent, branded confirmation surface for destructive and important actions. */
@@ -5906,3 +5920,48 @@ html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
 .fapreski-confirm-cancel{border:1px solid #465149!important;background:#202823!important;color:#e5eee7!important}
 .fapreski-confirm-delete{border:1px solid #b64242!important;background:#b83232!important;color:#fff!important}
 .fapreski-confirm-primary{border:1px solid #347e54!important;background:#246641!important;color:#fff!important}
+
+
+/* PR #52 — keep the admin conversation and composer inside Android's visible keyboard viewport. */
+@media(max-width:760px){
+  .admin-dashboard-modal.admin-workspace-open:has(.admin-support-page){
+    position:fixed!important;top:var(--chat-visual-offset,0px)!important;bottom:auto!important;
+    height:var(--chat-visual-height,100dvh)!important;max-height:var(--chat-visual-height,100dvh)!important;
+    min-height:0!important;overflow:hidden!important;
+  }
+  .admin-dashboard-modal.admin-workspace-open .admin-support-page{
+    display:flex!important;flex-direction:column!important;width:100%!important;
+    height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;
+  }
+  .admin-chats-workspace{
+    display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
+    width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;
+    padding-bottom:0!important;overflow:hidden!important;
+  }
+  .admin-chats-workspace .chats-layout,
+  .admin-chats-workspace .chats-layout.conversation-open{
+    display:flex!important;flex:1 1 0!important;width:100%!important;height:0!important;
+    min-height:0!important;max-height:none!important;overflow:hidden!important;
+  }
+  .admin-chats-workspace .chat-conversation{
+    display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+    width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+    overflow:hidden!important;
+  }
+  .admin-chats-workspace .chat-messages{
+    flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+    overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
+  }
+  .admin-chats-workspace .chat-composer{
+    position:relative!important;z-index:5!important;display:flex!important;flex:0 0 auto!important;
+    width:100%!important;min-height:68px!important;margin:0!important;
+    padding:10px 12px max(12px,env(safe-area-inset-bottom))!important;
+    background:#151b17!important;border-top:1px solid #34443a!important;
+  }
+  .admin-chats-workspace .chat-composer-shell{flex:1 1 auto!important;min-width:0!important}
+  .admin-chats-workspace .chat-composer-shell textarea{
+    display:block!important;min-height:40px!important;max-height:96px!important;
+    color:#f1f5f2!important;caret-color:#72d69a!important;visibility:visible!important;
+  }
+  .admin-chats-workspace .chat-composer-shell textarea:focus{outline:none!important}
+}
