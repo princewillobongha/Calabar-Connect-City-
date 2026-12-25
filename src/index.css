@@ -5787,3 +5787,122 @@ html.dark-mode .vendor-enquiry-status{color:#d7e5d9;background:#293a2e}
     touch-action: pan-y !important;
   }
 }
+
+
+/* PR #51 — polished messaging composer, full-screen activity feed and centred pinned posts. */
+.chats-x-layout .chat-composer-shell{
+  display:flex!important;align-items:center!important;gap:9px!important;flex:1 1 auto!important;
+  min-width:0!important;padding:6px 7px!important;border:1px solid #34383d!important;
+  border-radius:999px!important;background:#16181b!important;
+}
+.chats-x-layout .chat-composer-shell .chat-attach,
+.chats-x-layout .chat-composer-shell .chat-send{
+  flex:0 0 40px!important;width:40px!important;height:40px!important;
+  border-radius:50%!important;margin:0!important;background:transparent!important;
+  color:#aeb7bf!important;
+}
+.chats-x-layout .chat-composer-shell .chat-send{
+  background:#1d9bf0!important;color:#fff!important;
+}
+.chats-x-layout .chat-composer-shell textarea{
+  flex:1 1 auto!important;width:100%!important;min-width:0!important;min-height:40px!important;
+  max-height:112px!important;padding:10px 4px!important;border:0!important;outline:0!important;
+  box-shadow:none!important;border-radius:0!important;background:transparent!important;
+  resize:none!important;line-height:1.4!important;
+}
+.admin-chats-workspace .chat-composer-shell{background:#16181b!important;border-color:#34383d!important}
+.admin-chats-workspace .chat-composer-shell textarea{background:transparent!important;border:0!important}
+.admin-chats-workspace .chat-composer-shell .chat-attach{background:transparent!important;color:#aeb7bf!important}
+.admin-chats-workspace .chat-composer-shell .chat-send{background:#1d9bf0!important;color:#fff!important}
+@media(max-width:760px){
+  .admin-chats-workspace .chat-composer{padding:10px 12px max(12px,env(safe-area-inset-bottom))!important}
+  .admin-chats-workspace .chat-composer-shell{min-height:54px!important}
+  .admin-chats-workspace .chat-composer-shell .chat-attach,
+  .admin-chats-workspace .chat-composer-shell .chat-send{flex-basis:38px!important;width:38px!important;height:38px!important}
+}
+
+/* Full-screen, X-inspired notification centre on phones. */
+.notifications-fullscreen{
+  position:fixed!important;inset:0!important;z-index:500!important;width:100vw!important;
+  height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;border:0!important;border-radius:0!important;
+  margin:0!important;padding:max(22px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))!important;
+  background:#000!important;color:#e7e9ea!important;
+}
+.notifications-fullscreen .page-title{
+  position:sticky!important;top:0!important;z-index:4!important;display:flex!important;
+  align-items:center!important;padding:12px 18px 18px!important;margin:0!important;
+  border-bottom:1px solid #292929!important;background:rgba(0,0,0,.96)!important;
+}
+.notifications-fullscreen .page-title h1{font-size:23px!important;margin:3px 0!important;color:#f2f4f5!important}
+.notifications-fullscreen .page-title p{font-size:12px!important;color:#858b91!important}
+.notifications-fullscreen .page-title .eyebrow{display:none!important}
+.notifications-fullscreen .page-title .ghost-btn{background:transparent!important;border:0!important;color:#e7e9ea!important}
+.notifications-fullscreen .member-list.notification-feed{display:flex!important;flex-direction:column!important;gap:0!important;padding:0!important}
+.notifications-fullscreen .notification-list-actions{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  padding:13px 18px!important;border-bottom:1px solid #292929!important;color:#858b91!important;font-size:12px!important;
+}
+.notifications-fullscreen .notification-list-actions button{color:#8ab4f8!important}
+.notifications-fullscreen .notification-feed-item{
+  display:grid!important;grid-template-columns:48px minmax(0,1fr) 8px!important;align-items:start!important;
+  gap:12px!important;padding:17px 18px!important;margin:0!important;border:0!important;
+  border-bottom:1px solid #222529!important;border-radius:0!important;background:#000!important;
+  color:#e7e9ea!important;cursor:pointer!important;
+}
+.notifications-fullscreen .notification-feed-item:active{background:#101214!important}
+.notification-avatar{
+  display:grid!important;place-items:center!important;width:46px!important;height:46px!important;
+  flex:0 0 46px!important;overflow:hidden!important;border-radius:50%!important;
+  background:#1b2730!important;color:#aab8c2!important;font-weight:800!important;
+}
+.notification-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+.notification-copy{min-width:0!important;display:grid!important;gap:5px!important}
+.notifications-fullscreen .notification-copy b{font-size:14px!important;line-height:1.45!important;color:#f2f4f5!important}
+.notifications-fullscreen .notification-copy p{margin:0!important;font-size:13px!important;line-height:1.55!important;color:#c2c8ce!important;overflow-wrap:anywhere!important}
+.notifications-fullscreen .notification-copy small{font-size:11px!important;color:#717981!important}
+.notifications-fullscreen .notification-unread{background:#0b1117!important}
+.notification-unread-dot{width:7px;height:7px;border-radius:50%;background:#1d9bf0;margin-top:8px}
+.notifications-fullscreen .empty-state{margin:24px 18px!important;color:#e7e9ea!important;background:#000!important}
+.app-shell:has(.notifications-fullscreen) .mobile-bottom,
+.app-shell:has(.notifications-fullscreen) .mobile-nav,
+.app-shell:has(.notifications-fullscreen) .bottom-nav{display:none!important}
+@media(min-width:761px){
+  .notifications-fullscreen{inset:0 0 0 0!important;padding:32px max(24px,calc((100vw - 760px)/2))!important}
+  .notifications-fullscreen .page-title,.notifications-fullscreen .notification-list-actions,
+  .notifications-fullscreen .notification-feed-item{padding-left:22px!important;padding-right:22px!important}
+}
+
+/* Keep pinned posts aligned with the same centred feed column as ordinary posts. */
+.feed-list{width:100%;min-width:0}
+
+.feed-list>.feed-card-pinned,.group-post-list>.feed-card-pinned{
+  position:relative!important;display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;
+  align-items:start!important;width:100%!important;max-width:760px!important;
+  margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;
+}
+.feed-list>.feed-card-pinned>.post-pin-indicator,.group-post-list>.feed-card-pinned>.post-pin-indicator{top:14px!important;right:16px!important;left:auto!important}
+.feed-list>.feed-card-pinned>div:nth-child(2),.group-post-list>.feed-card-pinned>div:nth-child(2){min-width:0!important;width:100%!important}
+
+
+/* Consistent, branded confirmation surface for destructive and important actions. */
+.fapreski-confirm-backdrop{
+  position:fixed!important;inset:0!important;z-index:12000!important;display:grid!important;
+  place-items:center!important;padding:22px!important;background:rgba(0,0,0,.72)!important;
+  backdrop-filter:blur(5px)!important;
+}
+.fapreski-confirm-dialog{
+  width:min(100%,420px)!important;padding:24px!important;border:1px solid #343b36!important;
+  border-radius:22px!important;background:#151a17!important;color:#edf3ee!important;
+  box-shadow:0 24px 80px rgba(0,0,0,.48)!important;
+}
+.fapreski-confirm-dialog h2{margin:0 0 10px!important;font-size:20px!important;font-weight:850!important;color:#f5f7f5!important}
+.fapreski-confirm-dialog p{margin:0!important;color:#b7c2ba!important;font-size:14px!important;line-height:1.65!important}
+.fapreski-confirm-actions{display:flex!important;justify-content:flex-end!important;gap:10px!important;margin-top:24px!important}
+.fapreski-confirm-actions button{
+  min-width:94px!important;min-height:44px!important;padding:0 17px!important;border-radius:12px!important;
+  font:inherit!important;font-size:13px!important;font-weight:800!important;cursor:pointer!important;
+}
+.fapreski-confirm-cancel{border:1px solid #465149!important;background:#202823!important;color:#e5eee7!important}
+.fapreski-confirm-delete{border:1px solid #b64242!important;background:#b83232!important;color:#fff!important}
+.fapreski-confirm-primary{border:1px solid #347e54!important;background:#246641!important;color:#fff!important}
