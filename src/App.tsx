@@ -1224,7 +1224,7 @@ export default function App() {
     <div className={`app-shell ${active === 'Marketplace' ? 'marketplace-active' : ''}`}>
       {showOnboarding && user && <NewUserOnboarding onFinish={finishOnboarding} />}
       <header className="topbar">
-        <a className="brand brand-logo-only" href="#home" aria-label="Fapreski home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark">Fapreski</span></a>
+        <a className="brand brand-logo-only" href="#home" aria-label="Fapreski home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark"><span className="brand-christmas-hat" aria-hidden="true"><i /></span>Fapreski<span className="brand-jingle-bells" aria-hidden="true"><i /><b /></span></span></a>
   
         <div className="top-actions">
           <button className="icon-btn header-search" aria-label="Search members" onClick={()=>{setActive('Search');setSelectedGroup(null);setMemberPanel(null);setPeopleQuery('');void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.'));}}>
