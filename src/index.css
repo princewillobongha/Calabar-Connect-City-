@@ -6413,3 +6413,66 @@ html.dark-mode .profile-tab-content .profile-post-item,html.dark-mode .profile-t
  .public-profile-modal .public-profile-avatar-button{width:104px!important;height:104px!important;min-width:104px!important;max-width:104px!important;min-height:104px!important;max-height:104px!important;flex-basis:104px!important;margin-top:-54px!important}
  .profile-tab-content .profile-post-item,.profile-tab-content .profile-listing-item{padding-left:16px!important;padding-right:16px!important}
 }
+
+.profile-editor-backdrop{
+  position:fixed!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  padding:0!important;
+  overflow-x:hidden!important;
+}
+.profile-editor-backdrop>.profile-editor-modal{
+  position:relative!important;
+  inset:auto!important;
+  left:auto!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:600px!important;
+  min-width:0!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  margin:0 auto!important;
+  border-radius:0!important;
+  overflow-x:hidden!important;
+  flex:0 1 600px!important;
+}
+.profile-editor-modal .profile-editor-cover{
+  box-sizing:border-box!important;
+  width:calc(100% + 32px)!important;
+  max-width:none!important;
+  margin-left:-16px!important;
+  margin-right:-16px!important;
+}
+.profile-editor-modal>*{box-sizing:border-box!important;min-width:0!important}
+.profile-editor-modal input,.profile-editor-modal textarea,.profile-editor-modal select{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.icon-btn.notification{position:relative!important;overflow:visible!important}
+.icon-btn.notification .notification-count{
+  position:absolute!important;
+  top:-9px!important;
+  right:-5px!important;
+  bottom:auto!important;
+  left:auto!important;
+  transform:none!important;
+  z-index:20!important;
+  min-width:18px!important;
+  height:18px!important;
+  padding:0 4px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border-radius:999px!important;
+  line-height:1!important;
+}
+@media(max-width:640px){
+  .profile-editor-backdrop>.profile-editor-modal{width:100%!important;max-width:100%!important;flex-basis:100%!important}
+  .icon-btn.notification .notification-count{top:-8px!important;right:-3px!important}
+}
