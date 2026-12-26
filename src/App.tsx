@@ -496,7 +496,7 @@ export default function App() {
         (category === 'Electronics & Gadgets' && /electronics|electronic|gadget|phone|computer|laptop/.test(combined)) ||
         (category === 'Beauty & Personal Care' && /beauty|personal care|cosmetic|skincare|hair/.test(combined)) ||
         (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combined)) ||
-        (category === 'Vehicles & Automotive' && /vehicle|automotive|car|cars|auto|motorcycle|motorbike|tricycle|spare part|mechanic/.test(combined)) ||
+        (category === 'Vehicles & Automotive' && /\bvehicles?\b|\bautomotive\b|\bcars?\b|\bauto(motive)?\b|\bmotorcycles?\b|\bmotorbikes?\b|\btricycles?\b|\bspare parts?\b|\bmechanics?\b/.test(combined)) ||
         (category === 'Real Estate & Housing' && /real estate|housing|property|properties|house|houses|apartment|flat|land|rent|rental/.test(combined));
       const searchable = [item.title,item.description,item.vendor,item.category,item.kind,item.location].join(' ').toLowerCase();
       const termMatches = !term || term.split(/\s+/).filter(Boolean).every(token => searchable.includes(token));
