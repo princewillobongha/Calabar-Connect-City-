@@ -141,6 +141,10 @@ export default function App() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [viewedPostIds, setViewedPostIds] = useState<Set<string>>(() => new Set());
   const [followedAuthorIds, setFollowedAuthorIds] = useState<Set<string>>(() => new Set());
+  const [communityFeedTab, setCommunityFeedTab] = useState<'for-you'|'following'>('for-you');
+  const [showCommunityPostButton, setShowCommunityPostButton] = useState(true);
+  const communityTouchStartX = useRef<number|null>(null);
+  const communityLastScrollY = useRef(0);
   const [active, setActive] = useState('Discover');
   const [openConversationId, setOpenConversationId] = useState('');
   useEffect(() => {
@@ -230,7 +234,7 @@ export default function App() {
   const [showProfile, setShowProfile] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
-  const [profile, setProfile] = useState<any>({username:'',display_name:'',full_name:'',bio:'',avatar_url:'',city:'Calabar',state:'Cross River'});
+  const [profile, setProfile] = useState<any>({username:'',display_name:'',full_name:'',bio:'',avatar_url:'',cover_url:'',city:'Calabar',state:'Cross River'});
   const [showGroupForm, setShowGroupForm] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [showPeople, setShowPeople] = useState(false);
@@ -466,6 +470,19 @@ export default function App() {
       return score(right) - score(left);
     });
   }, [posts, viewedPostIds, followedAuthorIds]);
+  const followingCommunityPosts = useMemo(() => rankedCommunityPosts.filter((post:any) => followedAuthorIds.has(post.author_id)), [rankedCommunityPosts, followedAuthorIds]);
+  useEffect(() => {
+    if (active !== 'Community') { setShowCommunityPostButton(true); return; }
+    communityLastScrollY.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY, delta = y - communityLastScrollY.current;
+      if (y < 48 || delta < -5) setShowCommunityPostButton(true);
+      else if (delta > 5) setShowCommunityPostButton(false);
+      communityLastScrollY.current = y;
+    };
+    window.addEventListener('scroll', onScroll, {passive:true});
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [active]);
   const matchingMarketplace = useMemo(() => {
     const term = marketplaceQuery.trim().toLowerCase();
     const categoryNeedle = ({'Pets & Livestock':'pet','Food & Restaurants':'food','Fashion & Clothing':'fashion','Electronics & Gadgets':'gadget','Beauty & Personal Care':'beauty','Repairs & Professional Services':'service','Vehicles & Automotive':'vehicle','Real Estate & Housing':'real estate'} as Record<string,string>)[category] || category.toLowerCase();
@@ -1683,66 +1700,29 @@ export default function App() {
             </>
           )}
           {!memberPanel && active === 'Community' && (
-            <>
-              <div className="page-title">
-                <div>
-                  <div className="eyebrow muted">THE CITY SQUARE</div>
-                  <h1>Community board</h1>
-                  <p>
-                    Questions, recommendations, conversations and updates from your city and communities across Nigeria.
-                  </p>
+            <section className="community-x-feed" onTouchStart={e=>{communityTouchStartX.current=e.touches[0]?.clientX??null;}} onTouchEnd={e=>{const x=communityTouchStartX.current;communityTouchStartX.current=null;if(x===null)return;const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)<65)return;if(dx>0&&communityFeedTab==='following')setCommunityFeedTab('for-you');if(dx<0&&communityFeedTab==='for-you')setCommunityFeedTab('following');}}>
+              <header className="community-x-header">
+                <div><span className="eyebrow muted">FAPRESKI COMMUNITY</span><h1>Community</h1></div>
+                <div className="community-x-tabs" role="tablist" aria-label="Community feed">
+                  <button role="tab" aria-selected={communityFeedTab==='for-you'} className={communityFeedTab==='for-you'?'active':''} onClick={()=>setCommunityFeedTab('for-you')}>For you</button>
+                  <button role="tab" aria-selected={communityFeedTab==='following'} className={communityFeedTab==='following'?'active':''} onClick={()=>setCommunityFeedTab('following')}>Following</button>
                 </div>
-                <button
-                  className="primary-btn"
-                  onClick={() => {
-                    if (requireMember('post to the community'))
-                      setShowPostForm(true);
-                  }}
-                >
-                  <Plus size={17} /> Write a post
-                </button>
+              </header>
+              <div className="feed-list community-x-feed-list">
+                {(communityFeedTab==='for-you'?rankedCommunityPosts:followingCommunityPosts).length ? (communityFeedTab==='for-you'?rankedCommunityPosts:followingCommunityPosts).map(p => (
+                  <article className={'feed-card community-x-post '+(p.pinned_at?'feed-card-pinned':'')} key={p.id} onClick={e=>{if(!(e.target as HTMLElement).closest('button,input,form,a'))void openPost(p);}} tabIndex={0}>
+                    <button className="feed-avatar feed-avatar-button" aria-label={'View '+(p.author||'member')+' profile'} onClick={()=>p.author_id&&void openPublicProfile(p.author_id)}>{p.avatar_url?<img src={p.avatar_url} alt=""/>:(p.author||'C').slice(0,1).toUpperCase()}</button>
+                    <div className="community-x-post-content">
+                      <div className="community-x-post-meta"><button className="post-author-link" onClick={()=>p.author_id&&void openPublicProfile(p.author_id)}>{p.author||'Community member'} {p.is_verified&&<BadgeCheck size={16} className={(p.author_id===PLATFORM_ADMIN_USER_ID?'admin-verified-badge':'verified-badge')}/>}</button><small>@{p.username||'member'} · {p.created_at?new Date(p.created_at).toLocaleDateString():'Just now'}</small></div>
+                      <p className="post-open-text" onClick={()=>void openPost(p)}>{p.text}</p>
+                      {p.image_url&&<img className="post-photo post-open-image" onClick={()=>void openPost(p)} src={p.image_url} alt="Community post"/>}
+                      <div className="post-actions"><button className={'text-link '+(p.liked_by_me?'liked-action':'')} onClick={()=>void toggleLike(p)}><Heart size={16} fill={p.liked_by_me?'currentColor':'none'}/> {p.like_count||0}</button>{p.comments_enabled&&<button className="text-link" onClick={()=>void openPost(p)}><MessageCircle size={15}/> {p.comment_count||0}</button>}<button className="text-link" onClick={()=>{if(requireMember('report posts')){setReportTarget({type:'community_post',id:p.id,label:'community post'});setReportText('');}}}><ShieldCheck size={15}/></button>{(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'&&<button className="text-link" onClick={async()=>{try{const z=await api.post('/api/posts/'+p.id+'/pin',{});setPosts(v=>v.map(x=>x.id===p.id?({...x,pinned_at:z.data?.pinned?new Date().toISOString():null}):x));}catch(e:any){setNotice(e?.message||'Could not pin post.');}}}>{p.pinned_at?'Unpin':'Pin'}</button>}{(p.author_id===user?.userId||p.author_id===user?.id||isAdmin)&&<button className="text-link danger-link" onClick={()=>void deletePost(p)}>Delete</button>}</div>
+                    </div>
+                  </article>
+                )) : <div className="empty-state community-x-empty"><MessageCircle size={28}/><h3>{communityFeedTab==='following'?'Your Following feed is empty':'No posts yet'}</h3><p>{communityFeedTab==='following'?'Posts from people you follow will appear here. Follow members to see their updates.':'Be the first to share something with the FAPRESKI community.'}</p>{communityFeedTab==='for-you'&&<button className="primary-btn" onClick={()=>{if(requireMember('post to the community'))setShowPostForm(true);}}>Write a post</button>}</div>}
               </div>
-              <div className="feed-list">
-                {posts.length ? (
-                  rankedCommunityPosts.map(p => (
-                    <article className={'feed-card '+(p.pinned_at?'feed-card-pinned':'')} key={p.id} onClick={e=>{if(!(e.target as HTMLElement).closest('button,input,form,a'))void openPost(p);}} onKeyDown={e=>{if(e.key==='Enter'&&!(e.target as HTMLElement).closest('button,input,form,a'))void openPost(p);}} tabIndex={0}>
-                      {p.pinned_at&&<span className="post-pin-indicator" aria-label="Pinned post" title="Pinned post"><Pin size={17}/></span>}
-                      <button className="feed-avatar feed-avatar-button" aria-label={'View '+(p.author||'member')+' profile'} onClick={()=>p.author_id&&void openPublicProfile(p.author_id)}>{p.avatar_url ? <img src={p.avatar_url} alt="" /> : (p.author || 'C').slice(0, 1).toUpperCase()}</button>
-                      <div>
-                        <button className="post-author-link" onClick={()=>p.author_id&&void openPublicProfile(p.author_id)}>{p.author || 'Community member'} {p.is_verified && <BadgeCheck size={16} className={(p.author_id === PLATFORM_ADMIN_USER_ID ? 'admin-verified-badge' : 'verified-badge')} aria-label="Verified account"/>}</button>
-                        <small>
-                          {p.category || 'Community'} ·{' '}
-                          {p.created_at
-                            ? new Date(p.created_at).toLocaleDateString()
-                            : 'Just now'}
-                        </small>
-                        <p className="post-open-text" role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'){void openPost(p);}}} onClick={()=>void openPost(p)}>{p.text}</p>
-                        {p.image_url && <img className="post-photo post-open-image" onClick={()=>void openPost(p)} src={p.image_url} alt="Community post" />}
-                        <div className="post-actions"><button className={'text-link '+(p.liked_by_me?'liked-action':'')} onClick={()=>void toggleLike(p)}><Heart size={16} fill={p.liked_by_me?'currentColor':'none'}/> {p.liked_by_me?'Liked':'Like'} <span>{p.like_count||0}</span></button>{p.comments_enabled&&<button className="text-link" onClick={()=>void openPost(p)}><MessageCircle size={15}/> Comments <span>{p.comment_count||0}</span></button>}<button className="text-link" onClick={()=>{if(requireMember('report posts')){setReportTarget({type:'community_post',id:p.id,label:'community post'});setReportText('');}}}><ShieldCheck size={15}/> Report</button>{(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'&&<button className="text-link" onClick={async()=>{try{const z=await api.post('/api/posts/'+p.id+'/pin',{});setPosts(v=>v.map(x=>x.id===p.id?({...x,pinned_at:z.data?.pinned?new Date().toISOString():null}):x));setNotice(z.data?.pinned?'Post pinned.':'Post unpinned.');}catch(e:any){setNotice(e?.message||'Could not pin post.');}}}>{p.pinned_at?'Unpin':'Pin post'}</button>}{(((user?.email||'').toLowerCase()==='princewillobongha@gmail.com')||p.author_id===user?.userId||p.author_id===user?.id)&&<button className="text-link danger-link" onClick={()=>void deletePost(p)}>Delete</button>}</div>
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <div className="empty-state">
-                    <MessageCircle size={28} />
-                    <h3>Be the first to start a conversation</h3>
-                    <p>
-                      Good recommendations and helpful local knowledge start
-                      with one post.
-                    </p>
-                    <button
-                      className="primary-btn"
-                      onClick={() => {
-                        if (requireMember('post to the community'))
-                          setShowPostForm(true);
-                      }}
-                    >
-                      Write the first post
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
+              <button className={'community-post-fab '+(showCommunityPostButton?'is-visible':'is-hidden')} aria-label="Create a post" onClick={()=>{if(requireMember('post to the community'))setShowPostForm(true);}}><Plus size={25}/></button>
+            </section>
           )}
           {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} openConversationId={openConversationId} onConversationOpened={() => setOpenConversationId('')} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} onUnreadChats={setUnreadChats} />}
           {!memberPanel && active === 'Enquiries' && <VendorEnquiries userId={user?.userId||user?.id} onNotice={setNotice} onOpenConversation={id => {setOpenConversationId(id);setActive('Chats');}} />}
