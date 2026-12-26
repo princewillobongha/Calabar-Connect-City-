@@ -86,6 +86,7 @@ type Post = {
   category: string;
   image_url?: string | null;
   author_id?: string;
+  username?: string;
   is_verified?: boolean;
   avatar_url?: string | null;
   like_count?: number;
