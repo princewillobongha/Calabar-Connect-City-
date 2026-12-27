@@ -7027,3 +7027,45 @@ html.dark-mode .public-profile-modal .public-profile-avatar {
 html.dark-mode .profile-post-action { color: #aebdb2 !important; }
 html.dark-mode .profile-post-action.is-liked { color: #ff7191 !important; }
 html.dark-mode .profile-post-action.profile-post-delete { color: #ff8585 !important; }
+
+
+/* Follow-up: make Edit Profile controls scroll with the form. */
+.profile-editor-modal > .modal-close {
+  position: absolute !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+}
+.profile-editor-modal > h2 {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  margin: 0 0 18px 48px !important;
+  padding: 0 !important;
+  line-height: 30px !important;
+}
+.profile-editor-modal .profile-cover-camera {
+  left: 50% !important;
+  right: auto !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+}
+.profile-editor-modal .profile-editor-cover + label {
+  margin-top: 76px !important;
+}
+html.dark-mode .profile-editor-modal > h2 {
+  color: #e5eee7 !important;
+}
+
+/* Tighten the Community feed top edge so For You / Following sit higher. */
+.community-x-feed {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+.community-x-header {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+.community-x-header > div:first-child {
+  padding-top: 0 !important;
+}
