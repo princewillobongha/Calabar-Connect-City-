@@ -655,7 +655,7 @@ export const auth = {
     let result:any;
     try {
       result = await withTimeout(mode==='signup'
-        ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'Calabar Member'},emailRedirectTo:authRedirectUrl}})
+        ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'Calabar Member',terms_accepted_at:new Date().toISOString(),terms_version:'2026-12-27'},emailRedirectTo:authRedirectUrl}})
         : supabase.auth.signInWithPassword({email:normalizedEmail,password}),25000);
     } catch (networkError:any) {
       const networkFailure = /failed to fetch|networkerror|load failed|fetch failed/i.test(String(networkError?.message||networkError));
