@@ -7394,3 +7394,12 @@ html.dark-mode .admin-dashboard-modal .admin-dashboard-heading{
   background-color:transparent!important;
   box-shadow:none!important;
 }
+
+
+/* FAPRESKI green unread counts in Chats and the bottom navigation. */
+.chats-x-layout .chat-list-meta i,
+.chats-x-layout .chat-tabs i{background:#218c4b!important;color:#fff!important}
+@media(max-width:760px){
+ .bottom-nav .bottom-chat-count{position:absolute;top:1px;left:calc(50% + 5px);right:auto;min-width:17px;height:17px;padding:0 4px;border:2px solid var(--surface,#fff);border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#218c4b!important;color:#fff!important;font-size:10px;font-weight:800;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+}
+html.dark-mode .bottom-nav .bottom-chat-count{border-color:#090b09}
