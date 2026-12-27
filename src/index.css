@@ -7368,3 +7368,29 @@ html.dark-mode .admin-safety-detail-title{border-color:#303830}
  .private-report-chat-fullscreen .report-chat-messages{padding:12px}
  .private-report-compose{padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
 }
+
+
+/* Final mobile notification badge colour: X-style red, not blue. */
+@media(max-width:760px){
+  .bottom-nav .bottom-notification-count{background:#f4212e!important;color:#fff!important}
+}
+
+/* Admin dashboard section titles should scroll naturally with their content. */
+.admin-dashboard-modal .admin-dashboard-heading,
+.admin-dashboard-modal .admin-page-back,
+.admin-dashboard-modal.admin-workspace-open .admin-dashboard-heading,
+.admin-dashboard-modal.admin-workspace-open .admin-page-back{
+  position:relative!important;
+  top:auto!important;
+  box-shadow:none!important;
+}
+.admin-dashboard-modal .admin-dashboard-heading{
+  z-index:auto!important;
+  background:transparent!important;
+  background-color:transparent!important;
+}
+html.dark-mode .admin-dashboard-modal .admin-dashboard-heading{
+  background:transparent!important;
+  background-color:transparent!important;
+  box-shadow:none!important;
+}
