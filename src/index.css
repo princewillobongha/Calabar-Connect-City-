@@ -7069,3 +7069,36 @@ html.dark-mode .profile-editor-modal > h2 {
 .community-x-header > div:first-child {
   padding-top: 0 !important;
 }
+
+
+.signup-terms-consent {
+  margin: 4px 0 14px;
+  color: var(--text, #18251d);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.signup-terms-check {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  font-weight: 500 !important;
+}
+.signup-terms-check input {
+  flex: 0 0 auto;
+  width: 18px !important;
+  height: 18px !important;
+  margin: 2px 0 0 !important;
+  accent-color: #16865b;
+}
+.inline-policy-link {
+  display: inline !important;
+  border: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  color: #16865b !important;
+  font: inherit !important;
+  font-weight: 700 !important;
+  text-decoration: underline !important;
+}
+html.dark-mode .signup-terms-consent { color: #e5eee7 !important; }
