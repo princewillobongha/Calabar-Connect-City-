@@ -6636,3 +6636,515 @@ html.dark-mode .profile-tab-content .profile-listing-item p {
     width: 100% !important;
   }
 }
+
+
+/* FAPRESKI profile polish: edge-to-edge X-style profile and editor. */
+.public-profile-backdrop {
+  z-index: 1200 !important;
+  background: var(--surface, #fff) !important;
+}
+.public-profile-backdrop > .public-profile-modal {
+  position: relative !important;
+  display: block !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: max(58px, env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #fff !important;
+  color: #18251d !important;
+}
+.public-profile-modal > .modal-close {
+  position: fixed !important;
+  top: max(12px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+  z-index: 5 !important;
+}
+.public-profile-modal .public-profile-cover {
+  height: clamp(150px, 28vw, 230px) !important;
+  width: calc(100% + 36px) !important;
+  margin: -58px -18px 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+}
+.public-profile-cover-button,
+.public-profile-cover-button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.public-profile-cover-button { padding: 0; border: 0; background: transparent; }
+.public-profile-cover-button img { object-fit: cover; }
+.public-profile-avatar-button {
+  position: relative !important;
+  z-index: 2 !important;
+  margin: calc(-54px - 0.5vw) 0 12px 2px !important;
+  width: max-content !important;
+}
+.public-profile-avatar {
+  width: 104px !important;
+  height: 104px !important;
+  margin: 0 !important;
+  border: 3px solid #fff !important;
+  background: #e8efe8 !important;
+}
+.public-profile-modal > h2,
+.public-profile-modal > .profile-handle,
+.public-profile-modal > p,
+.public-profile-modal > .profile-follow-counts,
+.public-profile-modal > .full-btn {
+  color: #18251d !important;
+}
+.public-profile-modal > h2 { margin: 8px 0 3px !important; font-size: clamp(21px, 5vw, 26px) !important; }
+.public-profile-modal > p { line-height: 1.5; }
+.public-profile-modal > .profile-follow-counts {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 18px !important;
+  padding: 12px 0 16px !important;
+  margin: 12px 0 !important;
+  border-bottom: 1px solid #e3e9e3 !important;
+}
+.public-profile-modal .profile-content-tabs-wrap {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 4 !important;
+  width: calc(100% + 36px) !important;
+  margin: 18px -18px 0 !important;
+  background: #fff !important;
+}
+.public-profile-modal .profile-content-tabs {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  width: 100% !important;
+  border-bottom: 1px solid #e4e9e4 !important;
+  background: #fff !important;
+}
+.public-profile-modal .profile-content-tabs button {
+  min-height: 54px !important;
+  color: #66736a !important;
+  background: transparent !important;
+}
+.public-profile-modal .profile-content-tabs button.active {
+  color: #183b28 !important;
+  border-bottom: 3px solid #16845b !important;
+  font-weight: 800 !important;
+}
+.public-profile-modal .profile-tab-content {
+  width: 100% !important;
+  background: transparent !important;
+}
+.public-profile-modal .profile-post-item,
+.public-profile-modal .profile-listing-item,
+.public-profile-modal .profile-tab-content .member-item {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e6ebe6 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 16px 0 !important;
+  color: #18251d !important;
+}
+.public-profile-modal .profile-post-item p,
+.public-profile-modal .profile-listing-item p,
+.public-profile-modal .profile-post-author b,
+.public-profile-modal .profile-listing-item h4 {
+  color: #18251d !important;
+}
+.public-profile-modal .profile-post-author small,
+.public-profile-modal .profile-listing-item small,
+.public-profile-modal .profile-tab-empty {
+  color: #66736a !important;
+}
+.profile-editor-backdrop {
+  z-index: 1300 !important;
+  background: #fff !important;
+}
+.profile-editor-backdrop > .profile-editor-modal {
+  position: relative !important;
+  display: block !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: max(72px, env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background: #fff !important;
+  color: #18251d !important;
+}
+.profile-editor-modal > .modal-close {
+  position: fixed !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+  z-index: 6 !important;
+}
+.profile-editor-modal > h2 {
+  position: fixed !important;
+  z-index: 5 !important;
+  top: max(13px, env(safe-area-inset-top)) !important;
+  left: 62px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #18251d !important;
+  font-size: 19px !important;
+  line-height: 30px !important;
+}
+.profile-editor-modal .profile-editor-cover {
+  width: calc(100% + 36px) !important;
+  max-width: none !important;
+  margin: -4px -18px 22px !important;
+  border-radius: 0 !important;
+}
+.profile-editor-modal > label,
+.profile-editor-modal .form-row > label {
+  display: grid !important;
+  gap: 9px !important;
+  margin: 18px 0 !important;
+  color: #66736a !important;
+  font-size: 15px !important;
+}
+.profile-editor-modal input,
+.profile-editor-modal textarea,
+.profile-editor-modal select {
+  width: 100% !important;
+  color: #18251d !important;
+  background: #fff !important;
+  border: 0 !important;
+  border-bottom: 1px solid #dce4dc !important;
+  border-radius: 0 !important;
+  padding: 12px 0 !important;
+}
+.profile-editor-modal textarea { min-height: 92px !important; }
+.profile-editor-modal .primary-btn { background: #16845b !important; }
+.chat-composer .chat-send,
+.chats-x-layout .chat-composer .chat-send {
+  background: #16845b !important;
+  color: #fff !important;
+}
+html.dark-mode .public-profile-backdrop,
+html.dark-mode .profile-editor-backdrop {
+  background: #101713 !important;
+}
+html.dark-mode .public-profile-backdrop > .public-profile-modal,
+html.dark-mode .profile-editor-backdrop > .profile-editor-modal {
+  background: #101713 !important;
+  color: #e5eee7 !important;
+}
+html.dark-mode .public-profile-modal > h2,
+html.dark-mode .public-profile-modal > .profile-handle,
+html.dark-mode .public-profile-modal > p,
+html.dark-mode .public-profile-modal > .profile-follow-counts,
+html.dark-mode .public-profile-modal > .full-btn,
+html.dark-mode .public-profile-modal .profile-post-item,
+html.dark-mode .public-profile-modal .profile-listing-item,
+html.dark-mode .public-profile-modal .profile-tab-content .member-item,
+html.dark-mode .public-profile-modal .profile-post-item p,
+html.dark-mode .public-profile-modal .profile-listing-item p,
+html.dark-mode .public-profile-modal .profile-post-author b,
+html.dark-mode .public-profile-modal .profile-listing-item h4,
+html.dark-mode .profile-editor-modal > h2 {
+  color: #e5eee7 !important;
+}
+html.dark-mode .public-profile-modal .profile-content-tabs-wrap,
+html.dark-mode .public-profile-modal .profile-content-tabs {
+  background: #101713 !important;
+  border-color: #304136 !important;
+}
+html.dark-mode .public-profile-modal .profile-content-tabs button { color: #aebdb2 !important; }
+html.dark-mode .public-profile-modal .profile-content-tabs button.active { color: #e5eee7 !important; border-bottom-color: #16845b !important; }
+html.dark-mode .public-profile-modal .profile-post-item,
+html.dark-mode .public-profile-modal .profile-listing-item,
+html.dark-mode .public-profile-modal .profile-tab-content .member-item {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-bottom-color: #304136 !important;
+}
+html.dark-mode .public-profile-modal .profile-post-author small,
+html.dark-mode .public-profile-modal .profile-listing-item small,
+html.dark-mode .public-profile-modal .profile-tab-empty,
+html.dark-mode .profile-editor-modal > label,
+html.dark-mode .profile-editor-modal .form-row > label {
+  color: #aebdb2 !important;
+}
+html.dark-mode .profile-editor-modal input,
+html.dark-mode .profile-editor-modal textarea,
+html.dark-mode .profile-editor-modal select {
+  color: #e5eee7 !important;
+  background: #101713 !important;
+  border-bottom-color: #405448 !important;
+}
+html.dark-mode .public-profile-avatar { border-color: #101713 !important; }
+html.dark-mode .profile-editor-modal .primary-btn { background: #16845b !important; }
+@media (min-width: 761px) {
+  .public-profile-backdrop > .public-profile-modal,
+  .profile-editor-backdrop > .profile-editor-modal {
+    padding-left: max(8vw, 48px) !important;
+    padding-right: max(8vw, 48px) !important;
+  }
+  .public-profile-modal .public-profile-cover,
+  .profile-editor-modal .profile-editor-cover { width: calc(100% + 16vw) !important; margin-left: -8vw !important; margin-right: -8vw !important; }
+}
+
+
+/* Follow-up repair from mobile preview review (PR #64). */
+/* Keep the profile editor avatar compact and prevent the camera control
+   from becoming a second filled circular badge. */
+.profile-editor-cover { margin-bottom: 112px !important; }
+.profile-editor-modal .profile-editor-avatar {
+  position: absolute !important;
+  left: 18px !important;
+  bottom: -54px !important;
+  width: 108px !important;
+  height: 108px !important;
+  border-radius: 50% !important;
+  border: 3px solid var(--surface, #fff) !important;
+  background: transparent !important;
+  overflow: hidden !important;
+}
+.profile-editor-modal .profile-editor-avatar > img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+}
+.profile-editor-modal .profile-editor-avatar > img:not(.has-image) {
+  display: none !important;
+}
+.profile-editor-modal .profile-editor-camera {
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 7px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--text, #18251d) !important;
+  box-shadow: none !important;
+}
+.profile-editor-modal .profile-cover-camera {
+  right: 14px !important;
+  top: 14px !important;
+}
+.profile-editor-modal .profile-avatar-camera {
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+}
+.profile-editor-modal .profile-editor-camera svg {
+  width: 25px !important;
+  height: 25px !important;
+  stroke-width: 2.2 !important;
+}
+html.dark-mode .profile-editor-modal .profile-editor-avatar {
+  border-color: #101713 !important;
+  background: transparent !important;
+}
+html.dark-mode .profile-editor-modal .profile-editor-camera {
+  color: #e5eee7 !important;
+}
+/* Profile tabs travel with the profile content; don't pin content behind them.
+   Use the single short active underline supplied by the existing tab style. */
+.public-profile-modal .profile-content-tabs-wrap,
+.public-profile-modal .profile-content-tabs {
+  position: relative !important;
+  top: auto !important;
+  z-index: 1 !important;
+}
+.public-profile-modal .profile-content-tabs button.active {
+  border-bottom: 0 !important;
+}
+.public-profile-modal .profile-content-tabs button.active:after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  left: 20% !important;
+  right: 20% !important;
+  bottom: 0 !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: #16845b !important;
+}
+html.dark-mode .public-profile-modal .profile-content-tabs button.active:after {
+  background: #16845b !important;
+}
+/* Remove the extra white ring around the profile image in dark mode. */
+.public-profile-modal .public-profile-avatar-button {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.public-profile-modal .public-profile-avatar {
+  border: 3px solid #fff !important;
+  box-shadow: none !important;
+}
+html.dark-mode .public-profile-modal .public-profile-avatar {
+  border-color: #101713 !important;
+}
+/* Familiar action row under each post in a public profile. */
+.profile-post-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 22px !important;
+  width: 100% !important;
+  padding: 10px 0 2px !important;
+  margin-top: 4px !important;
+}
+.profile-post-action {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  min-height: 34px !important;
+  padding: 4px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted, #68756d) !important;
+  font-size: 13px !important;
+  cursor: pointer !important;
+}
+.profile-post-action.is-liked { color: #e34b70 !important; }
+.profile-post-action.profile-post-delete { color: #bd4545 !important; }
+html.dark-mode .profile-post-action { color: #aebdb2 !important; }
+html.dark-mode .profile-post-action.is-liked { color: #ff7191 !important; }
+html.dark-mode .profile-post-action.profile-post-delete { color: #ff8585 !important; }
+
+
+/* Follow-up: make Edit Profile controls scroll with the form. */
+.profile-editor-modal > .modal-close {
+  position: absolute !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+}
+.profile-editor-modal > h2 {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  margin: 0 0 18px 48px !important;
+  padding: 0 !important;
+  line-height: 30px !important;
+}
+.profile-editor-modal .profile-cover-camera {
+  left: 50% !important;
+  right: auto !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+}
+.profile-editor-modal .profile-editor-cover + label {
+  margin-top: 76px !important;
+}
+html.dark-mode .profile-editor-modal > h2 {
+  color: #e5eee7 !important;
+}
+
+/* Tighten the Community feed top edge so For You / Following sit higher. */
+.community-x-feed {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+.community-x-header {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+.community-x-header > div:first-child {
+  padding-top: 0 !important;
+}
+
+
+.signup-terms-consent {
+  margin: 4px 0 14px;
+  color: var(--text, #18251d);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.signup-terms-check {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  font-weight: 500 !important;
+}
+.signup-terms-check input {
+  flex: 0 0 auto;
+  width: 18px !important;
+  height: 18px !important;
+  margin: 2px 0 0 !important;
+  accent-color: #16865b;
+}
+.inline-policy-link {
+  display: inline !important;
+  border: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  color: #16865b !important;
+  font: inherit !important;
+  font-weight: 700 !important;
+  text-decoration: underline !important;
+}
+html.dark-mode .signup-terms-consent { color: #e5eee7 !important; }
+
+/* Profile navigation controls scroll naturally with the profile content. */
+.public-profile-modal > .modal-close {
+  position: absolute !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+}
+.listing-delete-button {
+  min-width: 58px !important;
+  width: auto !important;
+  padding: 0 9px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* Notification screen: keep primary navigation visible and let the header scroll away. */
+.notifications-fullscreen .page-title {
+  position: relative !important;
+  top: auto !important;
+  z-index: 1 !important;
+}
+@media (max-width: 760px) {
+  .app-shell:has(.notifications-fullscreen) .bottom-nav {
+    display: flex !important;
+    z-index: 650 !important;
+  }
+  .notifications-fullscreen {
+    inset: 0 0 calc(62px + env(safe-area-inset-bottom)) 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    padding-bottom: 18px !important;
+  }
+  .app-shell:has(.notifications-fullscreen) .bottom-nav {
+    position: fixed !important;
+    bottom: 0 !important;
+  }
+}
+/* Marketplace has no in-page exit arrow. */
+.marketplace-fullscreen-header {
+  justify-content: flex-end !important;
+}
+/* The Edit Profile action already identifies this screen; don't repeat its title inside. */
+.profile-editor-modal > h2 {
+  display: none !important;
+}
