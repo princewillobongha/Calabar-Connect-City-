@@ -2126,7 +2126,7 @@ export default function App() {
         <button type="button" aria-label="Community" title="Community" className={active==='Community'?'active':''} onClick={()=>{setActive('Community');setSelectedGroup(null);setMemberPanel(null);}}><Heart size={23}/></button>
         <button type="button" aria-label="Marketplace" title="Marketplace" className={active==='Marketplace'?'active':''} onClick={()=>{setActive('Marketplace');setSelectedGroup(null);setMemberPanel(null);}}><ShoppingBag size={23}/></button>
         <button type="button" aria-label="Notifications" title="Notifications" className={memberPanel==='notifications'?'active':''} onClick={()=>void openMemberPanel('notifications')}><Bell size={23}/>{unreadNotifications>0&&<i className="bottom-notification-count" aria-label={unreadNotifications+' unread notifications'}>{unreadNotifications>99?'99+':unreadNotifications}</i>}</button>
-        <button type="button" aria-label="Chats" title="Chats" className={active==='Chats'?'active':''} onClick={()=>{setMemberPanel(null);setActive('Chats');}}><MessageCircle size={23}/></button>
+        <button type="button" aria-label="Chats" title="Chats" className={active==='Chats'?'active':''} onClick={()=>{setMemberPanel(null);setActive('Chats');}}><MessageCircle size={23}/>{unreadChats>0&&<i className="bottom-chat-count" aria-label={unreadChats+' unread chats'}>{unreadChats>99?'99+':unreadChats}</i>}</button>
       </nav>
       <footer className="site-footer">
         <div className="site-footer-copy"><span>© 2026 Fapreski</span><span>Built for local discovery across Nigeria.</span></div>
