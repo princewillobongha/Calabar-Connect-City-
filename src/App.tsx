@@ -229,6 +229,7 @@ export default function App() {
   const [confirmationBusy, setConfirmationBusy] = useState(false);
   const [confirmationFeedback, setConfirmationFeedback] = useState('');
   const [authMode, setAuthMode] = useState<'signin'|'signup'>('signin');
+  const [signupTermsAccepted, setSignupTermsAccepted] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [listingImage, setListingImage] = useState<File[]>([]);
   const [postImage, setPostImage] = useState<File|null>(null);
@@ -535,6 +536,7 @@ export default function App() {
     if (!authEmail.trim()) { setNotice('Enter your email address first.'); return; }
     if (authPassword.length < 6) { setNotice('Your password must contain at least 6 characters.'); return; }
     if (authMode === 'signup' && authPassword !== authConfirmPassword) { setNotice('Your passwords do not match. Please check both password fields.'); return; }
+    if (authMode === 'signup' && !signupTermsAccepted) { setAuthFeedback('Please accept the Terms of Service before creating your account.'); return; }
     setAuthFeedback('');
     setNotice('');
     setBusy(true);
@@ -1870,10 +1872,13 @@ export default function App() {
               <label>Email address<input type="email" autoComplete="email" required value={authEmail} onChange={e=>{setAuthEmail(e.target.value);setAuthFeedback('');}} placeholder="you@example.com" /></label>
               <label>Password<div className="password-input-wrap"><input type={authPasswordVisible?'text':'password'} autoComplete={authMode==='signup'?'new-password':'current-password'} minLength={6} required value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" className="password-visibility-toggle" onClick={()=>setAuthPasswordVisible(v=>!v)} aria-label={authPasswordVisible?'Hide password':'Show password'} title={authPasswordVisible?'Hide password':'Show password'}>{authPasswordVisible?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></label>
               {authMode==='signup'&&<label>Confirm password<div className="password-input-wrap"><input type={authConfirmVisible?'text':'password'} autoComplete="new-password" minLength={6} required value={authConfirmPassword} onChange={e=>setAuthConfirmPassword(e.target.value)} placeholder="Enter the same password again" /><button type="button" className="password-visibility-toggle" onClick={()=>setAuthConfirmVisible(v=>!v)} aria-label={authConfirmVisible?'Hide confirmation password':'Show confirmation password'} title={authConfirmVisible?'Hide password':'Show password'}>{authConfirmVisible?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></label>}
-              <button className="primary-btn full-btn" type="submit" disabled={busy}><LogIn size={17} /> {busy ? 'Please wait…' : authMode==='signup'?'Create account':'Sign in securely'}</button>
+              {authMode==='signup'&&<div className="signup-terms-consent">
+                <label className="signup-terms-check"><input type="checkbox" checked={signupTermsAccepted} onChange={e=>setSignupTermsAccepted(e.target.checked)} /> <span>I have read and agree to the <button type="button" className="inline-policy-link" onClick={()=>setShowTerms(true)}>Terms of Service</button>.</span></label>
+              </div>}
+              <button className="primary-btn full-btn" type="submit" disabled={busy || (authMode==='signup' && !signupTermsAccepted)}><LogIn size={17} /> {busy ? 'Please wait…' : authMode==='signup'?'Create account':'Sign in securely'}</button>
             </form>
             <small className="fine-print">{authMode==='signup'?'Create your free Fapreski account.':'Sign in to save favourites, publish listings and connect.'}</small>
-            <button type="button" className="text-link auth-switch" onClick={()=>{setAuthMode(m=>m==='signin'?'signup':'signin');setAuthFeedback('');setAuthConfirmPassword('');setAuthPasswordVisible(false);setAuthConfirmVisible(false);}}>{authMode==='signup'?'Already have an account? Sign in':'New here? Create an account'}</button>
+            <button type="button" className="text-link auth-switch" onClick={()=>{setAuthMode(m=>m==='signin'?'signup':'signin');setSignupTermsAccepted(false);setAuthFeedback('');setAuthConfirmPassword('');setAuthPasswordVisible(false);setAuthConfirmVisible(false);}}>{authMode==='signup'?'Already have an account? Sign in':'New here? Create an account'}</button>
           </div>
         </div>
       )}
