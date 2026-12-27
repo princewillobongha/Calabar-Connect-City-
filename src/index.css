@@ -7260,3 +7260,9 @@ html.dark-mode .report-target-summary { background: #151d18 !important; border-c
   .page-wrap { padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
   .community-x-feed { min-height: 0 !important; padding-bottom: 12px !important; }
 }
+
+.report-compose-modal .report-compose .report-details-field textarea {
+  flex: 0 0 auto !important;
+  min-height: 128px !important;
+  resize: vertical !important;
+}
