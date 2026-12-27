@@ -7102,3 +7102,18 @@ html.dark-mode .profile-editor-modal > h2 {
   text-decoration: underline !important;
 }
 html.dark-mode .signup-terms-consent { color: #e5eee7 !important; }
+
+/* Profile navigation controls scroll naturally with the profile content. */
+.public-profile-modal > .modal-close {
+  position: absolute !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+}
+.listing-delete-button {
+  min-width: 58px !important;
+  width: auto !important;
+  padding: 0 9px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
