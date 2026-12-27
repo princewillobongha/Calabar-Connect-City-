@@ -7124,11 +7124,11 @@ html.dark-mode .signup-terms-consent { color: #e5eee7 !important; }
   top: auto !important;
   z-index: 1 !important;
 }
-.app-shell:has(.notifications-fullscreen) .bottom-nav {
-  display: flex !important;
-  z-index: 650 !important;
-}
 @media (max-width: 760px) {
+  .app-shell:has(.notifications-fullscreen) .bottom-nav {
+    display: flex !important;
+    z-index: 650 !important;
+  }
   .notifications-fullscreen {
     inset: 0 0 calc(62px + env(safe-area-inset-bottom)) 0 !important;
     height: auto !important;
