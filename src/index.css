@@ -7117,3 +7117,34 @@ html.dark-mode .signup-terms-consent { color: #e5eee7 !important; }
   font-size: 12px !important;
   font-weight: 700 !important;
 }
+
+/* Notification screen: keep primary navigation visible and let the header scroll away. */
+.notifications-fullscreen .page-title {
+  position: relative !important;
+  top: auto !important;
+  z-index: 1 !important;
+}
+.app-shell:has(.notifications-fullscreen) .bottom-nav {
+  display: flex !important;
+  z-index: 650 !important;
+}
+@media (max-width: 760px) {
+  .notifications-fullscreen {
+    inset: 0 0 calc(62px + env(safe-area-inset-bottom)) 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    padding-bottom: 18px !important;
+  }
+  .app-shell:has(.notifications-fullscreen) .bottom-nav {
+    position: fixed !important;
+    bottom: 0 !important;
+  }
+}
+/* Marketplace has no in-page exit arrow. */
+.marketplace-fullscreen-header {
+  justify-content: flex-end !important;
+}
+/* The Edit Profile action already identifies this screen; don't repeat its title inside. */
+.profile-editor-modal > h2 {
+  display: none !important;
+}
