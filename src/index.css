@@ -7414,3 +7414,15 @@ html.dark-mode .bottom-nav .bottom-chat-count{border-color:#090b09}
   background:#218c4b!important;
   color:#fff!important;
 }
+
+
+/* Follow-list tabs scroll away with the list instead of sticking in place. */
+.follow-list-fullscreen-modal .follow-list-tabs{
+  position:relative!important;
+  top:auto!important;
+}
+.follow-list-fullscreen-modal{
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
