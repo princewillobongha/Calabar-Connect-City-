@@ -7148,3 +7148,115 @@ html.dark-mode .signup-terms-consent { color: #e5eee7 !important; }
 .profile-editor-modal > h2 {
   display: none !important;
 }
+
+
+/* Full-screen member connection lists, matching the Community feed tabs. */
+.follow-list-fullscreen-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1250 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  padding: 0 !important;
+  background: var(--surface, #fff) !important;
+}
+.follow-list-fullscreen-modal {
+  position: relative !important;
+  display: block !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: max(66px, env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom)) !important;
+  overflow-y: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #18251d) !important;
+}
+.follow-list-fullscreen-modal > .modal-close {
+  position: absolute !important;
+  top: max(14px, env(safe-area-inset-top)) !important;
+  left: 14px !important;
+  right: auto !important;
+}
+.follow-list-heading { padding: 0 18px 12px !important; }
+.follow-list-heading h2 { margin: 0 0 4px !important; font-size: 21px !important; }
+.follow-list-heading p { margin: 0 !important; color: var(--muted, #78847b) !important; font-size: 13px !important; }
+.follow-list-tabs {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 4 !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  background: var(--surface, #fff) !important;
+  border-bottom: 1px solid var(--border, rgba(128,128,128,.2)) !important;
+}
+.follow-list-tabs button { min-height: 54px !important; padding: 12px 5px 15px !important; font-size: clamp(11px, 2.8vw, 14px) !important; white-space: normal !important; }
+.follow-list-tabs button.active:after { left: 16% !important; right: 16% !important; }
+.follow-list-items { display: flex !important; flex-direction: column !important; }
+.follow-list-member {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-height: 72px !important;
+  padding: 12px 18px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border, rgba(128,128,128,.18)) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--text, #18251d) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+.follow-list-avatar { width: 46px !important; height: 46px !important; flex: 0 0 46px !important; border-radius: 50% !important; object-fit: cover !important; }
+.follow-list-avatar-fallback { display: grid !important; place-items: center !important; background: #e7efe8 !important; color: #315c40 !important; font-weight: 800 !important; }
+.follow-list-member-copy { display: grid !important; gap: 4px !important; flex: 1 !important; min-width: 0 !important; }
+.follow-list-member-copy b { display: flex !important; align-items: center !important; gap: 5px !important; font-size: 14px !important; }
+.follow-list-member-copy small { color: var(--muted, #78847b) !important; font-size: 12px !important; }
+.follow-list-state { padding: 32px 18px !important; color: var(--muted, #78847b) !important; text-align: center !important; }
+html.dark-mode .follow-list-fullscreen-backdrop,
+html.dark-mode .follow-list-fullscreen-modal,
+html.dark-mode .follow-list-tabs { background: #101713 !important; color: #e5eee7 !important; }
+html.dark-mode .follow-list-tabs { border-color: #304136 !important; }
+html.dark-mode .follow-list-tabs button { color: #aebdb2 !important; }
+html.dark-mode .follow-list-tabs button.active { color: #e5eee7 !important; }
+html.dark-mode .follow-list-member { color: #e5eee7 !important; border-bottom-color: #304136 !important; }
+html.dark-mode .follow-list-avatar-fallback { background: #1b2a20 !important; color: #a9d8b4 !important; }
+
+/* Structured listing report form. */
+.report-compose-modal .report-compose { gap: 18px !important; flex: 0 0 auto !important; }
+.report-form-field { display: grid !important; gap: 8px !important; color: var(--text, #253f31) !important; font-size: 14px !important; font-weight: 700 !important; }
+.report-form-field input,
+.report-form-field select,
+.report-form-field textarea {
+  width: 100% !important;
+  min-height: 48px !important;
+  padding: 12px 13px !important;
+  border: 1px solid var(--border, #dce5dc) !important;
+  border-radius: 11px !important;
+  background: var(--surface, #fff) !important;
+  color: var(--text, #253f31) !important;
+  font: inherit !important;
+  font-weight: 400 !important;
+}
+.report-form-field textarea { min-height: 128px !important; resize: vertical !important; }
+.report-form-field span { color: var(--muted, #78847b) !important; font-weight: 400 !important; }
+.report-target-summary { display: grid !important; gap: 5px !important; padding: 12px 14px !important; border: 1px solid var(--border, #dce5dc) !important; border-radius: 12px !important; background: var(--page-bg, #f7f8f5) !important; }
+.report-target-summary small { color: var(--muted, #78847b) !important; font-size: 10px !important; font-weight: 800 !important; letter-spacing: .07em !important; }
+.report-target-summary b { overflow-wrap: anywhere !important; }
+html.dark-mode .report-form-field { color: #e5eee7 !important; }
+html.dark-mode .report-form-field input,
+html.dark-mode .report-form-field select,
+html.dark-mode .report-form-field textarea { background: #151d18 !important; border-color: #35483a !important; color: #e5eee7 !important; }
+html.dark-mode .report-target-summary { background: #151d18 !important; border-color: #35483a !important; }
+
+/* Trim unused space beneath the Home and Community feeds without hiding posts
+   behind the fixed mobile navigation. */
+@media (max-width: 760px) {
+  .page-wrap { padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
+  .community-x-feed { min-height: 0 !important; padding-bottom: 12px !important; }
+}
