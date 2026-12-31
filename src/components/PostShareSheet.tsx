@@ -7,7 +7,8 @@ type Post = { id:string; text:string; author?:string; username?:string; avatar_u
 
 const displayName=(member:Member)=>member.display_name||member.username||'FAPRESKI member';
 const initials=(member:Member)=>displayName(member).trim().slice(0,1).toUpperCase()||'F';
-const postUrl=(id:string)=>window.location.origin+'/share/post/'+encodeURIComponent(id);
+const PUBLIC_SHARE_ORIGIN='https://calabar-connect-city.vercel.app';
+const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id);
 
 export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post;userId:string;onClose:()=>void;onNotice:(message:string)=>void}) {
   const [recent,setRecent]=useState<Member[]>([]);
@@ -88,9 +89,11 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
   };
   const shareExternally=async()=>{
     try{
-      const title=(post.author||'A member')+' shared a post on FAPRESKI';
-      const text=[post.username?'@'+post.username:'',post.text||''].filter(Boolean).join(' ').slice(0,240);
-      if(navigator.share)await navigator.share({title,text,url});
+      // Share only the public production URL. Social apps fetch its Open Graph
+      // metadata to build the rich card (author, username, avatar and post image).
+      // Including the full post text in the native share payload can cause some
+      // apps to treat it as a plain text message instead of previewing the URL.
+      if(navigator.share)await navigator.share({url});
       else await copyLink();
     }catch(error:any){if(error?.name!=='AbortError')onNotice('Could not open the device share menu.');}
   };
