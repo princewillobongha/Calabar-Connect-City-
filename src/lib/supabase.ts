@@ -21,7 +21,7 @@ const currentUser = async () => {
   if (error || !data.user) fail('Please sign in to continue.');
   return data.user;
 };
-const profileName = (u: any) => u?.user_metadata?.display_name || u?.user_metadata?.full_name || 'Calabar Member';
+const profileName = (u: any) => u?.user_metadata?.display_name || u?.user_metadata?.full_name || 'FAPRESKI member';
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'local-business';
 const normalizeWhatsApp = (input: string): string => {
   const raw=String(input||'').trim(); if(!raw) return '';
@@ -104,7 +104,7 @@ async function get(path: string) {
     if(likesError) fail(likesError.message);
     const isMember=!!viewer&&(memberRows||[]).some((m:any)=>m.user_id===viewer.id);
     const profileMap=new Map((profiles||[]).map((p:any)=>[p.id,p]));
-    return {data:{item:{...group,members:(memberRows||[]).length,is_member:isMember,is_owner:!!viewer&&group.owner_id===viewer.id,posts:(posts||[]).map((p:any)=>{const a:any=profileMap.get(p.author_id)||{};const likes=(groupLikes||[]).filter((x:any)=>x.post_id===p.id);return {...p,author:a.display_name||a.username||'Calabar member',avatar_url:a.avatar_url||null,is_verified:!!a.is_verified&&(!a.verified_until||new Date(a.verified_until).getTime()>Date.now()),like_count:likes.length,liked_by_me:!!viewer&&likes.some((x:any)=>x.user_id===viewer.id)};}),member_list:(memberRows||[]).map((m:any)=>({...m,profile:profileMap.get(m.user_id)||{}}))}}};
+    return {data:{item:{...group,members:(memberRows||[]).length,is_member:isMember,is_owner:!!viewer&&group.owner_id===viewer.id,posts:(posts||[]).map((p:any)=>{const a:any=profileMap.get(p.author_id)||{};const likes=(groupLikes||[]).filter((x:any)=>x.post_id===p.id);return {...p,author:a.display_name||a.username||'FAPRESKI member',avatar_url:a.avatar_url||null,is_verified:!!a.is_verified&&(!a.verified_until||new Date(a.verified_until).getTime()>Date.now()),like_count:likes.length,liked_by_me:!!viewer&&likes.some((x:any)=>x.user_id===viewer.id)};}),member_list:(memberRows||[]).map((m:any)=>({...m,profile:profileMap.get(m.user_id)||{}}))}}};
   }
   if (path === '/api/groups') {
     const {data,error}=await supabase.from('community_groups').select('*').eq('visibility','public').order('created_at',{ascending:false});
@@ -187,7 +187,7 @@ async function get(path: string) {
       supabase.auth.getUser()
     ]);if(pe)fail(pe.message);if(le)fail(le.message);if(se)fail(se.message);if(ce)fail(ce.message);
     const pm=new Map((profiles||[]).map((p:any)=>[p.id,p]));
-    return {data:{items:rows.map((p:any)=>{const a:any=pm.get(p.author_id)||{};return {id:p.id,text:p.text,image_url:p.image_url||null,author:a.display_name||a.username||'Calabar Member',username:a.username||'',author_id:p.author_id,is_verified:!!a.is_verified&&(!a.verified_until||new Date(a.verified_until).getTime()>Date.now()),avatar_url:a.avatar_url||null,category:p.category,created_at:p.created_at,like_count:(likes||[]).filter((x:any)=>x.post_id===p.id).length,liked_by_me:!!viewer&&(likes||[]).some((x:any)=>x.post_id===p.id&&x.user_id===viewer.id),share_count:(shares||[]).filter((x:any)=>x.post_id===p.id).length,shared_by_me:!!viewer&&(shares||[]).some((x:any)=>x.post_id===p.id&&x.user_id===viewer.id),comment_count:(comments||[]).filter((x:any)=>x.post_id===p.id).length,comments_enabled:!!p.comments_enabled,view_count:Number(p.view_count||0),pinned_at:p.pinned_at||null}})}};
+    return {data:{items:rows.map((p:any)=>{const a:any=pm.get(p.author_id)||{};return {id:p.id,text:p.text,image_url:p.image_url||null,author:a.display_name||a.username||'FAPRESKI member',username:a.username||'',author_id:p.author_id,is_verified:!!a.is_verified&&(!a.verified_until||new Date(a.verified_until).getTime()>Date.now()),avatar_url:a.avatar_url||null,category:p.category,created_at:p.created_at,like_count:(likes||[]).filter((x:any)=>x.post_id===p.id).length,liked_by_me:!!viewer&&(likes||[]).some((x:any)=>x.post_id===p.id&&x.user_id===viewer.id),share_count:(shares||[]).filter((x:any)=>x.post_id===p.id).length,shared_by_me:!!viewer&&(shares||[]).some((x:any)=>x.post_id===p.id&&x.user_id===viewer.id),comment_count:(comments||[]).filter((x:any)=>x.post_id===p.id).length,comments_enabled:!!p.comments_enabled,view_count:Number(p.view_count||0),pinned_at:p.pinned_at||null}})}};
   }
   const user=await currentUser();
   if (path === '/api/admin/support-threads') {
@@ -504,7 +504,7 @@ async function post(path: string, body: any) {
     const p=ensure(data,error);
     const {data:author,error:authorError}=await supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').eq('id',user.id).maybeSingle();
     if(authorError) fail(authorError.message);
-    return {data:{item:{...p,author:author?.display_name||author?.username||'Calabar member',avatar_url:author?.avatar_url||null,is_verified:!!author?.is_verified&&(!author?.verified_until||new Date(author.verified_until).getTime()>Date.now()),like_count:0,liked_by_me:false}}};
+    return {data:{item:{...p,author:author?.display_name||author?.username||'FAPRESKI member',avatar_url:author?.avatar_url||null,is_verified:!!author?.is_verified&&(!author?.verified_until||new Date(author.verified_until).getTime()>Date.now()),like_count:0,liked_by_me:false}}};
   }
   const groupUpdateMatch=path.match(/^\/api\/groups\/([^/]+)\/update$/);
   if(groupUpdateMatch){
@@ -646,7 +646,7 @@ export const auth = {
     const {data}=await supabase.auth.getUser();
     if(!data.user)return null;
     const {data:profile}=await supabase.from('profiles').select('username,display_name,full_name,avatar_url,bio,is_verified,city,state,location,onboarding_required,onboarding_completed_at,onboarding_path').eq('id',data.user.id).maybeSingle();
-    const emailPrefix=String(data.user.email||'').split('@')[0].toLowerCase(); const displayName=profile?.display_name&&profile.display_name.toLowerCase()!==emailPrefix?profile.display_name:(profile?.username||'Calabar Member'); return {userId:data.user.id,email:data.user.email,name:displayName,username:profile?.username||'',avatar_url:profile?.avatar_url||'',bio:profile?.bio||'',city:profile?.city||'',state:profile?.state||'',location:profile?.location||'',is_verified:!!profile?.is_verified,onboarding_required:!!profile?.onboarding_required,onboarding_completed_at:profile?.onboarding_completed_at||null,onboarding_path:profile?.onboarding_path||null,...data.user};
+    const emailPrefix=String(data.user.email||'').split('@')[0].toLowerCase(); const displayName=profile?.display_name&&profile.display_name.toLowerCase()!==emailPrefix?profile.display_name:(profile?.username||'FAPRESKI member'); return {userId:data.user.id,email:data.user.email,name:displayName,username:profile?.username||'',avatar_url:profile?.avatar_url||'',bio:profile?.bio||'',city:profile?.city||'',state:profile?.state||'',location:profile?.location||'',is_verified:!!profile?.is_verified,onboarding_required:!!profile?.onboarding_required,onboarding_completed_at:profile?.onboarding_completed_at||null,onboarding_path:profile?.onboarding_path||null,...data.user};
   },
   async signIn(email?:string,password?:string,mode:'signin'|'signup'='signin'){
     if(!email||!password) throw new Error('Enter your email and password.');
@@ -655,7 +655,7 @@ export const auth = {
     let result:any;
     try {
       result = await withTimeout(mode==='signup'
-        ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'Calabar Member',terms_accepted_at:new Date().toISOString(),terms_version:'2026-12-27'},emailRedirectTo:authRedirectUrl}})
+        ? supabase.auth.signUp({email:normalizedEmail,password,options:{data:{display_name:'FAPRESKI member',terms_accepted_at:new Date().toISOString(),terms_version:'2026-12-27'},emailRedirectTo:authRedirectUrl}})
         : supabase.auth.signInWithPassword({email:normalizedEmail,password}),25000);
     } catch (networkError:any) {
       const networkFailure = /failed to fetch|networkerror|load failed|fetch failed/i.test(String(networkError?.message||networkError));

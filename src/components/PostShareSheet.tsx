@@ -8,7 +8,8 @@ type Post = { id:string; text:string; author?:string; username?:string; avatar_u
 const displayName=(member:Member)=>member.display_name||member.username||'FAPRESKI member';
 const initials=(member:Member)=>displayName(member).trim().slice(0,1).toUpperCase()||'F';
 const PUBLIC_SHARE_ORIGIN='https://calabar-connect-city.vercel.app';
-const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id);
+const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id)+'?v=2';
+const shuffleMembers=<T,>(items:T[]):T[]=>{const result=[...items];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;};
 
 export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post;userId:string;onClose:()=>void;onNotice:(message:string)=>void}) {
   const [recent,setRecent]=useState<Member[]>([]);
@@ -34,12 +35,18 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
         if(conversationError)throw conversationError;
         if(followError)throw followError;
         const conversationIds=(rows||[]).map((row:any)=>row.id);
-        const [{data:sentMessages,error:messagesError},{data:states,error:statesError}]=conversationIds.length?await Promise.all([
-          supabase.from('messages').select('conversation_id,created_at').in('conversation_id',conversationIds).eq('sender_id',userId).order('created_at',{ascending:false}).limit(300),
-          supabase.from('conversation_user_state').select('conversation_id,deleted_at').eq('user_id',userId).in('conversation_id',conversationIds)
-        ]):[{data:[],error:null},{data:[],error:null}];
-        if(messagesError)throw messagesError;
-        if(statesError)throw statesError;
+        let sentMessages:any[]=[];
+        let states:any[]=[];
+        if(conversationIds.length){
+          const [messageResult,stateResult]=await Promise.all([
+            supabase.from('messages').select('conversation_id,created_at').in('conversation_id',conversationIds).eq('sender_id',userId).order('created_at',{ascending:false}).limit(300),
+            supabase.from('conversation_user_state').select('conversation_id,deleted_at').eq('user_id',userId).in('conversation_id',conversationIds)
+          ]);
+          if(messageResult.error)throw messageResult.error;
+          if(stateResult.error)throw stateResult.error;
+          sentMessages=messageResult.data||[];
+          states=stateResult.data||[];
+        }
         const hiddenIds=new Set((states||[]).filter((state:any)=>state.deleted_at).map((state:any)=>state.conversation_id));
         const latestSentAt=new Map<string,number>();
         for(const message of (sentMessages||[]) as any[])if(!hiddenIds.has(message.conversation_id)&&!latestSentAt.has(message.conversation_id))latestSentAt.set(message.conversation_id,Date.parse(message.created_at));
@@ -51,8 +58,8 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
         if(profileError)throw profileError;
         const map=new Map((profiles||[]).map((person:any)=>[person.id,person]));
         if(live){
-          setRecent(recentIds.map(id=>map.get(id)).filter(Boolean) as Member[]);
-          setFollowing(followingIds.map(id=>map.get(id)).filter(Boolean).sort((a:any,b:any)=>displayName(a).localeCompare(displayName(b))) as Member[]);
+          setRecent(shuffleMembers(recentIds.map(id=>map.get(id)).filter(Boolean) as Member[]));
+          setFollowing(shuffleMembers(followingIds.map(id=>map.get(id)).filter(Boolean) as Member[]));
         }
       }catch(error:any){if(live)onNotice(error?.message||'Could not load your recent chats and followed members.');}
       finally{if(live)setLoading(false);}

@@ -428,7 +428,7 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         const u:any = session.user;
-        setUser((previous:any) => ({...u, userId:u.id, email:u.email, name:u.user_metadata?.display_name || u.user_metadata?.full_name || previous?.name || u.email?.split('@')[0] || 'Community member', avatar_url:previous?.id===u.id ? (previous?.avatar_url||u.user_metadata?.avatar_url||'') : (u.user_metadata?.avatar_url||'')}));
+        setUser((previous:any) => ({...u, userId:u.id, email:u.email, name:u.user_metadata?.display_name || u.user_metadata?.full_name || previous?.name || u.email?.split('@')[0] || 'FAPRESKI member', avatar_url:previous?.id===u.id ? (previous?.avatar_url||u.user_metadata?.avatar_url||'') : (u.user_metadata?.avatar_url||'')}));
         // Auth events provide session metadata, not the public profile row. Refresh the
         // profile asynchronously so the header always receives the saved avatar_url.
         window.setTimeout(() => {
@@ -965,8 +965,8 @@ export default function App() {
   const voteGroupPoll = async (poll:any, optionIndex:number) => {if(!requireMember('Sign in to vote in a poll.'))return;try{const {error}=await supabase.from('community_group_poll_votes').upsert({poll_id:poll.id,user_id:user?.userId||user?.id,option_index:optionIndex},{onConflict:'poll_id,user_id'});if(error)throw error;await openGroup(selectedGroup);setNotice('Your vote has been saved.');}catch(e:any){setNotice(e?.message||'Could not save your vote.');}};
   const deleteGroupPost = async (post:any) => {if(!selectedGroup||!(await confirmAction({title:'Delete group post?',message:'This post will be permanently removed from the group.'})))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/posts/'+post.id);await openGroup(selectedGroup);setNotice('Group post deleted.');}catch(e:any){setNotice(e?.message||'Could not delete this group post.');}};
   const removeGroupMember = async (member:any) => {if(!selectedGroup||!(await confirmAction({title:'Remove group member?',message:'This member will be removed from the group.',confirmLabel:'Remove',destructive:false})))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/members/'+member.user_id);await openGroup(selectedGroup);setNotice('Member removed from the group.');}catch(e:any){setNotice(e?.message||'Could not remove this member.');}};
-  const openPost = async (post:any) => {
-    postReturnActiveRef.current = active;
+  const openPost = async (post:any, returnTo?:string) => {
+    postReturnActiveRef.current = returnTo || active;
     setCommentDraft('');setSelectedPostComments([]);setSelectedPost(post);
     const viewerId = user?.userId || user?.id;
     if (viewerId && post?.id) {
@@ -992,19 +992,63 @@ export default function App() {
   useEffect(() => {
     const rawHash = window.location.hash;
     const queryPostId = new URLSearchParams(window.location.search).get('post');
-    const postId = queryPostId || (rawHash.startsWith('#community-post-') ? decodeURIComponent(rawHash.slice('#community-post-'.length)) : '');
+    let postId = queryPostId || (rawHash.startsWith('#community-post-') ? rawHash.slice('#community-post-'.length) : '');
+    try { postId = decodeURIComponent(postId); } catch {}
     if (!postId || sharedPostHashHandledRef.current === postId) return;
-    const sharedPost = posts.find((item:any) => String(item.id) === postId);
-    if (!sharedPost) return;
     sharedPostHashHandledRef.current = postId;
-    setActive('Community');
-    window.requestAnimationFrame(()=>void openPost(sharedPost));
-    if (queryPostId) {
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete('post');
-      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-    }
-  }, [posts]);
+    const loadAndOpenSharedPost = async () => {
+      // Switch to Community immediately while the exact post loads, avoiding a visible Home flash.
+      setActive('Community');
+      try {
+        // Fetch the exact post independently of the latest-feed pagination.
+        const { data: row, error: postError } = await supabase.from('community_posts').select('*').eq('id', postId).maybeSingle();
+        if (postError) throw postError;
+        if (!row) { setNotice('This post may have been removed or is no longer available.'); return; }
+
+        const [{ data: authorProfile }, { count: likeCount }, { count: shareCount }, { count: commentCount }, { data: authData }] = await Promise.all([
+          row.author_id ? supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').eq('id', row.author_id).maybeSingle() : Promise.resolve({ data: null }),
+          supabase.from('community_post_reactions').select('post_id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.from('community_post_shares').select('post_id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.from('community_comments').select('id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.auth.getUser()
+        ]);
+        const viewerId = authData?.user?.id;
+        let likedByMe = false;
+        if (viewerId) {
+          const { data: reaction } = await supabase.from('community_post_reactions').select('post_id').eq('post_id', postId).eq('user_id', viewerId).maybeSingle();
+          likedByMe = !!reaction;
+        }
+        const post = {
+          id: row.id, text: row.text || '', image_url: row.image_url || null,
+          author: authorProfile?.display_name || authorProfile?.username || 'FAPRESKI member',
+          username: authorProfile?.username || '', author_id: row.author_id || '',
+          avatar_url: authorProfile?.avatar_url || null,
+          is_verified: !!authorProfile?.is_verified && (!authorProfile?.verified_until || new Date(authorProfile.verified_until).getTime() > Date.now()),
+          category: row.category || 'Community', created_at: row.created_at,
+          like_count: likeCount || 0, liked_by_me: likedByMe, share_count: shareCount || 0,
+          comment_count: commentCount || 0, comments_enabled: !!row.comments_enabled,
+          view_count: Number(row.view_count || 0), pinned_at: row.pinned_at || null
+        };
+        setPosts(current => [...current.filter((item:any) => String(item.id) !== postId), post] as Post[]);
+        postReturnActiveRef.current = 'Community';
+        setActive('Community');
+        setCommentDraft('');
+        setSelectedPostComments([]);
+        setSelectedPost(post);
+        if (viewerId) {
+          setViewedPostIds(previous => new Set(previous).add(postId));
+          void supabase.from('community_post_views').upsert({ viewer_id: viewerId, post_id: postId, created_at: new Date().toISOString() }, { onConflict: 'viewer_id,post_id' });
+        }
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('post');
+        if (cleanUrl.hash.startsWith('#community-post-')) cleanUrl.hash = '';
+        window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      } catch (error:any) {
+        setNotice(error?.message || 'Could not open the shared FAPRESKI post. Please try again.');
+      }
+    };
+    void loadAndOpenSharedPost();
+  }, []);
   const closeSelectedPost = () => {
     const returnTo = postReturnActiveRef.current || 'Community';
     setSelectedPost(null);
@@ -1101,7 +1145,7 @@ export default function App() {
         image_urls: imageUrls,
         available_until: null,
         availability_note: '',
-        vendor: user.name || 'Community member',
+        vendor: user.name || 'FAPRESKI member',
         kind: form.category,
         created_at: new Date().toISOString(),
       });
@@ -1112,7 +1156,7 @@ export default function App() {
           {
             ...form,
             id: 'local-' + Date.now(),
-            vendor: user.name || 'Community member',
+            vendor: user.name || 'FAPRESKI member',
             kind: form.category,
           } as Listing,
           ...prev,
@@ -1159,7 +1203,7 @@ export default function App() {
       const r = await api.post('/api/posts', {
         text: postText.trim(),
         image_url: imageUrl,
-        author: user.name || user.email || 'Community member',
+        author: user.name || user.email || 'FAPRESKI member',
         category: 'Community',
         created_at: new Date().toISOString(),
       });
@@ -1439,7 +1483,7 @@ export default function App() {
                 <div>
                   <div className="eyebrow muted">YOUR ACCOUNT</div>
                   <h1>{memberPanel === 'friends' ? 'Connections' : 'Notifications'}</h1>
-                  <p>{memberPanel === 'friends' ? 'Review connection requests.' : 'Updates about your community activity and connections.'}</p>
+                  {memberPanel === 'friends' && <p>Review connection requests.</p>}
                 </div>
                 {memberPanel === 'friends' && <button className="ghost-btn" onClick={() => setMemberPanel(null)} aria-label="Close connections" title="Close">Close <X size={15}/></button>}
               </div>
@@ -1960,7 +2004,7 @@ export default function App() {
        {showUserSupportChat&&<div className="modal-backdrop" onClick={()=>setShowUserSupportChat(false)}><div className="modal form-modal user-support-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowUserSupportChat(false)} aria-label="Close admin message"><X size={18}/></button><div className="eyebrow muted">FAPRESKI SUPPORT</div><h2>Message from the admin</h2><p className="support-intro">This is your private conversation with the Fapreski admin.</p><div className="support-message-list user-support-message-list">{userSupportMessages.map((m:any)=><div key={m.id} className={'support-bubble '+(m.sender_role==='admin'?'support-bubble-admin':'support-bubble-member')}><small>{m.sender_role==='admin'?'Fapreski · Admin':'You'}</small><p>{m.message}</p><time>{new Date(m.created_at).toLocaleString()}</time></div>)}</div>{userSupportMessages.length>0&&userSupportMessages[userSupportMessages.length-1].sender_role==='admin'?<div className="support-compose"><textarea value={userSupportDraft} onChange={e=>setUserSupportDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Reply to the admin…"/><button className="primary-btn" disabled={userSupportBusy||!userSupportDraft.trim()} onClick={()=>void sendUserSupportReply()}>{userSupportBusy?'Sending…':'Send reply'} <Send size={16}/></button></div>:<div className="support-waiting-note"><MessageCircle size={18}/><span>Your message has been sent. A Fapreski admin will be with you shortly. You can reply again after the admin responds.</span></div>}</div></div>}
        {imagePreview && <div className="image-preview-backdrop" onClick={()=>setImagePreview(null)} role="presentation"><button type="button" className="image-preview-close" onClick={()=>setImagePreview(null)} aria-label="Close photo preview"><X size={22}/></button><img className="image-preview-full" src={imagePreview.src} alt={imagePreview.alt} onClick={e=>e.stopPropagation()}/></div>}
         {selectedAnnouncement && <div className="modal-backdrop announcement-modal-backdrop" onClick={()=>setSelectedAnnouncement(null)}><div className="modal form-modal announcement-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelectedAnnouncement(null)}><X size={18}/></button><div className="eyebrow muted">FAPRESKI UPDATE</div><h2>{selectedAnnouncement.title}</h2><p className="announcement-message">{selectedAnnouncement.message}</p><small>{selectedAnnouncement.created_at?new Date(selectedAnnouncement.created_at).toLocaleString():''}</small><button className="primary-btn full-btn" onClick={()=>setSelectedAnnouncement(null)}>Got it</button></div></div>}
-      {reportTarget && <div className="modal-backdrop report-compose-backdrop" onClick={()=>setReportTarget(null)}><div className="modal form-modal report-compose-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setReportTarget(null)} aria-label="Close report form"><X size={18}/></button><h2>Report {reportTarget.label||'content'}</h2><p>Your report is private. We’ll review it and notify you when there’s an update.</p>{reportTarget.listingTitle&&<div className="report-target-summary"><small>LISTING BEING REPORTED</small><b>{reportTarget.listingTitle}</b></div>}<form className="report-compose" onSubmit={e=>{e.preventDefault();void sendReport();}}><label className="report-form-field">Your name<input type="text" value={reportName} onChange={e=>setReportName(e.target.value)} placeholder="Enter your name" maxLength={100} autoComplete="name" required/></label><label className="report-form-field">Reason for report<select value={reportReason} onChange={e=>setReportReason(e.target.value)} required><option value="">Choose a reason</option><option value="Scam or fraud">Scam or fraud</option><option value="Fake or misleading listing">Fake or misleading listing</option><option value="Prohibited or restricted item">Prohibited or restricted item</option><option value="Incorrect price or information">Incorrect price or information</option><option value="Duplicate or spam listing">Duplicate or spam listing</option><option value="Harassment or abusive content">Harassment or abusive content</option><option value="Other">Other</option></select></label><label className="report-form-field report-details-field">Tell us more <span>(optional)</span><textarea value={reportText} onChange={e=>setReportText(e.target.value)} placeholder="Describe the issue and add any details that may help us review it…" rows={4}/></label><button className="primary-btn report-send-button" type="submit" disabled={reportBusy||!reportName.trim()||!reportReason} aria-label="Send report"><Send size={18}/>{reportBusy?' Sending…':' Submit report'}</button></form></div></div>}
+      {reportTarget && <div className="modal-backdrop report-compose-backdrop" onClick={()=>setReportTarget(null)}><div className="modal form-modal report-compose-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setReportTarget(null)} aria-label="Close report form"><X size={18}/></button><h2>Report {reportTarget.label||'content'}</h2><p>Your report is private. We’ll review it and notify you when there’s an update.</p>{reportTarget.listingTitle&&<div className="report-target-summary"><small>LISTING BEING REPORTED</small><b>{reportTarget.listingTitle}</b></div>}<form className="report-compose" onSubmit={e=>{e.preventDefault();void sendReport();}}><label className="report-form-field">Your name<input type="text" value={reportName} onChange={e=>setReportName(e.target.value)} placeholder="Enter your name" maxLength={100} autoComplete="name" required/></label><label className="report-form-field">Reason for report<select value={reportReason} onChange={e=>setReportReason(e.target.value)} required><option value="">Choose a reason</option>{reportTarget.type === 'community_post' ? <><option value="Harassment or bullying">Harassment or bullying</option><option value="Hate or abusive content">Hate or abusive content</option><option value="Spam or misleading content">Spam or misleading content</option><option value="False information">False information</option><option value="Violence or dangerous content">Violence or dangerous content</option><option value="Nudity or sexual content">Nudity or sexual content</option><option value="Other community guideline violation">Other community guideline violation</option></> : <><option value="Scam or fraud">Scam or fraud</option><option value="Fake or misleading listing">Fake or misleading listing</option><option value="Prohibited or restricted item">Prohibited or restricted item</option><option value="Incorrect price or information">Incorrect price or information</option><option value="Duplicate or spam listing">Duplicate or spam listing</option><option value="Other">Other</option></>}</select></label><label className="report-form-field report-details-field">Tell us more <span>(optional)</span><textarea value={reportText} onChange={e=>setReportText(e.target.value)} placeholder="Describe the issue and add any details that may help us review it…" rows={4}/></label><button className="primary-btn report-send-button" type="submit" disabled={reportBusy||!reportName.trim()||!reportReason} aria-label="Send report"><Send size={18}/>{reportBusy?' Sending…':' Submit report'}</button></form></div></div>}
       {showMyReports && <div className="modal-backdrop private-reports-fullscreen-backdrop" onClick={()=>setShowMyReports(false)}><section className="modal form-modal private-reports-fullscreen" role="dialog" aria-modal="true" aria-label="My private reports" onClick={e=>e.stopPropagation()}><header className="private-report-header"><button type="button" className="private-report-back" aria-label="Back" onClick={()=>setShowMyReports(false)}><ArrowLeft size={21}/></button><div><h2>My reports</h2><p>Private conversations with FAPRESKI Support</p></div></header><div className="private-report-list">{myReports.length?myReports.map((report:any)=><button type="button" className="private-report-row" key={report.id} onClick={()=>{setShowMyReports(false);void openReportChat(report);}}><span className="private-report-icon"><ShieldCheck size={20}/></span><span className="private-report-row-copy"><b>{report.target_title||report.target_type?.replace(/_/g,' ')||'Your report'}</b><small>{report.reason||'Report submitted'} · {report.created_at?new Date(report.created_at).toLocaleDateString():''}</small></span><span className={'private-report-status '+(report.status==='resolved'?'resolved':'')}>{report.status||'Submitted'}</span><ChevronRight size={17}/></button>):<div className="private-report-empty"><ShieldCheck size={28}/><b>No reports yet</b><p>Reports you submit will appear here, along with any private replies from the admin team.</p></div>}</div></section></div>}
       {reportChat && <div className="modal-backdrop private-report-chat-backdrop" onClick={()=>setReportChat(null)}><section className="modal form-modal private-report-chat-fullscreen" role="dialog" aria-modal="true" aria-label="Private report conversation" onClick={e=>e.stopPropagation()}><header className="private-report-header"><button type="button" className="private-report-back" aria-label="Back to reports" onClick={()=>setReportChat(null)}><ArrowLeft size={21}/></button><div><h2>Private report conversation</h2><p>Visible only to you and the FAPRESKI admin team</p></div></header><div className="report-chat-messages">{reportChatMessages.map((m:any)=><article className={'private-report-message '+((m.sender_id===user?.userId||m.sender_id===user?.id)?'mine':'')} key={m.id}><b>{m.sender_id===user?.userId||m.sender_id===user?.id?'You':(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'?'Reporting member':'FAPRESKI Support'}</b><p>{m.message}</p><small>{new Date(m.created_at).toLocaleString()}</small></article>)}</div><form className="private-report-compose" onSubmit={e=>{e.preventDefault();void sendReportReply();}}><textarea value={reportChatText} onChange={e=>setReportChatText(e.target.value)} placeholder="Reply to this report…" required/><button className="primary-btn" type="submit"><Send size={17}/> Send</button></form></section></div>}
       {followList && <div className="modal-backdrop follow-list-fullscreen-backdrop" onClick={()=>{const previous=followList.profile;setFollowList(null);if(previous)setPublicProfile(previous);}}><section className="modal follow-list-fullscreen-modal" role="dialog" aria-modal="true" aria-label="Member connections" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>{const previous=followList.profile;setFollowList(null);if(previous)setPublicProfile(previous);}} aria-label="Back to profile"><ArrowLeft size={18}/></button><div className="follow-list-heading"><h2>{followList.profile?.display_name||followList.profile?.username||'Member connections'}</h2><p>@{followList.profile?.username||'member'}</p></div><div className="community-x-tabs follow-list-tabs" role="tablist" aria-label="Member connections"><button role="tab" aria-selected={followList.activeTab==='following'} className={followList.activeTab==='following'?'active':''} onClick={()=>setFollowList((current:any)=>({...current,activeTab:'following'}))}>Following</button><button role="tab" aria-selected={followList.activeTab==='followers'} className={followList.activeTab==='followers'?'active':''} onClick={()=>setFollowList((current:any)=>({...current,activeTab:'followers'}))}>Followers</button><button role="tab" aria-selected={followList.activeTab==='verified-followers'} className={followList.activeTab==='verified-followers'?'active':''} onClick={()=>setFollowList((current:any)=>({...current,activeTab:'verified-followers'}))}>Verified followers</button></div><div className="follow-list-items">{followList.loading?<div className="follow-list-state">Loading members…</div>:(followList.activeTab==='following'?followList.following:followList.activeTab==='followers'?followList.followers:followList.verifiedFollowers||[]).map((person:any)=><button type="button" className="follow-list-member" key={person.id} onClick={()=>{const previous=followList.profile;setFollowList(null);void openPublicProfile(person.id,person,previous);}}>{person.avatar_url?<img className="follow-list-avatar" src={person.avatar_url} alt=""/>:<span className="follow-list-avatar follow-list-avatar-fallback">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<span className="follow-list-member-copy"><b>{person.display_name||person.username||'Member'} {person.is_verified&&<BadgeCheck size={15} className={person.id===PLATFORM_ADMIN_USER_ID?'admin-verified-badge':'verified-badge'}/>}</b><small>@{person.username||'member'}</small></span><ChevronRight size={17}/></button>)}{!followList.loading&&!(followList.activeTab==='following'?followList.following:followList.activeTab==='followers'?followList.followers:(followList.verifiedFollowers||[])).length&&<div className="follow-list-state">{followList.activeTab==='verified-followers'?'No verified followers yet.':'No members in this list yet.'}</div>}</div></section></div>}
