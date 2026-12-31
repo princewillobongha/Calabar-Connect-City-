@@ -7431,10 +7431,10 @@ html.dark-mode .bottom-nav .bottom-chat-count{border-color:#090b09}
 /* Listing photo galleries: horizontal swipe with snap points */
 .detail-gallery-strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:0 0 8px;margin:0 0 16px;-webkit-overflow-scrolling:touch;}
 .detail-gallery-slide{position:relative;display:block;flex:0 0 100%;min-width:0;padding:0;border:0;background:transparent;overflow:hidden;border-radius:16px;scroll-snap-align:center;cursor:zoom-in;}
-.detail-gallery-slide .detail-image{display:block;width:100%;height:clamp(230px,55vw,430px);object-fit:contain;background:var(--surface-soft,#f3f3f0);border-radius:16px;}
+ .detail-gallery-slide .detail-image{display:block;width:100%;height:clamp(230px,55vw,430px);object-fit:cover;object-position:center;background:#101710;border-radius:16px;}
 .detail-gallery-slide span{position:absolute;right:12px;bottom:12px;padding:5px 10px;border-radius:999px;background:rgba(15,18,16,.72);color:#fff;font-size:12px;font-weight:650;letter-spacing:.02em;}
 .post-share-action{gap:6px;}
-@media(max-width:640px){.detail-gallery-strip{margin-left:-2px;margin-right:-2px;}.detail-gallery-slide .detail-image{height:min(68vh,390px);}}
+@media(max-width:640px){.detail-gallery-strip{margin-left:-2px;margin-right:-2px;}.detail-gallery-slide .detail-image{height:min(68vh,520px);object-fit:cover;}}
 
 
 /* Keep the listing-detail back control above the photo gallery on mobile. */
@@ -7458,3 +7458,48 @@ html.dark-mode .bottom-nav .bottom-chat-count{border-color:#090b09}
 }
 .profile-post-action.profile-post-share{color:var(--brand,#348354)!important;}
 html.dark-mode .profile-post-action.profile-post-share{color:#91d6a0!important;}
+
+
+/* FAPRESKI native-style post sharing sheet. */
+.fap-share-backdrop{position:fixed;inset:0;z-index:250;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62);backdrop-filter:blur(5px);}
+.fap-share-sheet{display:flex;flex-direction:column;width:min(100%,620px);height:min(88dvh,820px);padding:8px 0 calc(10px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--surface,#fff);color:var(--text,#1c281f);box-shadow:0 -12px 50px rgba(0,0,0,.25);overflow:hidden;}
+.fap-share-grabber{width:42px;height:5px;border-radius:999px;background:#a9b2aa;margin:3px auto 10px;flex:0 0 auto;}
+.fap-share-header{display:flex;align-items:center;gap:12px;padding:9px 17px 14px;border-bottom:1px solid var(--border,#e5eae5);}
+.fap-share-header>button{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;}
+.fap-share-header>div{display:grid;gap:3px;flex:1;min-width:0;}
+.fap-share-header b{font-size:17px;font-weight:800;}
+.fap-share-header small{font-size:11px;color:var(--muted,#7d897f);}
+.fap-share-preview{display:flex;gap:11px;margin:14px 16px 10px;padding:12px;border:1px solid var(--border,#e0e8e0);border-radius:15px;background:var(--soft-bg,#f5f8f4);min-width:0;}
+.fap-share-preview-avatar,.fap-share-avatar{display:grid;place-items:center;flex:0 0 auto;overflow:hidden;border-radius:50%;background:#dcebdd;color:#315c40;font-weight:800;}
+.fap-share-preview-avatar{width:42px;height:42px;}
+.fap-share-preview-avatar img,.fap-share-avatar img{width:100%;height:100%;object-fit:cover;}
+.fap-share-preview>div{min-width:0;flex:1;}
+.fap-share-preview>div>b{font-size:13px;}
+.fap-share-preview>div>small{display:block;margin-top:2px;color:var(--muted,#7d897f);font-size:11px;}
+.fap-share-preview p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:7px 0 0;font-size:12px;line-height:1.45;color:var(--text,#26352a);white-space:pre-wrap;}
+.fap-share-search{display:flex;align-items:center;gap:10px;margin:5px 16px 9px;padding:0 14px;min-height:46px;border:1px solid var(--border,#dce5dc);border-radius:999px;background:var(--page-bg,#f8faf7);color:var(--brand,#348354);}
+.fap-share-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text,#1d2a20);font-size:14px;}
+.fap-share-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 8px;}
+.fap-share-section-title{padding:12px 10px 7px;color:var(--muted,#7d897f);font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;}
+.fap-share-person{width:100%;display:flex;align-items:center;gap:12px;padding:10px 11px;border:0;border-radius:12px;background:transparent;color:inherit;text-align:left;}
+.fap-share-person:active,.fap-share-person:hover{background:var(--soft-bg,#eff5ef);}
+.fap-share-person:disabled{opacity:.65;}
+.fap-share-avatar{width:43px;height:43px;}
+.fap-share-person-copy{display:grid;gap:3px;flex:1;min-width:0;}
+.fap-share-person-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;}
+.fap-share-person-copy small{color:var(--muted,#7d897f);font-size:11px;}
+.fap-share-send-state{display:flex;align-items:center;gap:4px;color:var(--brand,#348354);font-size:11px;font-weight:800;}
+.fap-share-send-state.sent{color:#218c4b;}
+.fap-share-empty{padding:15px 12px;color:var(--muted,#7d897f);font-size:12px;text-align:center;}
+.fap-share-footer{display:flex;align-items:center;justify-content:space-evenly;gap:8px;padding:12px 15px 5px;border-top:1px solid var(--border,#e5eae5);}
+.fap-share-footer button{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:80px;padding:8px 12px;border:0;border-radius:12px;background:transparent;color:var(--brand,#348354);font-size:11px;font-weight:700;}
+.fap-share-footer button:hover{background:var(--soft-bg,#eff5ef);}
+html.dark-mode .fap-share-sheet{background:#0d140f;color:#eef4ef;}
+html.dark-mode .fap-share-header{border-color:#29372c;}
+html.dark-mode .fap-share-preview{background:#17231a;border-color:#2c3d30;}
+html.dark-mode .fap-share-preview p{color:#e0e9e1;}
+html.dark-mode .fap-share-search{background:#121b14;border-color:#344438;}
+html.dark-mode .fap-share-search input{color:#eef4ef;}
+html.dark-mode .fap-share-person:active,html.dark-mode .fap-share-person:hover,html.dark-mode .fap-share-footer button:hover{background:#19271c;}
+html.dark-mode .fap-share-footer{border-color:#29372c;}
+@media(min-width:761px){.fap-share-backdrop{align-items:center;padding:20px;}.fap-share-sheet{height:min(82vh,760px);border-radius:24px;}}
