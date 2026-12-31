@@ -1006,8 +1006,8 @@ export default function App() {
 
         const [{ data: authorProfile }, { count: likeCount }, { count: shareCount }, { count: commentCount }, { data: authData }] = await Promise.all([
           row.author_id ? supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').eq('id', row.author_id).maybeSingle() : Promise.resolve({ data: null }),
-          supabase.from('community_post_reactions').select('id', { count: 'exact', head: true }).eq('post_id', postId),
-          supabase.from('community_post_shares').select('id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.from('community_post_reactions').select('post_id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.from('community_post_shares').select('post_id', { count: 'exact', head: true }).eq('post_id', postId),
           supabase.from('community_comments').select('id', { count: 'exact', head: true }).eq('post_id', postId),
           supabase.auth.getUser()
         ]);
