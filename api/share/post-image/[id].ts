@@ -1,3 +1,4 @@
+declare const process: { env: Record<string, string | undefined> };
 import { createElement as h } from 'react';
 import { ImageResponse } from '@vercel/og';
 
