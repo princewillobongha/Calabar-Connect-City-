@@ -7426,3 +7426,35 @@ html.dark-mode .bottom-nav .bottom-chat-count{border-color:#090b09}
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
+
+
+/* Listing photo galleries: horizontal swipe with snap points */
+.detail-gallery-strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:0 0 8px;margin:0 0 16px;-webkit-overflow-scrolling:touch;}
+.detail-gallery-slide{position:relative;display:block;flex:0 0 100%;min-width:0;padding:0;border:0;background:transparent;overflow:hidden;border-radius:16px;scroll-snap-align:center;cursor:zoom-in;}
+.detail-gallery-slide .detail-image{display:block;width:100%;height:clamp(230px,55vw,430px);object-fit:contain;background:var(--surface-soft,#f3f3f0);border-radius:16px;}
+.detail-gallery-slide span{position:absolute;right:12px;bottom:12px;padding:5px 10px;border-radius:999px;background:rgba(15,18,16,.72);color:#fff;font-size:12px;font-weight:650;letter-spacing:.02em;}
+.post-share-action{gap:6px;}
+@media(max-width:640px){.detail-gallery-strip{margin-left:-2px;margin-right:-2px;}.detail-gallery-slide .detail-image{height:min(68vh,390px);}}
+
+
+/* Keep the listing-detail back control above the photo gallery on mobile. */
+.listing-detail-fullscreen-modal > .modal-close{
+  position:fixed!important;
+  top:max(14px,env(safe-area-inset-top))!important;
+  left:14px!important;
+  right:auto!important;
+  z-index:10020!important;
+  display:grid!important;
+  place-items:center!important;
+  width:42px!important;
+  height:42px!important;
+  border-radius:50%!important;
+  background:var(--surface,#fff)!important;
+  color:var(--text,#18251d)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.22)!important;
+}
+.listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-modal{
+  padding-top:max(68px,calc(env(safe-area-inset-top) + 58px))!important;
+}
+.profile-post-action.profile-post-share{color:var(--brand,#348354)!important;}
+html.dark-mode .profile-post-action.profile-post-share{color:#91d6a0!important;}
