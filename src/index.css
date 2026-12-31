@@ -7435,3 +7435,26 @@ html.dark-mode .bottom-nav .bottom-chat-count{border-color:#090b09}
 .detail-gallery-slide span{position:absolute;right:12px;bottom:12px;padding:5px 10px;border-radius:999px;background:rgba(15,18,16,.72);color:#fff;font-size:12px;font-weight:650;letter-spacing:.02em;}
 .post-share-action{gap:6px;}
 @media(max-width:640px){.detail-gallery-strip{margin-left:-2px;margin-right:-2px;}.detail-gallery-slide .detail-image{height:min(68vh,390px);}}
+
+
+/* Keep the listing-detail back control above the photo gallery on mobile. */
+.listing-detail-fullscreen-modal > .modal-close{
+  position:fixed!important;
+  top:max(14px,env(safe-area-inset-top))!important;
+  left:14px!important;
+  right:auto!important;
+  z-index:10020!important;
+  display:grid!important;
+  place-items:center!important;
+  width:42px!important;
+  height:42px!important;
+  border-radius:50%!important;
+  background:var(--surface,#fff)!important;
+  color:var(--text,#18251d)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.22)!important;
+}
+.listing-detail-fullscreen-backdrop > .listing-detail-fullscreen-modal{
+  padding-top:max(68px,calc(env(safe-area-inset-top) + 58px))!important;
+}
+.profile-post-action.profile-post-share{color:var(--brand,#348354)!important;}
+html.dark-mode .profile-post-action.profile-post-share{color:#91d6a0!important;}
