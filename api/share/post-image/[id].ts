@@ -16,7 +16,7 @@ export default async function handler(request: Request) {
   let post:PostRow|null = null;
   let profile:ProfileRow|null = null;
   try {
-    const headers = { apikey: publishableKey };
+    const headers = { apikey: publishableKey, Authorization: 'Bearer ' + publishableKey, Accept: 'application/json' };
     const postResponse = await fetch(supabaseUrl + '/rest/v1/community_posts?id=eq.' + encodeURIComponent(id) + '&select=id,text,image_url,author_id&limit=1', { headers });
     if (postResponse.ok) {
       const rows = await postResponse.json();
