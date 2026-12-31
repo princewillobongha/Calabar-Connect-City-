@@ -146,6 +146,7 @@ export default function App() {
   const [showCommunityPostButton, setShowCommunityPostButton] = useState(true);
   const communityTouchStartX = useRef<number|null>(null);
   const communityLastScrollY = useRef(0);
+  const sharedPostHashHandledRef = useRef('');
   const [active, setActive] = useState('Discover');
   const marketplaceReturnActiveRef = useRef('Discover');
   const profileListingReturnRef = useRef<any>(null);
@@ -979,6 +980,17 @@ export default function App() {
       void supabase.from('community_post_views').upsert({ viewer_id: viewerId, post_id: post.id, created_at: new Date().toISOString() }, { onConflict: 'viewer_id,post_id' });
     }
   };
+  useEffect(() => {
+    const rawHash = window.location.hash;
+    if (!rawHash.startsWith('#community-post-')) return;
+    const postId = decodeURIComponent(rawHash.slice('#community-post-'.length));
+    if (!postId || sharedPostHashHandledRef.current === postId) return;
+    const sharedPost = posts.find((item:any) => String(item.id) === postId);
+    if (!sharedPost) return;
+    sharedPostHashHandledRef.current = postId;
+    setActive('Community');
+    void openPost(sharedPost);
+  }, [posts]);
   const closeSelectedPost = () => {
     const returnTo = postReturnActiveRef.current || 'Community';
     setSelectedPost(null);
