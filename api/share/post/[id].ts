@@ -10,7 +10,7 @@ export default async function handler(req:any,res:any){
   const base='https://calabar-connect-city.vercel.app';
   const supabaseUrl=process.env.VITE_SUPABASE_URL||'https://moejannssmjupdvkcofw.supabase.co';
   const publishableKey=process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||'sb_publishable_60YiAMNciYl-5UjEj0YFA_LajRkki3';
-  const headers={apikey:publishableKey,Authorization:'Bearer '+publishableKey,Accept:'application/json'};
+  const headers={apikey:publishableKey,Accept:'application/json'};
 
   try{
     const postUrl=new URL(supabaseUrl+'/rest/v1/community_posts');
