@@ -16,8 +16,8 @@ const initials = (member?: Member | null) => displayName(member).trim().slice(0,
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
-const renderMessageBody = (value:string) => String(value||'').split(/(https?:\\/\\/[^\\s]+)/g).map((part,index)=>
-  /^https?:\\/\\//i.test(part)
+const renderMessageBody = (value:string) => String(value||'').split(/(https?:\/\/[^\s]+)/g).map((part,index)=>
+  /^https?:\/\//i.test(part)
     ? <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="chat-message-link">{part}</a>
     : part
 );
