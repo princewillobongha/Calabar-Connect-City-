@@ -43,6 +43,7 @@ import {
   CarFront,
   House,
   PawPrint,
+  Share2,
 } from 'lucide-react';
 
 type Listing = {
@@ -350,6 +351,18 @@ export default function App() {
     const channel=supabase.channel('calabar-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+id},()=>{void refresh();}).subscribe();
     return ()=>{live=false;void supabase.removeChannel(channel);};
   },[user?.userId,user?.id,memberPanel]);
+  const shareCommunityPost = async (post: Post) => {
+    const shareUrl = new URL(window.location.href);
+    shareUrl.hash = 'community-post-' + encodeURIComponent(post.id);
+    const shareData = { title: 'FAPRESKI community post', text: post.text || 'See this post on FAPRESKI', url: shareUrl.toString() };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(shareData.text + '\n' + shareData.url); setNotice('Post link copied. You can share it anywhere.'); }
+      else setNotice('Sharing is not available on this device.');
+    } catch (error: any) {
+      if (error?.name !== 'AbortError') setNotice('We could not open the sharing menu. Please try again.');
+    }
+  };
   const overlayStates = { showOnboarding, showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
   const previousOverlayRef = useRef<Record<string, boolean>>({});
   useEffect(() => {
@@ -504,7 +517,8 @@ export default function App() {
         (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combined));
       const searchable = [item.title,item.description,item.vendor,item.category,item.kind,item.location].join(' ').toLowerCase();
       const termMatches = !term || term.split(/\s+/).filter(Boolean).every(token => searchable.includes(token));
-      return matchesCategory && termMatches;
+      const retiredCategory = /pets?\s*&\s*livestock|vehicles?\s*&\s*automotive|real estate\s*&\s*housing|housing\s*&\s*estate/i.test(categoryText);
+      return !retiredCategory && matchesCategory && termMatches;
     });
   }, [listings, category, marketplaceQuery]);
   const filteredMarketplace = useMemo(() => {
@@ -1754,7 +1768,7 @@ export default function App() {
                       <div className="community-x-post-meta"><button className="post-author-link" onClick={()=>p.author_id&&void openPublicProfile(p.author_id)}>{p.author||'Community member'} {p.is_verified&&<BadgeCheck size={16} className={(p.author_id===PLATFORM_ADMIN_USER_ID?'admin-verified-badge':'verified-badge')}/>}</button><small>@{p.username||'member'} · {p.created_at?new Date(p.created_at).toLocaleDateString():'Just now'}</small></div>
                       <p className="post-open-text" onClick={()=>void openPost(p)}>{p.text}</p>
                       {p.image_url&&<img className="post-photo post-open-image" onClick={()=>void openPost(p)} src={p.image_url} alt="Community post"/>}
-                      <div className="post-actions"><button className={'text-link '+(p.liked_by_me?'liked-action':'')} onClick={()=>void toggleLike(p)}><Heart size={16} fill={p.liked_by_me?'currentColor':'none'}/> {p.like_count||0}</button>{p.comments_enabled&&<button className="text-link" onClick={()=>void openPost(p)}><MessageCircle size={15}/> {p.comment_count||0}</button>}<button className="text-link" onClick={()=>{if(requireMember('report posts')){setReportTarget({type:'community_post',id:p.id,label:'community post'});setReportText('');}}}><ShieldCheck size={15}/></button>{(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'&&<button className="text-link" onClick={async()=>{try{const z=await api.post('/api/posts/'+p.id+'/pin',{});setPosts(v=>v.map(x=>x.id===p.id?({...x,pinned_at:z.data?.pinned?new Date().toISOString():null}):x));}catch(e:any){setNotice(e?.message||'Could not pin post.');}}}>{p.pinned_at?'Unpin':'Pin'}</button>}{(p.author_id===user?.userId||p.author_id===user?.id||isAdmin)&&<button className="text-link danger-link" onClick={()=>void deletePost(p)}>Delete</button>}</div>
+                      <div className="post-actions"><button className={'text-link '+(p.liked_by_me?'liked-action':'')} onClick={()=>void toggleLike(p)}><Heart size={16} fill={p.liked_by_me?'currentColor':'none'}/> {p.like_count||0}</button>{p.comments_enabled&&<button className="text-link" onClick={()=>void openPost(p)}><MessageCircle size={15}/> {p.comment_count||0}</button>}<button type="button" className="text-link post-share-action" onClick={()=>void shareCommunityPost(p)} aria-label="Share post" title="Share post"><Share2 size={16}/> Share</button><button className="text-link" onClick={()=>{if(requireMember('report posts')){setReportTarget({type:'community_post',id:p.id,label:'community post'});setReportText('');}}}><ShieldCheck size={15}/></button>{(user?.email||'').toLowerCase()==='princewillobongha@gmail.com'&&<button className="text-link" onClick={async()=>{try{const z=await api.post('/api/posts/'+p.id+'/pin',{});setPosts(v=>v.map(x=>x.id===p.id?({...x,pinned_at:z.data?.pinned?new Date().toISOString():null}):x));}catch(e:any){setNotice(e?.message||'Could not pin post.');}}}>{p.pinned_at?'Unpin':'Pin'}</button>}{(p.author_id===user?.userId||p.author_id===user?.id||isAdmin)&&<button className="text-link danger-link" onClick={()=>void deletePost(p)}>Delete</button>}</div>
                     </div>
                   </article>
                 )) : <div className="empty-state community-x-empty"><MessageCircle size={28}/><h3>{communityFeedTab==='following'?'Your Following feed is empty':'No posts yet'}</h3><p>{communityFeedTab==='following'?'Posts from people you follow will appear here. Follow members to see their updates.':'Be the first to share something with the FAPRESKI community.'}</p>{communityFeedTab==='for-you'&&<button className="primary-btn" onClick={()=>{if(requireMember('post to the community'))setShowPostForm(true);}}>Write a post</button>}</div>}
@@ -2092,7 +2106,7 @@ export default function App() {
             >
               <ArrowLeft size={18} />
             </button>
-            {selectedListing.image ? <button type="button" className="detail-image-button" onClick={()=>setImagePreview({src:selectedListing.image,alt:selectedListing.title})} aria-label={'View photo of '+selectedListing.title}><img className="detail-image" src={selectedListing.image} alt={selectedListing.title}/></button> : <div className="detail-image listing-no-image">No product photo uploaded</div>}
+            {(selectedListing.images?.length || selectedListing.image) ? <div className="detail-gallery-strip" aria-label="Listing photos">{(selectedListing.images?.length ? selectedListing.images : [selectedListing.image]).map((imageUrl,i)=><button type="button" key={imageUrl+i} className="detail-gallery-slide" onClick={()=>setImagePreview({src:imageUrl,alt:selectedListing.title+' photo '+(i+1)})} aria-label={'View '+selectedListing.title+' photo '+(i+1)}><img className="detail-image" src={imageUrl} alt={selectedListing.title+' photo '+(i+1)}/><span>{i+1} / {selectedListing.images?.length || 1}</span></button>)}</div> : <div className="detail-image listing-no-image">No product photo uploaded</div>}
             <span className="eyebrow muted">
               {selectedListing.category} · LOCAL LISTING
             </span>
@@ -2106,7 +2120,7 @@ export default function App() {
               {selectedListing.location || 'Location not provided'}
             </div>
             <div className="detail-meta listing-detail-vendor"><Store size={16}/><button className="vendor-name-link" onClick={()=>selectedListing.vendor_owner_id&&void openPublicProfile(selectedListing.vendor_owner_id)}>{selectedListing.vendor||'Local vendor'}</button>{selectedListing.is_verified&&<BadgeCheck size={17} className={(selectedListing.vendor_owner_id === PLATFORM_ADMIN_USER_ID ? 'admin-verified-badge' : 'verified-badge')} aria-label="Verified seller"/>}</div>
-            {(selectedListing.images||[]).slice(1).map((imageUrl,i)=><button type="button" key={imageUrl+i} className="detail-gallery-button" onClick={()=>setImagePreview({src:imageUrl,alt:selectedListing.title+' photo '+(i+2)})} aria-label={'View '+selectedListing.title+' photo '+(i+2)}><img className="detail-gallery-image" src={imageUrl} alt={selectedListing.title+' photo '+(i+2)}/></button>)}
+
             <button className="ghost-btn full-btn" disabled={selectedListing.sale_status==='sold'} onClick={() => void addToCart(selectedListing)}>{selectedListing.sale_status==='sold'?'Sold · unavailable':'Add to cart'} <ShoppingCart size={16}/></button>
             <button
               className="primary-btn full-btn"
