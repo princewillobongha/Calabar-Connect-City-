@@ -624,7 +624,7 @@ export default function App() {
     try {
       await cartApi.add(item);
       setCart(current => current.some(existing => existing.id === item.id) ? current : [...current,item]);
-      setNotice('Added to cart. It is now saved to your account.');
+      setNotice('Added to cart.');
     } catch (error:any) {
       setNotice(error?.message || 'Could not save this item to your cart. Please try again.');
     }
