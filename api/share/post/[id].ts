@@ -7,7 +7,7 @@ export default async function handler(req:any,res:any){
   if(!id){res.status(400).send('Missing post id');return;}
   const base='https://calabar-connect-city.vercel.app';
   const supabaseUrl=process.env.VITE_SUPABASE_URL||'https://moejannssmjupdvkcofw.supabase.co';
-  const publishableKey=process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||'';
+  const publishableKey=process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||'sb_publishable_60YiAMNciYl-5UjEj0jYFA_LajRkki3';
   let post:Row|null=null,profile:Row|null=null;
   try{
     const headers={apikey:publishableKey,Authorization:'Bearer '+publishableKey};
