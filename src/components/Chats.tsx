@@ -17,9 +17,9 @@ const initials = (member?: Member | null) => displayName(member).trim().slice(0,
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
-const renderMessageBody = (value:string) => String(value||'').split(/(https?:\\/\\/[^\\s]+)/g).map((part,index)=>{
-  if (!/^https?:\\/\\//i.test(part)) return part;
-  const postMatch = part.match(/^https?:\\/\\/[^\\s]+\\/share\\/post\\/([^/?#]+)/i);
+const renderMessageBody = (value:string) => String(value||'').split(/(https?:\/\/[^\s]+)/g).map((part,index)=>{
+  if (!/^https?:\/\//i.test(part)) return part;
+  const postMatch = part.match(/\/share\/post\/([^/?#]+)/i);
   if (postMatch) {
     let postId = postMatch[1];
     try { postId = decodeURIComponent(postId); } catch {}
