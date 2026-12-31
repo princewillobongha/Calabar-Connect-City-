@@ -16,6 +16,11 @@ const initials = (member?: Member | null) => displayName(member).trim().slice(0,
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
+const renderMessageBody = (value:string) => String(value||'').split(/(https?:\\/\\/[^\\s]+)/g).map((part,index)=>
+  /^https?:\\/\\//i.test(part)
+    ? <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="chat-message-link">{part}</a>
+    : part
+);
 
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false, openConversationId, onConversationOpened }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void; openConversationId?: string; onConversationOpened?: () => void }) {
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmDialog();
@@ -875,7 +880,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
               {olderMessagesLoading && <div className="chat-history-loading">Loading older messages…</div>}
               {messagesLoading ? <div className="chat-empty">Loading messages…</div> : messages.length ? messages.map(message => {
                 const mine = message.sender_id === userId;
-                return <div key={message.id} className={'chat-message-row ' + (mine ? 'mine' : '')}><div className="chat-message-bubble">{message.body && <p>{message.body}</p>}{message.image_display_url && <img className="chat-message-image" src={message.image_display_url} alt="Shared image"/>}<small>{formatTime(message.created_at)} {mine && (message.read_at ? <CheckCheck size={13}/> : <Check size={13}/>)}</small></div></div>;
+                return <div key={message.id} className={'chat-message-row ' + (mine ? 'mine' : '')}><div className="chat-message-bubble">{message.body && <p>{renderMessageBody(message.body)}</p>}{message.image_display_url && <img className="chat-message-image" src={message.image_display_url} alt="Shared image"/>}<small>{formatTime(message.created_at)} {mine && (message.read_at ? <CheckCheck size={13}/> : <Check size={13}/>)}</small></div></div>;
               }) : <div className="chat-empty"><MessageCircle size={28}/><b>Say hello</b><p>Your private conversation starts here.</p></div>}
               <div ref={bottomRef}/>
             </div>
