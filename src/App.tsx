@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { auth, api, uploadImage, supabase, cartApi } from './lib/supabase';
 import Chats from './components/Chats';
+import PostShareSheet from './components/PostShareSheet';
 import VendorEnquiries from './components/VendorEnquiries';
 import NewUserOnboarding from './components/NewUserOnboarding';
 import Careers from './components/Careers';
@@ -314,6 +315,7 @@ export default function App() {
   const [adminKycNote, setAdminKycNote] = useState('');
   const [adminKycBusy, setAdminKycBusy] = useState(false);
   const [selectedPost, setSelectedPost] = useState<any>(null);
+  const [sharingPost, setSharingPost] = useState<Post|null>(null);
   const postReturnActiveRef = useRef(active);
   const [selectedPostComments, setSelectedPostComments] = useState<any[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
@@ -352,17 +354,9 @@ export default function App() {
     const channel=supabase.channel('calabar-notifications-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+id},()=>{void refresh();}).subscribe();
     return ()=>{live=false;void supabase.removeChannel(channel);};
   },[user?.userId,user?.id,memberPanel]);
-  const shareCommunityPost = async (post: Post) => {
-    const shareUrl = new URL(window.location.href);
-    shareUrl.hash = 'community-post-' + encodeURIComponent(post.id);
-    const shareData = { title: 'FAPRESKI community post', text: post.text || 'See this post on FAPRESKI', url: shareUrl.toString() };
-    try {
-      if (navigator.share) await navigator.share(shareData);
-      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(shareData.text + '\n' + shareData.url); setNotice('Post link copied. You can share it anywhere.'); }
-      else setNotice('Sharing is not available on this device.');
-    } catch (error: any) {
-      if (error?.name !== 'AbortError') setNotice('We could not open the sharing menu. Please try again.');
-    }
+  const shareCommunityPost = (post: Post) => {
+    if (!user) { setShowAuth(true); return; }
+    setSharingPost(post);
   };
   const overlayStates = { showOnboarding, showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
   const previousOverlayRef = useRef<Record<string, boolean>>({});
@@ -982,14 +976,19 @@ export default function App() {
   };
   useEffect(() => {
     const rawHash = window.location.hash;
-    if (!rawHash.startsWith('#community-post-')) return;
-    const postId = decodeURIComponent(rawHash.slice('#community-post-'.length));
+    const queryPostId = new URLSearchParams(window.location.search).get('post');
+    const postId = queryPostId || (rawHash.startsWith('#community-post-') ? decodeURIComponent(rawHash.slice('#community-post-'.length)) : '');
     if (!postId || sharedPostHashHandledRef.current === postId) return;
     const sharedPost = posts.find((item:any) => String(item.id) === postId);
     if (!sharedPost) return;
     sharedPostHashHandledRef.current = postId;
     setActive('Community');
     void openPost(sharedPost);
+    if (queryPostId) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('post');
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
   }, [posts]);
   const closeSelectedPost = () => {
     const returnTo = postReturnActiveRef.current || 'Community';
@@ -2146,6 +2145,7 @@ export default function App() {
           </div>
         </div>
       )}
+      {sharingPost && <PostShareSheet post={sharingPost} userId={user?.userId||user?.id} onClose={()=>setSharingPost(null)} onNotice={message=>setNotice(message)}/>}
       <nav className="bottom-nav" aria-label="Primary navigation">
         <button type="button" aria-label="Home" title="Home" className={active==='Discover'?'active':''} onClick={()=>{setActive('Discover');setSelectedGroup(null);setMemberPanel(null);}}><House size={23}/></button>
         <button type="button" aria-label="Community" title="Community" className={active==='Community'?'active':''} onClick={()=>{setActive('Community');setSelectedGroup(null);setMemberPanel(null);}}><Heart size={23}/></button>
