@@ -9,6 +9,7 @@ const displayName=(member:Member)=>member.display_name||member.username||'FAPRES
 const initials=(member:Member)=>displayName(member).trim().slice(0,1).toUpperCase()||'F';
 const PUBLIC_SHARE_ORIGIN='https://calabar-connect-city.vercel.app';
 const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id);
+const shuffleMembers=<T,>(items:T[]):T[]=>{const result=[...items];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;};
 
 export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post;userId:string;onClose:()=>void;onNotice:(message:string)=>void}) {
   const [recent,setRecent]=useState<Member[]>([]);
@@ -57,8 +58,8 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
         if(profileError)throw profileError;
         const map=new Map((profiles||[]).map((person:any)=>[person.id,person]));
         if(live){
-          setRecent(recentIds.map(id=>map.get(id)).filter(Boolean) as Member[]);
-          setFollowing(followingIds.map(id=>map.get(id)).filter(Boolean).sort((a:any,b:any)=>displayName(a).localeCompare(displayName(b))) as Member[]);
+          setRecent(shuffleMembers(recentIds.map(id=>map.get(id)).filter(Boolean) as Member[]));
+          setFollowing(shuffleMembers(followingIds.map(id=>map.get(id)).filter(Boolean) as Member[]));
         }
       }catch(error:any){if(live)onNotice(error?.message||'Could not load your recent chats and followed members.');}
       finally{if(live)setLoading(false);}
