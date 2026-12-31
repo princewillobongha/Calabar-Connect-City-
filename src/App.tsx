@@ -965,8 +965,8 @@ export default function App() {
   const voteGroupPoll = async (poll:any, optionIndex:number) => {if(!requireMember('Sign in to vote in a poll.'))return;try{const {error}=await supabase.from('community_group_poll_votes').upsert({poll_id:poll.id,user_id:user?.userId||user?.id,option_index:optionIndex},{onConflict:'poll_id,user_id'});if(error)throw error;await openGroup(selectedGroup);setNotice('Your vote has been saved.');}catch(e:any){setNotice(e?.message||'Could not save your vote.');}};
   const deleteGroupPost = async (post:any) => {if(!selectedGroup||!(await confirmAction({title:'Delete group post?',message:'This post will be permanently removed from the group.'})))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/posts/'+post.id);await openGroup(selectedGroup);setNotice('Group post deleted.');}catch(e:any){setNotice(e?.message||'Could not delete this group post.');}};
   const removeGroupMember = async (member:any) => {if(!selectedGroup||!(await confirmAction({title:'Remove group member?',message:'This member will be removed from the group.',confirmLabel:'Remove',destructive:false})))return;try{await api.delete('/api/groups/'+selectedGroup.id+'/members/'+member.user_id);await openGroup(selectedGroup);setNotice('Member removed from the group.');}catch(e:any){setNotice(e?.message||'Could not remove this member.');}};
-  const openPost = async (post:any) => {
-    postReturnActiveRef.current = active;
+  const openPost = async (post:any, returnTo?:string) => {
+    postReturnActiveRef.current = returnTo || active;
     setCommentDraft('');setSelectedPostComments([]);setSelectedPost(post);
     const viewerId = user?.userId || user?.id;
     if (viewerId && post?.id) {
@@ -992,19 +992,64 @@ export default function App() {
   useEffect(() => {
     const rawHash = window.location.hash;
     const queryPostId = new URLSearchParams(window.location.search).get('post');
-    const postId = queryPostId || (rawHash.startsWith('#community-post-') ? decodeURIComponent(rawHash.slice('#community-post-'.length)) : '');
+    let postId = queryPostId || (rawHash.startsWith('#community-post-') ? rawHash.slice('#community-post-'.length) : '');
+    try { postId = decodeURIComponent(postId); } catch {}
     if (!postId || sharedPostHashHandledRef.current === postId) return;
-    const sharedPost = posts.find((item:any) => String(item.id) === postId);
-    if (!sharedPost) return;
     sharedPostHashHandledRef.current = postId;
-    setActive('Community');
-    window.requestAnimationFrame(()=>void openPost(sharedPost));
-    if (queryPostId) {
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete('post');
-      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-    }
-  }, [posts]);
+    let live = true;
+    const loadAndOpenSharedPost = async () => {
+      try {
+        // Fetch the exact post independently of the latest-feed pagination.
+        const { data: row, error: postError } = await supabase.from('community_posts').select('*').eq('id', postId).maybeSingle();
+        if (postError) throw postError;
+        if (!row) { if (live) setNotice('This post may have been removed or is no longer available.'); return; }
+
+        const [{ data: authorProfile }, { count: likeCount }, { count: shareCount }, { count: commentCount }, { data: authData }] = await Promise.all([
+          row.author_id ? supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').eq('id', row.author_id).maybeSingle() : Promise.resolve({ data: null }),
+          supabase.from('community_post_reactions').select('id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.from('community_post_shares').select('id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.from('community_comments').select('id', { count: 'exact', head: true }).eq('post_id', postId),
+          supabase.auth.getUser()
+        ]);
+        if (!live) return;
+        const viewerId = authData?.user?.id;
+        let likedByMe = false;
+        if (viewerId) {
+          const { data: reaction } = await supabase.from('community_post_reactions').select('id').eq('post_id', postId).eq('user_id', viewerId).maybeSingle();
+          likedByMe = !!reaction;
+        }
+        const post = {
+          id: row.id, text: row.text || '', image_url: row.image_url || null,
+          author: authorProfile?.display_name || authorProfile?.username || 'FAPRESKI member',
+          username: authorProfile?.username || '', author_id: row.author_id || '',
+          avatar_url: authorProfile?.avatar_url || null,
+          is_verified: !!authorProfile?.is_verified && (!authorProfile?.verified_until || new Date(authorProfile.verified_until).getTime() > Date.now()),
+          category: row.category || 'Community', created_at: row.created_at,
+          like_count: likeCount || 0, liked_by_me: likedByMe, share_count: shareCount || 0,
+          comment_count: commentCount || 0, comments_enabled: !!row.comments_enabled,
+          view_count: Number(row.view_count || 0), pinned_at: row.pinned_at || null
+        };
+        setPosts(current => [...current.filter((item:any) => String(item.id) !== postId), post] as Post[]);
+        postReturnActiveRef.current = 'Community';
+        setActive('Community');
+        setCommentDraft('');
+        setSelectedPostComments([]);
+        setSelectedPost(post);
+        if (viewerId) {
+          setViewedPostIds(previous => new Set(previous).add(postId));
+          void supabase.from('community_post_views').upsert({ viewer_id: viewerId, post_id: postId, created_at: new Date().toISOString() }, { onConflict: 'viewer_id,post_id' });
+        }
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('post');
+        if (cleanUrl.hash.startsWith('#community-post-')) cleanUrl.hash = '';
+        window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      } catch (error:any) {
+        if (live) setNotice(error?.message || 'Could not open the shared FAPRESKI post. Please try again.');
+      }
+    };
+    void loadAndOpenSharedPost();
+    return () => { live = false; };
+  }, []);
   const closeSelectedPost = () => {
     const returnTo = postReturnActiveRef.current || 'Community';
     setSelectedPost(null);
