@@ -7503,3 +7503,20 @@ html.dark-mode .fap-share-search input{color:#eef4ef;}
 html.dark-mode .fap-share-person:active,html.dark-mode .fap-share-person:hover,html.dark-mode .fap-share-footer button:hover{background:#19271c;}
 html.dark-mode .fap-share-footer{border-color:#29372c;}
 @media(min-width:761px){.fap-share-backdrop{align-items:center;padding:20px;}.fap-share-sheet{height:min(82vh,760px);border-radius:24px;}}
+
+
+/* Green, tappable username mentions and autocomplete suggestions. */
+.fap-mention-link{display:inline;border:0;padding:0;background:transparent;color:#278a4b;font:inherit;font-weight:750;text-decoration:none;cursor:pointer;}
+.fap-mention-link:hover{text-decoration:underline;}
+.admin-mention-suggestions{border:1px solid #cfe1d1!important;border-radius:14px!important;background:var(--surface,#fff)!important;box-shadow:0 12px 30px rgba(20,60,30,.14)!important;overflow:hidden!important;}
+.admin-mention-suggestions button{width:100%!important;display:flex!important;align-items:center!important;gap:10px!important;padding:10px 12px!important;border:0!important;border-bottom:1px solid #e7eee7!important;background:transparent!important;color:var(--text,#26352a)!important;text-align:left!important;}
+.admin-mention-suggestions button:hover,.admin-mention-suggestions button:focus-visible{background:#edf6ee!important;}
+.admin-mention-suggestions button img,.admin-mention-avatar{width:36px!important;height:36px!important;flex:0 0 36px!important;border-radius:50%!important;object-fit:cover!important;background:#dcebdd!important;color:#28683d!important;}
+.admin-mention-suggestions button>span:nth-child(2){display:grid!important;gap:3px!important;min-width:0!important;}
+.admin-mention-suggestions button b{font-size:13px!important;}
+.admin-mention-suggestions button small{color:#32804a!important;font-size:11px!important;}
+html.dark-mode .fap-mention-link{color:#8fdaa0!important;}
+html.dark-mode .admin-mention-suggestions{background:#111a13!important;border-color:#34503a!important;}
+html.dark-mode .admin-mention-suggestions button{color:#eef5ef!important;border-color:#29392c!important;}
+html.dark-mode .admin-mention-suggestions button:hover,html.dark-mode .admin-mention-suggestions button:focus-visible{background:#1a2a1d!important;}
+html.dark-mode .admin-mention-suggestions button small{color:#9bd9a8!important;}
