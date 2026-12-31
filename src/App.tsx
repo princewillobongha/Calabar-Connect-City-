@@ -358,7 +358,7 @@ export default function App() {
     if (!user) { setShowAuth(true); return; }
     setSharingPost(post);
   };
-  const overlayStates = { showOnboarding, showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
+  const overlayStates = { showOnboarding, showAuth, showProfile, showAbout, showTerms, showListingForm, showPostForm, showGroupForm, showGroupComposer, showPollForm, showCart, showPeople, showAdmin, showSubscriptions, showUserSupportChat, sharingPost:!!sharingPost, publicProfile:!!publicProfile, selectedListing:!!selectedListing, selectedPost:!!selectedPost, myGroupsOpen };
   const previousOverlayRef = useRef<Record<string, boolean>>({});
   useEffect(() => {
     const previous = previousOverlayRef.current;
