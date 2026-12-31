@@ -512,8 +512,6 @@ export default function App() {
       const matchesCategory = category === 'All' || categoryText.includes(categoryNeedle) ||
         (category === 'Electronics & Gadgets' && /electronics|electronic|gadget|phone|computer|laptop/.test(combined)) ||
         (category === 'Beauty & Personal Care' && /beauty|personal care|cosmetic|skincare|hair/.test(combined)) ||
-        (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combined)) ||
-        (category === 'Vehicles & Automotive' && /\bvehicles?\b|\bautomotive\b|\bcars?\b|\bauto(motive)?\b|\bmotorcycles?\b|\bmotorbikes?\b|\btricycles?\b|\bspare parts?\b|\bmechanics?\b/.test(combined)) ||
         (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combined));
       const searchable = [item.title,item.description,item.vendor,item.category,item.kind,item.location].join(' ').toLowerCase();
       const termMatches = !term || term.split(/\s+/).filter(Boolean).every(token => searchable.includes(token));
