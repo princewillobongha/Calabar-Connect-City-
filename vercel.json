@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/share/post/:id",
+      "destination": "/api/share/post/:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
