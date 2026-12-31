@@ -996,13 +996,12 @@ export default function App() {
     try { postId = decodeURIComponent(postId); } catch {}
     if (!postId || sharedPostHashHandledRef.current === postId) return;
     sharedPostHashHandledRef.current = postId;
-    let live = true;
     const loadAndOpenSharedPost = async () => {
       try {
         // Fetch the exact post independently of the latest-feed pagination.
         const { data: row, error: postError } = await supabase.from('community_posts').select('*').eq('id', postId).maybeSingle();
         if (postError) throw postError;
-        if (!row) { if (live) setNotice('This post may have been removed or is no longer available.'); return; }
+        if (!row) { setNotice('This post may have been removed or is no longer available.'); return; }
 
         const [{ data: authorProfile }, { count: likeCount }, { count: shareCount }, { count: commentCount }, { data: authData }] = await Promise.all([
           row.author_id ? supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until').eq('id', row.author_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -1011,11 +1010,10 @@ export default function App() {
           supabase.from('community_comments').select('id', { count: 'exact', head: true }).eq('post_id', postId),
           supabase.auth.getUser()
         ]);
-        if (!live) return;
         const viewerId = authData?.user?.id;
         let likedByMe = false;
         if (viewerId) {
-          const { data: reaction } = await supabase.from('community_post_reactions').select('id').eq('post_id', postId).eq('user_id', viewerId).maybeSingle();
+          const { data: reaction } = await supabase.from('community_post_reactions').select('post_id').eq('post_id', postId).eq('user_id', viewerId).maybeSingle();
           likedByMe = !!reaction;
         }
         const post = {
@@ -1044,11 +1042,10 @@ export default function App() {
         if (cleanUrl.hash.startsWith('#community-post-')) cleanUrl.hash = '';
         window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
       } catch (error:any) {
-        if (live) setNotice(error?.message || 'Could not open the shared FAPRESKI post. Please try again.');
+        setNotice(error?.message || 'Could not open the shared FAPRESKI post. Please try again.');
       }
     };
     void loadAndOpenSharedPost();
-    return () => { live = false; };
   }, []);
   const closeSelectedPost = () => {
     const returnTo = postReturnActiveRef.current || 'Community';
