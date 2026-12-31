@@ -7534,3 +7534,23 @@ html.dark-mode .admin-mention-suggestions button small{color:#9bd9a8!important;}
 /* Make all shared URLs in private chats visibly tappable. */
 .chat-message-link{color:var(--brand,#2d9952)!important;text-decoration:underline!important;text-underline-offset:2px!important;overflow-wrap:anywhere!important;word-break:break-word!important;}
 html.dark-mode .chat-message-link{color:#8fdaa0!important;}
+
+
+/* Rich clickable FAPRESKI post cards inside direct messages. */
+.chat-post-link-preview{display:block;width:min(100%,340px);margin:7px 0 5px;overflow:hidden;border:1px solid var(--border,#dce7dd);border-radius:15px;background:var(--surface,#fff);color:var(--text,#203026)!important;text-decoration:none!important;}
+.chat-post-link-preview:hover{border-color:var(--brand,#348354);}
+.chat-post-link-author{display:flex;align-items:center;gap:10px;padding:11px 12px 8px;}
+.chat-post-link-avatar{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;overflow:hidden;border-radius:50%;background:#dcebdd;color:#28683d;font-weight:800;}
+.chat-post-link-avatar img{width:100%;height:100%;object-fit:cover;}
+.chat-post-link-author-copy{display:grid;gap:3px;min-width:0;flex:1;}
+.chat-post-link-author-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text,#203026);}
+.chat-post-link-author-copy small{font-size:10px;color:var(--brand,#348354);}
+.chat-post-link-brand{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:var(--brand,#348354);color:#fff;font-size:14px;font-weight:900;}
+.chat-post-link-text{display:-webkit-box;margin:0 12px 10px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:4;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;color:var(--text,#26352a);}
+.chat-post-link-image{display:block;width:100%;max-height:210px;object-fit:cover;background:#111;}
+.chat-post-link-domain{display:block;padding:9px 12px;background:var(--soft-bg,#f2f6f2);font-size:10px;color:var(--muted,#758278);}
+.chat-post-link-loading,.chat-post-link-fallback{display:grid;gap:5px;padding:13px;color:var(--text,#26352a);font-size:12px;}
+.chat-post-link-fallback small{color:var(--muted,#758278);}
+html.dark-mode .chat-post-link-preview{background:#121b14;border-color:#304335;color:#eef5ef!important;}
+html.dark-mode .chat-post-link-author-copy b,html.dark-mode .chat-post-link-text,html.dark-mode .chat-post-link-loading,html.dark-mode .chat-post-link-fallback{color:#eef5ef;}
+html.dark-mode .chat-post-link-domain{background:#1b2a1e;color:#a7b8aa;}
