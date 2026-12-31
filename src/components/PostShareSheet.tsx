@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Copy, MessageCircle, Search, Share2, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, MessageCircle, Search, Share2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type Member = { id:string; username?:string|null; display_name?:string|null; avatar_url?:string|null; is_verified?:boolean };
@@ -7,7 +7,7 @@ type Post = { id:string; text:string; author?:string; username?:string; avatar_u
 
 const displayName=(member:Member)=>member.display_name||member.username||'FAPRESKI member';
 const initials=(member:Member)=>displayName(member).trim().slice(0,1).toUpperCase()||'F';
-const postUrl=(id:string)=>'https://calabar-connect-city.vercel.app/share/post/'+encodeURIComponent(id);
+const postUrl=(id:string)=>window.location.origin+'/share/post/'+encodeURIComponent(id);
 
 export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post;userId:string;onClose:()=>void;onNotice:(message:string)=>void}) {
   const [recent,setRecent]=useState<Member[]>([]);
@@ -101,7 +101,7 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
   return <div className="fap-share-backdrop" role="presentation" onClick={onClose}>
     <section className="fap-share-sheet" role="dialog" aria-modal="true" aria-label="Share post" onClick={event=>event.stopPropagation()}>
       <div className="fap-share-grabber"/>
-      <header className="fap-share-header"><button type="button" onClick={onClose} aria-label="Close sharing"><ArrowLeft size={21}/></button><div><b>Share post</b><small>Send this post to someone on FAPRESKI</small></div><button type="button" onClick={onClose} aria-label="Close"><X size={20}/></button></header>
+      <header className="fap-share-header"><button type="button" onClick={onClose} aria-label="Back"><ArrowLeft size={21}/></button><div><b>Share post</b><small>Send this post to someone on FAPRESKI</small></div></header>
       <label className="fap-share-search"><Search size={19}/><input ref={searchRef} value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search people you follow"/></label>
       <div className="fap-share-list">
         {loading?<div className="fap-share-empty">Loading your recent chats…</div>:<>
