@@ -6,7 +6,7 @@ export default async function handler(req:any,res:any){
   const id=String(req.query?.id||'').trim();
   if(!id){res.status(400).send('Missing post id');return;}
   const requestHost=String(req.headers?.['x-forwarded-host']||req.headers?.host||'').split(',')[0].trim();
-  const allowedPreviewHost=/^calabar-connect-city-[a-z0-9-]+-cdp-esport\\.vercel\\.app$/i.test(requestHost);
+  const allowedPreviewHost=/^calabar-connect-city-[a-z0-9-]+-cdp-esport\.vercel\.app$/i.test(requestHost);
   const base=requestHost==='calabar-connect-city.vercel.app'||allowedPreviewHost?'https://'+requestHost:'https://calabar-connect-city.vercel.app';
   const supabaseUrl=process.env.VITE_SUPABASE_URL||'https://moejannssmjupdvkcofw.supabase.co';
   const publishableKey=process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||'sb_publishable_60YiAMNciYl-5UjEj0jYFA_LajRkki3';
