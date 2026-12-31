@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, MessageCircle, Search, Share2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -16,7 +16,10 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
   const [loading,setLoading]=useState(true);
   const [sending,setSending]=useState('');
   const [sent,setSent]=useState<string[]>([]);
+  const searchRef=useRef<HTMLInputElement|null>(null);
   const url=useMemo(()=>postUrl(post.id),[post.id]);
+
+  useEffect(()=>{const frame=window.requestAnimationFrame(()=>searchRef.current?.focus());return()=>window.cancelAnimationFrame(frame);},[]);
 
   useEffect(()=>{
     let live=true;
@@ -70,7 +73,7 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
       if(openError)throw openError;
       const {error:stateError}=await supabase.from('conversation_user_state').upsert({conversation_id:conversationId,user_id:userId,deleted_at:null},{onConflict:'conversation_id,user_id'});
       if(stateError)throw stateError;
-      const message='Shared a FAPRESKI community post'+(post.author?' by '+post.author:'')+'\n'+url;
+      const message=url;
       const {error:messageError}=await supabase.from('messages').insert({conversation_id:conversationId,sender_id:userId,body:message});
       if(messageError)throw messageError;
       setSent(items=>[...items,person.id]);
@@ -85,7 +88,7 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
   };
   const shareExternally=async()=>{
     try{
-      if(navigator.share)await navigator.share({title:(post.author||'FAPRESKI member')+' on FAPRESKI',text:post.text||'See this community post on FAPRESKI',url});
+      if(navigator.share)await navigator.share({url});
       else await copyLink();
     }catch(error:any){if(error?.name!=='AbortError')onNotice('Could not open the device share menu.');}
   };
@@ -99,8 +102,7 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
     <section className="fap-share-sheet" role="dialog" aria-modal="true" aria-label="Share post" onClick={event=>event.stopPropagation()}>
       <div className="fap-share-grabber"/>
       <header className="fap-share-header"><button type="button" onClick={onClose} aria-label="Close sharing"><ArrowLeft size={21}/></button><div><b>Share post</b><small>Send this post to someone on FAPRESKI</small></div><button type="button" onClick={onClose} aria-label="Close"><X size={20}/></button></header>
-      <div className="fap-share-preview"><span className="fap-share-preview-avatar">{post.avatar_url?<img src={post.avatar_url} alt=""/>:initials({id:'author',display_name:post.author,username:post.username})}</span><div><b>{post.author||'FAPRESKI member'}</b><small>@{post.username||'member'}</small><p>{post.text||'Community post on FAPRESKI'}</p></div></div>
-      <label className="fap-share-search"><Search size={19}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search people you follow"/></label>
+      <label className="fap-share-search"><Search size={19}/><input ref={searchRef} value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search people you follow"/></label>
       <div className="fap-share-list">
         {loading?<div className="fap-share-empty">Loading your recent chats…</div>:<>
           {!query.trim()&&<><div className="fap-share-section-title">Recently messaged</div>{recent.length?recent.slice(0,12).map(person=>personRow(person,'recent')):<div className="fap-share-empty">Your recent FAPRESKI chats will appear here.</div>}</>}
