@@ -8,7 +8,7 @@ type Post = { id:string; text:string; author?:string; username?:string; avatar_u
 const displayName=(member:Member)=>member.display_name||member.username||'FAPRESKI member';
 const initials=(member:Member)=>displayName(member).trim().slice(0,1).toUpperCase()||'F';
 const PUBLIC_SHARE_ORIGIN='https://calabar-connect-city.vercel.app';
-const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id);
+const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id)+'?v=2';
 const shuffleMembers=<T,>(items:T[]):T[]=>{const result=[...items];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;};
 
 export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post;userId:string;onClose:()=>void;onNotice:(message:string)=>void}) {
