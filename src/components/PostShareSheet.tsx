@@ -88,7 +88,9 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
   };
   const shareExternally=async()=>{
     try{
-      if(navigator.share)await navigator.share({url});
+      const title=(post.author||'A member')+' shared a post on FAPRESKI';
+      const text=[post.username?'@'+post.username:'',post.text||''].filter(Boolean).join(' ').slice(0,240);
+      if(navigator.share)await navigator.share({title,text,url});
       else await copyLink();
     }catch(error:any){if(error?.name!=='AbortError')onNotice('Could not open the device share menu.');}
   };
