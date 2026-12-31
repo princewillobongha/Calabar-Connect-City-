@@ -1,3 +1,5 @@
+declare const process: { env: Record<string, string | undefined> };
+
 type Row = { id:string; text?:string|null; image_url?:string|null; author_id?:string|null };
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]||char));
 
