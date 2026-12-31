@@ -34,12 +34,18 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
         if(conversationError)throw conversationError;
         if(followError)throw followError;
         const conversationIds=(rows||[]).map((row:any)=>row.id);
-        const [{data:sentMessages,error:messagesError},{data:states,error:statesError}]=conversationIds.length?await Promise.all([
-          supabase.from('messages').select('conversation_id,created_at').in('conversation_id',conversationIds).eq('sender_id',userId).order('created_at',{ascending:false}).limit(300),
-          supabase.from('conversation_user_state').select('conversation_id,deleted_at').eq('user_id',userId).in('conversation_id',conversationIds)
-        ]):[{data:[],error:null},{data:[],error:null}];
-        if(messagesError)throw messagesError;
-        if(statesError)throw statesError;
+        let sentMessages:any[]=[];
+        let states:any[]=[];
+        if(conversationIds.length){
+          const [messageResult,stateResult]=await Promise.all([
+            supabase.from('messages').select('conversation_id,created_at').in('conversation_id',conversationIds).eq('sender_id',userId).order('created_at',{ascending:false}).limit(300),
+            supabase.from('conversation_user_state').select('conversation_id,deleted_at').eq('user_id',userId).in('conversation_id',conversationIds)
+          ]);
+          if(messageResult.error)throw messageResult.error;
+          if(stateResult.error)throw stateResult.error;
+          sentMessages=messageResult.data||[];
+          states=stateResult.data||[];
+        }
         const hiddenIds=new Set((states||[]).filter((state:any)=>state.deleted_at).map((state:any)=>state.conversation_id));
         const latestSentAt=new Map<string,number>();
         for(const message of (sentMessages||[]) as any[])if(!hiddenIds.has(message.conversation_id)&&!latestSentAt.has(message.conversation_id))latestSentAt.set(message.conversation_id,Date.parse(message.created_at));
