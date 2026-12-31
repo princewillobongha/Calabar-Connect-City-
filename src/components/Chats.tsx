@@ -4,6 +4,7 @@ import { ArrowLeft, BadgeCheck, Check, CheckCheck, ImagePlus, MessageCircle, Mor
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/supabase';
 import { useConfirmDialog } from './ConfirmDialog';
+import PostLinkPreview from './PostLinkPreview';
 
 type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; verified_until?: string | null; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody'; support_verified?: boolean };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
@@ -16,11 +17,16 @@ const initials = (member?: Member | null) => displayName(member).trim().slice(0,
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const formatDay = (value?: string) => value ? new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
 const isAdminVerified = (member?: Member | null) => !!member?.is_verified && !!member?.verified_until && new Date(member.verified_until).getTime() > Date.now();
-const renderMessageBody = (value:string) => String(value||'').split(/(https?:\/\/[^\s]+)/g).map((part,index)=>
-  /^https?:\/\//i.test(part)
-    ? <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="chat-message-link">{part}</a>
-    : part
-);
+const renderMessageBody = (value:string) => String(value||'').split(/(https?:\\/\\/[^\\s]+)/g).map((part,index)=>{
+  if (!/^https?:\\/\\//i.test(part)) return part;
+  const postMatch = part.match(/^https?:\\/\\/[^\\s]+\\/share\\/post\\/([^/?#]+)/i);
+  if (postMatch) {
+    let postId = postMatch[1];
+    try { postId = decodeURIComponent(postId); } catch {}
+    return <PostLinkPreview key={index} url={part} postId={postId}/>;
+  }
+  return <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="chat-message-link">{part}</a>;
+});
 
 export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, productEnquiry, onProductEnquiryHandled, onUnreadChats, onExit, isAdmin = false, openConversationId, onConversationOpened }: { userId?: string; isAdmin?: boolean; onExit?: () => void; onNotice: (message: string) => void; onSignIn: () => void; onOpenProfile: (id: string) => void; productEnquiry?: ChatProduct | null; onProductEnquiryHandled?: () => void; onUnreadChats?: (count: number) => void; openConversationId?: string; onConversationOpened?: () => void }) {
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmDialog();
