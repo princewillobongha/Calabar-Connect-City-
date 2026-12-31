@@ -10,7 +10,7 @@ export default async function handler(req:any,res:any){
   const publishableKey=process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||'sb_publishable_60YiAMNciYl-5UjEj0jYFA_LajRkki3';
   let post:Row|null=null,profile:Row|null=null;
   try{
-    const headers={apikey:publishableKey,Authorization:'Bearer '+publishableKey};
+    const headers={apikey:publishableKey};
     const postResponse=await fetch(supabaseUrl+'/rest/v1/community_posts?id=eq.'+encodeURIComponent(id)+'&select=id,text,image_url,author_id&limit=1',{headers});
     if(postResponse.ok){const rows=await postResponse.json();post=rows?.[0]||null;}
     if(post?.author_id){
