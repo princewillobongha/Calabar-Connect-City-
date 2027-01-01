@@ -7559,3 +7559,37 @@ html.dark-mode .chat-post-link-domain{background:#1b2a1e;color:#a7b8aa;}
 /* Keep share sheets and photo lightboxes above full-screen post/profile overlays. */
 .fap-share-backdrop{z-index:2147483400!important;}
 .image-preview-backdrop{z-index:2147483600!important;}
+
+
+/* FAPRESKI Wallet — initial, non-transactional interface */
+.wallet-page{width:100%;max-width:900px;margin:0 auto;padding:26px 24px 42px;color:var(--text,#1d2b22)}
+.wallet-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 22px}
+.wallet-heading h1{font-size:clamp(25px,4vw,34px);letter-spacing:-.8px;margin:5px 0 6px}
+.wallet-heading p,.wallet-section-heading p{margin:0;color:var(--muted,#718074);font-size:13px}
+.wallet-mark{width:52px;height:52px;display:grid;place-items:center;border-radius:17px;background:#e8f1e7;color:#326b42;flex:0 0 auto}
+.wallet-balance-card{position:relative;overflow:hidden;border-radius:22px;padding:25px;background:linear-gradient(135deg,#173d2a 0%,#24583a 58%,#39734b 100%);color:#fff;box-shadow:0 14px 34px rgba(24,65,42,.16)}
+.wallet-balance-card:after{content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(255,255,255,.11);border-radius:50%;right:-78px;top:-105px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025);pointer-events:none}
+.wallet-balance-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#dceade;font-size:12px;font-weight:650}
+.wallet-status{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border-radius:99px;background:rgba(255,255,255,.12);font-size:10px;white-space:nowrap}
+.wallet-status i{width:7px;height:7px;border-radius:50%;background:#e8c879}
+.wallet-balance-value{font-size:clamp(36px,7vw,48px);font-weight:750;letter-spacing:-1.5px;margin:23px 0 3px}
+.wallet-balance-card>p{font-size:12px;line-height:1.55;color:#d7e6d9;margin:0;max-width:490px}
+.wallet-actions{display:flex;gap:10px;margin-top:23px}
+.wallet-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.2);font:inherit;font-size:12px;font-weight:700;background:rgba(255,255,255,.11);color:rgba(255,255,255,.65);cursor:not-allowed}
+.wallet-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:16px 0}
+.wallet-info-card,.wallet-activity-card{border:1px solid var(--border,#e4eae3);background:var(--surface,#fff);border-radius:17px;padding:17px}
+.wallet-info-card{display:flex;align-items:flex-start;gap:12px}
+.wallet-info-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#edf4eb;color:#397249;flex:0 0 auto}
+.wallet-info-card h2,.wallet-section-heading h2{font-size:14px;margin:1px 0 6px;letter-spacing:-.15px}
+.wallet-info-card p{font-size:11.5px;line-height:1.6;color:var(--muted,#718074);margin:0}
+.wallet-section-heading{display:flex;align-items:center;justify-content:space-between}
+.wallet-empty-state{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;padding:20px}
+.wallet-empty-state>span{width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:#edf4eb;color:#397249;margin-bottom:3px}
+.wallet-empty-state b{font-size:13px}
+.wallet-empty-state p{font-size:11.5px;color:var(--muted,#718074);margin:0}
+.wallet-footnote{font-size:11px;line-height:1.6;color:var(--muted,#718074);margin:13px 3px 0}
+html.dark-mode .wallet-page{color:#e5eee7}
+html.dark-mode .wallet-mark,html.dark-mode .wallet-info-icon,html.dark-mode .wallet-empty-state>span{background:#20372a;color:#a8d5b3}
+html.dark-mode .wallet-info-card,html.dark-mode .wallet-activity-card{background:#18221c;border-color:#304136}
+html.dark-mode .wallet-info-card p,html.dark-mode .wallet-heading p,html.dark-mode .wallet-section-heading p,html.dark-mode .wallet-empty-state p,html.dark-mode .wallet-footnote{color:#aab9ae}
+@media(max-width:650px){.wallet-page{padding:22px 14px 34px}.wallet-balance-card{padding:20px;border-radius:18px}.wallet-info-grid{grid-template-columns:1fr;gap:10px}.wallet-info-card{padding:14px}.wallet-actions button{flex:1;padding:0 10px}.wallet-balance-top{align-items:flex-start;flex-direction:column;gap:9px}}
