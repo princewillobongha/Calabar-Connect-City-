@@ -5,6 +5,7 @@ import PostShareSheet from './components/PostShareSheet';
 import VendorEnquiries from './components/VendorEnquiries';
 import NewUserOnboarding from './components/NewUserOnboarding';
 import Careers from './components/Careers';
+import Wallet from './components/Wallet';
 import { useConfirmDialog } from './components/ConfirmDialog';
 import TermsOfService from './components/TermsOfService';
 import {
@@ -45,6 +46,7 @@ import {
   House,
   PawPrint,
   Share2,
+  Wallet as WalletIcon,
 } from 'lucide-react';
 
 type Listing = {
@@ -1400,7 +1402,8 @@ export default function App() {
       {menuOpen && (
         <div className="mobile-panel">
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}void openPublicProfile(user?.userId||user?.id);}}><UserRound size={16}/> Profile</button>
-          <button onClick={() => {setActive('KYC');setMenuOpen(false);}}>KYC<ChevronRight size={16}/></button><button className="careers-menu-link" onClick={() => {setActive('Careers');setMemberPanel(null);setMenuOpen(false);}}>Jobs & Opportunities<ChevronRight size={16}/></button>
+          <button onClick={() => {setActive('KYC');setMenuOpen(false);}}>KYC<ChevronRight size={16}/></button>
+          <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}setMemberPanel(null);setActive('Wallet');}}>FAPRESKI Wallet<ChevronRight size={16}/></button><button className="careers-menu-link" onClick={() => {setActive('Careers');setMemberPanel(null);setMenuOpen(false);}}>Jobs & Opportunities<ChevronRight size={16}/></button>
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)openListingComposer();else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
@@ -1700,6 +1703,7 @@ export default function App() {
               </section>
             </>
           )}
+          {!memberPanel && active === 'Wallet' && <Wallet />}
           {!memberPanel && active === 'Search' && <section className="search-page"><div className="page-title"><div><h1>Fapreski</h1></div></div><form className="search-page-form" onSubmit={e=>{e.preventDefault();void searchPeople();}}><Search size={20}/><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} placeholder="Search Fapreski"/><button className="primary-btn" type="submit">Search</button></form><div className="search-results-list">{people.filter((person:any)=>person.id!==(user?.userId||user?.id)).map((person:any)=><article className="search-person-card" key={person.id}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{person.display_name||person.full_name||person.username} {person.is_verified&&<BadgeCheck size={15} className={(person.id === PLATFORM_ADMIN_USER_ID ? 'admin-verified-badge' : 'verified-badge')}/>}</b><small>@{person.username||'member'}</small><p>{person.bio||person.city||'Fapreski member'}</p><div className="people-card-actions"><button className="primary-btn" onClick={()=>void openPublicProfile(person.id)}>View profile</button><button className="ghost-btn" onClick={()=>void togglePersonFollow(person)}>{person.is_following?'Following · Unfollow':'Follow'}</button></div></div></article>)}{people.length===0&&<div className="empty-state"><Search size={28}/><h3>{peopleQuery?'No members found':'No members yet'}</h3><p>{peopleQuery?'Try a different name or username.':'New members will appear here when they create accounts.'}</p></div>}</div></section>}
           {!memberPanel && active === 'Businesses' && (
             <section className="business-directory-page">
