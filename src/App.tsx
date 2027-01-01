@@ -1403,7 +1403,7 @@ export default function App() {
         <div className="mobile-panel">
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}void openPublicProfile(user?.userId||user?.id);}}><UserRound size={16}/> Profile</button>
           <button onClick={() => {setActive('KYC');setMenuOpen(false);}}>KYC<ChevronRight size={16}/></button>
-          <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}setMemberPanel(null);setActive('Wallet');}}><WalletIcon size={16}/> FAPRESKI Wallet<ChevronRight size={16}/></button><button className="careers-menu-link" onClick={() => {setActive('Careers');setMemberPanel(null);setMenuOpen(false);}}>Jobs & Opportunities<ChevronRight size={16}/></button>
+          <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}setMemberPanel(null);setActive('Wallet');}}>FAPRESKI Wallet<ChevronRight size={16}/></button><button className="careers-menu-link" onClick={() => {setActive('Careers');setMemberPanel(null);setMenuOpen(false);}}>Jobs & Opportunities<ChevronRight size={16}/></button>
           <button onClick={() => {setMenuOpen(false);if(!user){setShowAuth(true);return;}if(kycApproved)openListingComposer();else { setKycGateAction('a business or item'); setShowKycGate(true); }}}>List a business or item <Plus size={16}/></button>
           <button onClick={() => { setShowSubscriptions(true); setMenuOpen(false); }}>Verification subscription <BadgeCheck size={16}/></button>
           <button onClick={() => { setShowCart(true); setMenuOpen(false); }}>Shopping cart ({cart.length}) <ShoppingCart size={16}/></button>
