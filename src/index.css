@@ -7593,3 +7593,25 @@ html.dark-mode .wallet-mark,html.dark-mode .wallet-info-icon,html.dark-mode .wal
 html.dark-mode .wallet-info-card,html.dark-mode .wallet-activity-card{background:#18221c;border-color:#304136}
 html.dark-mode .wallet-info-card p,html.dark-mode .wallet-heading p,html.dark-mode .wallet-section-heading p,html.dark-mode .wallet-empty-state p,html.dark-mode .wallet-footnote{color:#aab9ae}
 @media(max-width:650px){.wallet-page{padding:22px 14px 34px}.wallet-balance-card{padding:20px;border-radius:18px}.wallet-info-grid{grid-template-columns:1fr;gap:10px}.wallet-info-card{padding:14px}.wallet-actions button{flex:1;padding:0 10px}.wallet-balance-top{align-items:flex-start;flex-direction:column;gap:9px}}
+
+
+/* FAPRESKI Wallet — polished finance dashboard and aligned menu label */
+.wallet-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.wallet-action-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:16px;border:1px solid var(--border,#e1e9e1);border-radius:17px;background:var(--surface,#fff);color:var(--text,#1d2b22);text-align:left;opacity:1}
+.wallet-action-card:disabled{cursor:not-allowed}
+.wallet-action-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#eaf3e9;color:#287a45}
+.wallet-action-card.featured{border-color:#b8d8bd;background:linear-gradient(145deg,#f1f8f0,#fff)}
+.wallet-action-card b{font-size:13px}
+.wallet-action-card small{font-size:11px;color:var(--muted,#718074);line-height:1.4}
+.wallet-action-card em{margin-top:3px;font-size:9px;font-style:normal;font-weight:750;color:#438653}
+.wallet-account-note{display:flex;align-items:center;gap:8px;margin-top:17px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:rgba(255,255,255,.08);color:#e1eee3;font-size:11px}
+.wallet-transfer-note{display:flex;align-items:flex-start;gap:12px;margin:0 0 15px;padding:16px;border:1px solid var(--border,#e1e9e1);border-radius:16px;background:var(--surface,#fff);color:var(--text,#1d2b22)}
+.wallet-transfer-note-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:13px;background:#edf4eb;color:#397249}
+.wallet-transfer-note b{font-size:13px}
+.wallet-transfer-note p{margin:5px 0 0;color:var(--muted,#718074);font-size:11.5px;line-height:1.55}
+html.dark-mode .wallet-action-card,html.dark-mode .wallet-transfer-note{background:#18221c;border-color:#304136;color:#e5eee7}
+html.dark-mode .wallet-action-card.featured{background:linear-gradient(145deg,#20372a,#18221c);border-color:#42654a}
+html.dark-mode .wallet-action-icon,html.dark-mode .wallet-transfer-note-icon{background:#20372a;color:#a8d5b3}
+html.dark-mode .wallet-action-card small,html.dark-mode .wallet-transfer-note p{color:#aab9ae}
+@media(max-width:650px){.wallet-quick-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.wallet-action-card{padding:12px 9px;border-radius:14px}.wallet-action-icon{width:36px;height:36px}.wallet-action-card b{font-size:11px}.wallet-action-card small{font-size:9px}.wallet-action-card em{font-size:8px}}
+@media(max-width:380px){.wallet-quick-actions{grid-template-columns:1fr}.wallet-action-card{display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center}.wallet-action-icon{grid-row:1/4}.wallet-action-card small,.wallet-action-card em{grid-column:2}}
