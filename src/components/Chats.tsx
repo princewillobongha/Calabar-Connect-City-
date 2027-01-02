@@ -313,7 +313,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     } finally {
       setMessagesLoading(false);
     }
-  }, [userId, onNotice]);useEffect(() => {
+  }, [userId, onNotice, isAdmin]);useEffect(() => {
     void loadInbox();
     const refreshInbox = () => { if (document.visibilityState === 'visible') void loadInbox(); };
     window.addEventListener('focus', refreshInbox);
@@ -349,6 +349,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
                 if (!readError) {
                   setConversations(previous => previous.map(item => item.id === conversationId ? { ...item, unread: 0 } : item));
                   setMessages(previous => previous.map(message => message.id === incoming.id ? { ...message, read_at: readAt } : message));
+                  void loadInbox();
                 }
               }
               window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 20);
