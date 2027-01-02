@@ -7680,3 +7680,98 @@ html.dark-mode .listing-grid-discovery .listing-bottom>b{color:#e5eee7}
   .listing-grid-discovery .listing-body{padding:8px}
   .listing-grid-discovery .listing-title{font-size:11px}
 }
+
+
+/* FAPRESKI visual refresh: horizontal category rail, clean wordmark and quiet status text. */
+.brand.brand-logo-only {
+  width: 208px;
+  min-width: 208px;
+}
+.brand.brand-logo-only .brand-wordmark {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  color: #087b32;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+  font-size: clamp(19px, 1.55vw, 23px);
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+.brand-bag-mark {
+  display: inline-flex !important;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #087b32;
+  color: #fff;
+}
+.brand-bag-mark svg { display:block; }
+.brand-name { display:inline !important; color:inherit; }
+html.dark-mode .brand.brand-logo-only .brand-wordmark { color:#72d68a; }
+html.dark-mode .brand-bag-mark { background:#168b42; color:#fff; }
+@media(max-width:640px) {
+  .brand.brand-logo-only { width:156px; min-width:156px; height:62px; }
+  .brand.brand-logo-only .brand-wordmark { font-size:18px; gap:7px; }
+  .brand-bag-mark { flex-basis:30px; width:30px; height:30px; border-radius:8px; }
+  .brand-bag-mark svg { width:22px; height:22px; }
+}
+.marketplace-fullscreen .marketplace-category-row {
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:9px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  max-width:100%;
+  padding:3px 1px 10px;
+  margin-top:16px;
+  margin-bottom:18px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+}
+.marketplace-fullscreen .marketplace-category-row::-webkit-scrollbar { display:none; }
+.marketplace-fullscreen .marketplace-category-row .filter-chip {
+  flex:0 0 auto;
+  min-height:38px;
+  white-space:nowrap;
+  padding:9px 15px;
+  font-size:11px;
+  border-radius:999px;
+}
+.marketplace-fullscreen .marketplace-category-row .result-count {
+  flex:0 0 auto;
+  margin-left:5px;
+  white-space:nowrap;
+}
+.notice-inline {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 12px;
+  margin:0 0 12px;
+  padding:2px 0;
+  color:var(--muted,#718071);
+  font-size:11px;
+  line-height:1.5;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.notice-inline .text-link {
+  border:0;
+  padding:0;
+  background:transparent;
+  color:var(--accent,#238348);
+  font:inherit;
+  font-weight:750;
+  text-decoration:underline;
+}
+html.dark-mode .notice-inline { color:#aab9ad; background:transparent; border:0; }
