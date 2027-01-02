@@ -7,8 +7,8 @@ type Post = { id:string; text:string; author?:string; username?:string; avatar_u
 
 const displayName=(member:Member)=>member.display_name||member.username||'FAPRESKI member';
 const initials=(member:Member)=>displayName(member).trim().slice(0,1).toUpperCase()||'F';
-const PUBLIC_SHARE_ORIGIN='https://calabar-connect-city.vercel.app';
-const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id)+'?v=2';
+const PUBLIC_SHARE_ORIGIN='https://calabar-connect-city-omega.vercel.app';
+const postUrl=(id:string)=>PUBLIC_SHARE_ORIGIN+'/share/post/'+encodeURIComponent(id)+'?v=3';
 const shuffleMembers=<T,>(items:T[]):T[]=>{const result=[...items];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;};
 
 export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post;userId:string;onClose:()=>void;onNotice:(message:string)=>void}) {
@@ -81,8 +81,7 @@ export default function PostShareSheet({post,userId,onClose,onNotice}:{post:Post
       if(openError)throw openError;
       const {error:stateError}=await supabase.from('conversation_user_state').upsert({conversation_id:conversationId,user_id:userId,deleted_at:null},{onConflict:'conversation_id,user_id'});
       if(stateError)throw stateError;
-      const message=url;
-      const {error:messageError}=await supabase.from('messages').insert({conversation_id:conversationId,sender_id:userId,body:message});
+      const {error:messageError}=await supabase.rpc('send_shared_post_message',{p_conversation_id:conversationId,p_post_id:post.id});
       if(messageError)throw messageError;
       setSent(items=>[...items,person.id]);
       onNotice('Post shared with '+displayName(person)+'.');
