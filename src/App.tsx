@@ -16,6 +16,7 @@ import {
   MessageCircle,
   Heart,
   Store,
+  Users,
   UsersRound,
   ShoppingBag,
   BriefcaseBusiness,
