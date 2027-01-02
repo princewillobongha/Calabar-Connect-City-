@@ -141,6 +141,7 @@ export default function App() {
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [directPostLoading, setDirectPostLoading] = useState(false);
   const [viewedPostIds, setViewedPostIds] = useState<Set<string>>(() => new Set());
   const [followedAuthorIds, setFollowedAuthorIds] = useState<Set<string>>(() => new Set());
   const [communityFeedTab, setCommunityFeedTab] = useState<'for-you'|'following'>('for-you');
@@ -1003,7 +1004,9 @@ export default function App() {
     if (!postId || sharedPostHashHandledRef.current === postId) return;
     sharedPostHashHandledRef.current = postId;
     const loadAndOpenSharedPost = async () => {
-      // Switch to Community immediately while the exact post loads, avoiding a visible Home flash.
+      // Keep the community feed hidden until the exact linked post is ready.
+      // This prevents the empty-feed message or a different feed post flashing first.
+      setDirectPostLoading(true);
       setActive('Community');
       try {
         // Fetch the exact post independently of the latest-feed pagination.
@@ -1051,6 +1054,8 @@ export default function App() {
         window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
       } catch (error:any) {
         setNotice(error?.message || 'Could not open the shared FAPRESKI post. Please try again.');
+      } finally {
+        setDirectPostLoading(false);
       }
     };
     void loadAndOpenSharedPost();
@@ -1820,7 +1825,11 @@ export default function App() {
               </section>}
             </>
           )}
-          {!memberPanel && active === 'Community' && (
+          {!memberPanel && active === 'Community' && (directPostLoading ? (
+            <section className="community-x-feed" aria-live="polite" aria-busy="true">
+              <div className="empty-state"><p>Opening shared post…</p></div>
+            </section>
+          ) : (
             <section className="community-x-feed" onTouchStart={e=>{communityTouchStartX.current=e.touches[0]?.clientX??null;}} onTouchEnd={e=>{const x=communityTouchStartX.current;communityTouchStartX.current=null;if(x===null)return;const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)<65)return;if(dx>0&&communityFeedTab==='following')setCommunityFeedTab('for-you');if(dx<0&&communityFeedTab==='for-you')setCommunityFeedTab('following');}}>
               <header className="community-x-header">
                 <div className="community-x-tabs" role="tablist" aria-label="Community feed">
@@ -1843,7 +1852,7 @@ export default function App() {
               </div>
               <button className={'community-post-fab '+(showCommunityPostButton?'is-visible':'is-hidden')} aria-label="Create a post" onClick={()=>{if(requireMember('post to the community'))setShowPostForm(true);}}><Plus size={25}/></button>
             </section>
-          )}
+          ))}
           {!memberPanel && active === 'Chats' && <Chats userId={user?.userId||user?.id} productEnquiry={productEnquiry} openConversationId={openConversationId} onConversationOpened={() => setOpenConversationId('')} onProductEnquiryHandled={() => setProductEnquiry(null)} onNotice={setNotice} onSignIn={() => setShowAuth(true)} onOpenProfile={id => void openPublicProfile(id)} onUnreadChats={setUnreadChats} />}
           {!memberPanel && active === 'Enquiries' && <VendorEnquiries userId={user?.userId||user?.id} onNotice={setNotice} onOpenConversation={id => {setOpenConversationId(id);setActive('Chats');}} />}
           {!memberPanel && active === 'Careers' && <Careers userId={user?.userId||user?.id} isAdmin={isAdmin} kycStatus={kycSubmission?.status} onSignIn={()=>setShowAuth(true)} onOpenKyc={()=>{setActive('KYC');setMenuOpen(false);}} onContact={post=>{setProductEnquiry({id:'career-'+post.id,title:post.title,price:post.post_type==='job'?'Job opportunity':'Career opportunity',vendor_owner_id:post.publisher_id,contextType:post.post_type} as any);setActive('Chats');}} />}
