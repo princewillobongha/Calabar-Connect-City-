@@ -509,7 +509,12 @@ export default function App() {
         (category === 'Beauty & Personal Care' && /beauty|personal care|cosmetic|skincare|hair/.test(combined)) ||
         (category === 'Repairs & Professional Services' && /repair|service|professional/.test(combined));
       const searchable = [item.title,item.description,item.vendor,item.category,item.kind,item.location].join(' ').toLowerCase();
-      const termMatches = !term || term.split(/\s+/).filter(Boolean).every(token => searchable.includes(token));
+      const categorySearch = /^(clothe|clothes|clothing|fashion)$/.test(term) ? 'fashion' : /^(beauty|care|personal care|skincare)$/.test(term) ? 'beauty' : '';
+      const termMatches = !term || (categorySearch
+        ? (categorySearch === 'fashion'
+            ? /fashion|clothing|clothes|apparel/.test(categoryText)
+            : /beauty|personal care|cosmetic|skincare|hair/.test(categoryText))
+        : term.split(/\s+/).filter(Boolean).every(token => searchable.includes(token)));
       const retiredCategory = /pets?\s*&\s*livestock|vehicles?\s*&\s*automotive|real estate\s*&\s*housing|housing\s*&\s*estate/i.test(categoryText);
       return !retiredCategory && matchesCategory && termMatches;
     });
@@ -1363,7 +1368,7 @@ export default function App() {
     <div className={`app-shell ${active === 'Marketplace' ? 'marketplace-active' : ''}`}>
       {showOnboarding && user && <NewUserOnboarding onFinish={finishOnboarding} />}
       <header className="topbar">
-        <a className="brand brand-logo-only" href="#home" aria-label="Fapreski home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark"><span className="brand-christmas-hat" aria-hidden="true"><i /></span>Fapreski<span className="brand-jingle-bells" aria-hidden="true"><i /><b /></span></span></a>
+        <a className="brand brand-logo-only" href="#home" aria-label="Fapreski home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark"><span className="brand-bag-mark" aria-hidden="true"><ShoppingBag size={25} strokeWidth={2.8}/></span><span className="brand-name">FAPRESKI</span></span></a>
   
         <div className="top-actions">
           <button className="icon-btn header-search" aria-label="Search members" onClick={()=>{setActive('Search');setSelectedGroup(null);setMemberPanel(null);setPeopleQuery('');void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.'));}}>
@@ -1531,15 +1536,9 @@ export default function App() {
             </section>
           )}
           {!memberPanel && notice && (
-            <div className="notice" role="status">
+            <div className="notice-inline" role="status">
               <span>{notice}</span>
               {confirmationEmail&&<button className="text-link" onClick={async()=>{try{await auth.resendConfirmation(confirmationEmail);setNotice('A new confirmation email has been sent to '+confirmationEmail+'. Check your inbox and spam folder.');setConfirmationEmail('');}catch(e:any){setNotice(e?.message||'Could not resend the confirmation email. Check Supabase Auth redirect URLs and email settings.');}}}>Resend confirmation email</button>}
-              <button
-                aria-label="Dismiss message"
-                onClick={() => setNotice('')}
-              >
-                <X size={16} />
-              </button>
             </div>
           )}
           {!memberPanel && active === 'Discover' && (
@@ -1918,7 +1917,7 @@ export default function App() {
       <nav className="mobile-bottom">
         {[
           { n: 'Discover', label: 'Home', i: Sparkles },
-          { n: 'Community', label: 'Community', i: MessageCircle },
+          { n: 'Community', label: 'Community', i: Users },
           { n: 'Marketplace', label: 'Market', i: ShoppingBag },
           { n: 'Notifications', label: 'Notifications', i: Bell },
           { n: 'Chats', label: 'Chats', i: Send },
