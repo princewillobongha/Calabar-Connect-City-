@@ -136,43 +136,19 @@ grant execute on function public.send_shared_post_message(uuid, uuid) to authent
 
 -- Keep the shared-post event visible in notifications without counting its
 -- URL as an ordinary chat message preview.
+-- Keep direct-message unread state in the Chats badge, as in production.
+-- Shared-post events must not introduce new notification-feed behavior.
 create or replace function public.notify_direct_message_recipient()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
-declare
-  recipient uuid;
-  preview text;
 begin
-  if new.conversation_id is null then
-    return new;
-  end if;
-
-  select case when c.user_a = new.sender_id then c.user_b else c.user_a end
-    into recipient
-  from public.conversations c
-  where c.id = new.conversation_id;
-
-  if recipient is not null then
-    preview := case
-      when new.message_type = 'shared_post' then 'Shared a post'
-      when coalesce(new.body, '') <> '' then left(new.body, 140)
-      when new.image_url is not null then 'Sent you a photo'
-      else 'Sent you a message'
-    end;
-
-    insert into public.notifications(user_id, actor_id, kind, title, body, target_url)
-    values (recipient, new.sender_id, 'direct_message', 'New message', preview,
-      'chat://' || new.conversation_id::text);
-  end if;
-
   return new;
 end;
 $$;
 
--- A recipient may update read_at only; message kind is immutable as well.
 create or replace function public.guard_direct_message_read_receipt()
 returns trigger
 language plpgsql
@@ -180,20 +156,33 @@ security invoker
 set search_path = public
 as $$
 begin
-  if auth.uid() is null
-    or auth.uid() = old.sender_id
-    or new.id is distinct from old.id
-    or new.conversation_id is distinct from old.conversation_id
-    or new.group_id is distinct from old.group_id
-    or new.sender_id is distinct from old.sender_id
-    or new.body is distinct from old.body
-    or new.image_url is distinct from old.image_url
-    or new.listing_id is distinct from old.listing_id
-    or new.message_type is distinct from old.message_type
-    or new.created_at is distinct from old.created_at
-    or old.read_at is not null
-    or new.read_at is null
-  then
+  -- Preserve the existing ON DELETE SET NULL cleanup for listing references.
+  if new.id is not distinct from old.id
+     and new.conversation_id is not distinct from old.conversation_id
+     and new.group_id is not distinct from old.group_id
+     and new.sender_id is not distinct from old.sender_id
+     and new.body is not distinct from old.body
+     and new.image_url is not distinct from old.image_url
+     and new.message_type is not distinct from old.message_type
+     and new.created_at is not distinct from old.created_at
+     and new.read_at is not distinct from old.read_at
+     and old.listing_id is not null
+     and new.listing_id is null then
+    return new;
+  end if;
+
+  if auth.uid() is null or auth.uid() = old.sender_id
+     or new.id is distinct from old.id
+     or new.conversation_id is distinct from old.conversation_id
+     or new.group_id is distinct from old.group_id
+     or new.sender_id is distinct from old.sender_id
+     or new.body is distinct from old.body
+     or new.image_url is distinct from old.image_url
+     or new.listing_id is distinct from old.listing_id
+     or new.message_type is distinct from old.message_type
+     or new.created_at is distinct from old.created_at
+     or old.read_at is not null
+     or new.read_at is null then
     raise exception 'Only recipient may mark an unread direct message read';
   end if;
   return new;
