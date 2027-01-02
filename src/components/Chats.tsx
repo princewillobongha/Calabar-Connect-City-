@@ -7,7 +7,7 @@ import { useConfirmDialog } from './ConfirmDialog';
 import PostLinkPreview from './PostLinkPreview';
 
 type Member = { id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean; verified_until?: string | null; presence?: string; presence_visible?: boolean; message_privacy?: 'everyone' | 'following' | 'nobody'; support_verified?: boolean };
-type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; body?: string | null; image_url?: string | null; image_display_url?: string | null; read_at?: string | null; created_at: string; expires_at?: string | null; sender?: Member; listing_id?: string | null; message_type?: 'text' | 'shared_post' };
 type ProductEnquiry = { id: string; title: string; price: string; image?: string; vendor_owner_id?: string; vendor?: string; sale_status?: string };
 type ChatProduct = ProductEnquiry & { description?: string; location?: string; contextType?: 'job'|'opportunity' };
 type Conversation = { id: string; user_a: string; user_b: string; status: 'pending' | 'accepted' | 'declined'; requested_by?: string | null; created_at: string; disappearing_seconds?: number; other?: Member; preview?: ChatMessage; unread?: number; is_support_conversation?: boolean; ai_mode?: 'active'|'paused'|'human_takeover'; assigned_agent_id?: string | null };
@@ -185,7 +185,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const ids = conversationRows.map(row => row.id);
       const [{ data: members, error: memberError }, { data: recent, error: recentError }] = await Promise.all([
         supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', otherIds),
-        supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').in('conversation_id', ids).order('created_at', { ascending: false }).limit(300),
+        supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at,message_type').in('conversation_id', ids).order('created_at', { ascending: false }).limit(300),
       ]);
       if (memberError) throw memberError;
       if (recentError) throw recentError;
@@ -202,12 +202,13 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       const latestOutgoingAt = new Map<string, number>();
       for (const message of (recent || []) as ChatMessage[]) {
         if (message.sender_id === userId) {
+          if (message.message_type === 'shared_post') continue;
           const sentAt = Date.parse(message.created_at);
           latestOutgoingAt.set(message.conversation_id, Math.max(latestOutgoingAt.get(message.conversation_id) || 0, sentAt));
         }
       }
       for (const message of (recent || []) as ChatMessage[]) {
-        if (message.sender_id === userId) continue;
+        if (message.sender_id === userId || message.message_type === 'shared_post') continue;
         const state:any = stateMap.get(message.conversation_id);
         if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
         const incomingAt = Date.parse(message.created_at);
@@ -256,7 +257,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     try {
       // Reuse cleared_at fetched with the inbox instead of waiting for another request.
       const clearedAt = clearedAtByConversationRef.current.get(conversationId);
-      let messageQuery = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at').eq('conversation_id', conversationId);
+      let messageQuery = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at,message_type').eq('conversation_id', conversationId);
       if (clearedAt) messageQuery = messageQuery.gt('created_at', clearedAt);
       let latestMessageQuery = supabase.from('messages').select('sender_id').eq('conversation_id', conversationId);
       if (clearedAt) latestMessageQuery = latestMessageQuery.gt('created_at', clearedAt);
@@ -305,13 +306,14 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (payload.eventType === 'INSERT') {
           const incoming = payload.new as ChatMessage;
           const isIncoming = incoming.sender_id !== userId;
+          const isSharedPost = incoming.message_type === 'shared_post';
           const isOpen = activeId === conversationId;
           setConversations(previous => {
             const next = previous.map(item => item.id === conversationId ? {
               ...item,
               preview: incoming,
               // An outgoing message is the reply; a new incoming message starts a new pending count.
-              unread: isIncoming ? (item.unread || 0) + 1 : 0,
+              unread: isSharedPost ? (item.unread || 0) : isIncoming ? (item.unread || 0) + 1 : 0,
             } : item);
             return next.sort((a, b) => Number(!!b.is_support_conversation) - Number(!!a.is_support_conversation) || Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
           });
@@ -353,7 +355,7 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     const oldHeight = viewport?.scrollHeight || 0;
     const oldTop = viewport?.scrollTop || 0;
     try {
-      let query = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at')
+      let query = supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at,message_type')
         .eq('conversation_id', conversationId).lt('created_at', cursor);
       const { data: state } = await supabase.from('conversation_user_state').select('cleared_at').eq('user_id', userId).eq('conversation_id', conversationId).maybeSingle();
       if (state?.cleared_at) query = query.gt('created_at', state.cleared_at);
