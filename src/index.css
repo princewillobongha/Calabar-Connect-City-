@@ -7775,3 +7775,8 @@ html.dark-mode .brand-bag-mark { background:#168b42; color:#fff; }
   text-decoration:underline;
 }
 html.dark-mode .notice-inline { color:#aab9ad; background:transparent; border:0; }
+
+
+/* Final marketplace cleanup: wordmark only, no header shopping-bag mark. */
+.brand.brand-logo-only{width:156px;min-width:156px;}
+.brand.brand-logo-only .brand-wordmark{gap:0;}
