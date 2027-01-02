@@ -1752,7 +1752,7 @@ export default function App() {
                 {categories.map(c => <button key={c.name} className={'filter-chip '+(category===c.name?'chosen':'')} onClick={()=>setCategory(c.name)}>{c.name}</button>)}
                 <span className="result-count">{filteredMarketplace.length} listings</span>
               </div>
-              {filteredMarketplace.length ? <ListingGrid onMarkSold={markListingSold} items={filteredMarketplace} onOpen={setSelectedListing} onContact={contactSeller} currentUserId={user?.userId||user?.id} isAdmin={isAdmin} onDelete={deleteListing} onOpenSeller={id=>void openPublicProfile(id)}/> : (
+              {filteredMarketplace.length ? <ListingGrid discovery onMarkSold={markListingSold} items={filteredMarketplace} onOpen={setSelectedListing} onContact={contactSeller} currentUserId={user?.userId||user?.id} isAdmin={isAdmin} onDelete={deleteListing} onOpenSeller={id=>void openPublicProfile(id)}/> : (
                 <div className="empty-state marketplace-empty-state">
                   <MapPin size={30}/>
                   <h3>{marketplaceLocationMode==='nationwide'?'No matching listings yet':'No matches yet in your location'}</h3>
@@ -2233,6 +2233,7 @@ function ListingGrid({
   onDelete,
   currentUserId,
   isAdmin = false,
+  discovery = false,
 }: {
   items: Listing[];
   onOpen: (l: Listing) => void;
@@ -2242,10 +2243,11 @@ function ListingGrid({
   onRate?: (item: Listing, rating: number) => void;
   currentUserId?: string;
   isAdmin?: boolean;
+  discovery?: boolean;
   onDelete: (id:string) => void;
 }) {
   return (
-    <div className="listing-grid">
+    <div className={'listing-grid' + (discovery ? ' listing-grid-discovery' : '')}>
       {items.map((item, _i) => (
         <article className="listing-card" key={item.id}>
           <button
