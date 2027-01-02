@@ -16,7 +16,7 @@ import {
   MessageCircle,
   Heart,
   Store,
-  Users,
+  UsersRound,
   ShoppingBag,
   BriefcaseBusiness,
   Utensils,
@@ -1368,7 +1368,7 @@ export default function App() {
     <div className={`app-shell ${active === 'Marketplace' ? 'marketplace-active' : ''}`}>
       {showOnboarding && user && <NewUserOnboarding onFinish={finishOnboarding} />}
       <header className="topbar">
-        <a className="brand brand-logo-only" href="#home" aria-label="Fapreski home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark"><span className="brand-bag-mark" aria-hidden="true"><ShoppingBag size={25} strokeWidth={2.8}/></span><span className="brand-name">FAPRESKI</span></span></a>
+        <a className="brand brand-logo-only" href="#home" aria-label="Fapreski home" onClick={() => {setActive('Discover');setSelectedGroup(null);}}><span className="brand-wordmark"><span className="brand-name">FAPRESKI</span></span></a>
   
         <div className="top-actions">
           <button className="icon-btn header-search" aria-label="Search members" onClick={()=>{setActive('Search');setSelectedGroup(null);setMemberPanel(null);setPeopleQuery('');void api.get('/api/people').then(r=>setPeople(shuffleList(r.data?.items||[]))).catch(()=>setNotice('Could not load members. Please try again.'));}}>
@@ -1699,7 +1699,7 @@ export default function App() {
               </section>
             </>
           )}
-          {!memberPanel && active === 'Search' && <section className="search-page"><div className="page-title"><div><h1>Fapreski</h1></div></div><form className="search-page-form" onSubmit={e=>{e.preventDefault();void searchPeople();}}><Search size={20}/><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} placeholder="Search Fapreski"/><button className="primary-btn" type="submit">Search</button></form><div className="search-results-list">{people.filter((person:any)=>person.id!==(user?.userId||user?.id)).map((person:any)=><article className="search-person-card" key={person.id}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{person.display_name||person.full_name||person.username} {person.is_verified&&<BadgeCheck size={15} className={(person.id === PLATFORM_ADMIN_USER_ID ? 'admin-verified-badge' : 'verified-badge')}/>}</b><small>@{person.username||'member'}</small><p>{person.bio||person.city||'Fapreski member'}</p><div className="people-card-actions"><button className="primary-btn" onClick={()=>void openPublicProfile(person.id)}>View profile</button><button className="ghost-btn" onClick={()=>void togglePersonFollow(person)}>{person.is_following?'Following · Unfollow':'Follow'}</button></div></div></article>)}{people.length===0&&<div className="empty-state"><Search size={28}/><h3>{peopleQuery?'No members found':'No members yet'}</h3><p>{peopleQuery?'Try a different name or username.':'New members will appear here when they create accounts.'}</p></div>}</div></section>}
+          {!memberPanel && active === 'Search' && <section className="search-page"><div className="page-title"><div><h1>Fapreski</h1></div></div><form className="search-page-form" onSubmit={e=>{e.preventDefault();void searchPeople();}}><Search size={20}/><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} placeholder="Search Fapreski"/></form><div className="search-results-list">{people.filter((person:any)=>person.id!==(user?.userId||user?.id)).map((person:any)=><article className="search-person-card" key={person.id}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<div><b>{person.display_name||person.full_name||person.username} {person.is_verified&&<BadgeCheck size={15} className={(person.id === PLATFORM_ADMIN_USER_ID ? 'admin-verified-badge' : 'verified-badge')}/>}</b><small>@{person.username||'member'}</small><p>{person.bio||person.city||'Fapreski member'}</p><div className="people-card-actions"><button className="primary-btn" onClick={()=>void openPublicProfile(person.id)}>View profile</button><button className="ghost-btn" onClick={()=>void togglePersonFollow(person)}>{person.is_following?'Following · Unfollow':'Follow'}</button></div></div></article>)}{people.length===0&&<div className="empty-state"><Search size={28}/><h3>{peopleQuery?'No members found':'No members yet'}</h3><p>{peopleQuery?'Try a different name or username.':'New members will appear here when they create accounts.'}</p></div>}</div></section>}
           {!memberPanel && active === 'Businesses' && (
             <section className="business-directory-page">
               <div className="page-title">
@@ -1742,14 +1742,14 @@ export default function App() {
                   <button className="primary-btn" onClick={()=>{setMarketplaceLocationMode('custom');setShowMarketplaceLocationEditor(false);}}>Apply location</button>
                 </div>}
               </div>
-              <p className="marketplace-intro-copy">Browse products and services near you or anywhere in Nigeria.</p>
+              
               <form className="marketplace-search-form" onSubmit={e=>{e.preventDefault();void searchMarketplace();}}>
                 <Search size={19}/><input value={marketplaceQuery} onChange={e=>{setMarketplaceQuery(e.target.value);if(!e.target.value.trim())setMarketplacePeople([]);}} placeholder="Search products, pets, food, services or sellers…" aria-label="Search marketplace products and vendors"/><button className="primary-btn" type="submit">Search</button>
               </form>
               {marketplacePeople.length>0 && marketplaceQuery.trim() && <section className="marketplace-seller-results"><div><h3>Matching people & business profiles</h3><p>Open a seller profile to see their available listings.</p></div><div className="marketplace-seller-list">{marketplacePeople.filter((person:any)=>((person.display_name||'')+' '+(person.full_name||'')+' '+(person.username||'')).toLowerCase().includes(marketplaceQuery.trim().toLowerCase())).slice(0,8).map((person:any)=><button className="marketplace-seller-result" key={person.id} onClick={()=>void openPublicProfile(person.id,person)}>{person.avatar_url?<img src={person.avatar_url} alt=""/>:<span className="avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</span>}<span><b>{person.display_name||person.full_name||person.username||'Marketplace seller'}</b><small>@{person.username||'member'} · View profile</small></span><ChevronRight size={16}/></button>)}</div></section>}
               <div className="filter-row marketplace-category-row">
                 {categories.map(c => <button key={c.name} className={'filter-chip '+(category===c.name?'chosen':'')} onClick={()=>setCategory(c.name)}>{c.name}</button>)}
-                <span className="result-count">{filteredMarketplace.length} listings</span>
+                
               </div>
               {filteredMarketplace.length ? <ListingGrid discovery onMarkSold={markListingSold} items={filteredMarketplace} onOpen={setSelectedListing} onContact={contactSeller} currentUserId={user?.userId||user?.id} isAdmin={isAdmin} onDelete={deleteListing} onOpenSeller={id=>void openPublicProfile(id)}/> : (
                 <div className="empty-state marketplace-empty-state">
@@ -1917,7 +1917,7 @@ export default function App() {
       <nav className="mobile-bottom">
         {[
           { n: 'Discover', label: 'Home', i: Sparkles },
-          { n: 'Community', label: 'Community', i: Users },
+          { n: 'Community', label: 'Community', i: UsersRound },
           { n: 'Marketplace', label: 'Market', i: ShoppingBag },
           { n: 'Notifications', label: 'Notifications', i: Bell },
           { n: 'Chats', label: 'Chats', i: Send },
