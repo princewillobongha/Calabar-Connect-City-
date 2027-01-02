@@ -196,23 +196,22 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const state:any = stateMap.get(message.conversation_id);
         if ((!state?.cleared_at || new Date(message.created_at) > new Date(state.cleared_at)) && !previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message);
       }
-      // Pending replies are incoming messages newer than the user's latest outgoing reply.
-      // Do not use read_at here: opening a chat or marking messages read must not clear this count.
+      // The badge represents normal messages this user has sent and is still waiting on a reply to.
+      // A new incoming normal message clears that pending count; shared-post events never affect it.
       const unreadMap = new Map<string, number>();
-      const latestOutgoingAt = new Map<string, number>();
-      for (const message of (recent || []) as ChatMessage[]) {
-        if (message.sender_id === userId) {
-          if (message.message_type === 'shared_post') continue;
-          const sentAt = Date.parse(message.created_at);
-          latestOutgoingAt.set(message.conversation_id, Math.max(latestOutgoingAt.get(message.conversation_id) || 0, sentAt));
-        }
-      }
+      const latestIncomingAt = new Map<string, number>();
       for (const message of (recent || []) as ChatMessage[]) {
         if (message.sender_id === userId || message.message_type === 'shared_post') continue;
         const state:any = stateMap.get(message.conversation_id);
         if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
-        const incomingAt = Date.parse(message.created_at);
-        if (incomingAt > (latestOutgoingAt.get(message.conversation_id) || 0)) {
+        const receivedAt = Date.parse(message.created_at);
+        latestIncomingAt.set(message.conversation_id, Math.max(latestIncomingAt.get(message.conversation_id) || 0, receivedAt));
+      }
+      for (const message of (recent || []) as ChatMessage[]) {
+        if (message.sender_id !== userId || message.message_type === 'shared_post') continue;
+        const state:any = stateMap.get(message.conversation_id);
+        if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
+        if (Date.parse(message.created_at) > (latestIncomingAt.get(message.conversation_id) || 0)) {
           unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
         }
       }
@@ -312,8 +311,8 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
             const next = previous.map(item => item.id === conversationId ? {
               ...item,
               preview: incoming,
-              // An outgoing message is the reply; a new incoming message starts a new pending count.
-              unread: isSharedPost ? (item.unread || 0) : isIncoming ? (item.unread || 0) + 1 : 0,
+              // A recipient's reply clears the sender's pending count; a new normal outgoing message starts it.
+              unread: isSharedPost ? (item.unread || 0) : isIncoming ? 0 : (item.unread || 0) + 1,
             } : item);
             return next.sort((a, b) => Number(!!b.is_support_conversation) - Number(!!a.is_support_conversation) || Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
           });
