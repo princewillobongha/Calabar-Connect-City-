@@ -7780,3 +7780,15 @@ html.dark-mode .notice-inline { color:#aab9ad; background:transparent; border:0;
 /* Final marketplace cleanup: wordmark only, no header shopping-bag mark. */
 .brand.brand-logo-only{width:156px;min-width:156px;}
 .brand.brand-logo-only .brand-wordmark{gap:0;}
+
+
+/* Friend search opens in the header's full viewport space, without the brand header showing above it. */
+.people-search-backdrop{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:stretch!important;justify-content:center!important;padding:0!important;background:var(--page-bg,#f7faf7)!important;}
+.people-search-panel{width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 18px)!important;border:0!important;border-radius:0!important;overflow-y:auto!important;box-shadow:none!important;background:var(--surface,#fff)!important;}
+.people-search-panel>.modal-close{top:calc(env(safe-area-inset-top,0px) + 12px)!important;right:16px!important;}
+.people-search-panel>h2{margin:0 48px 18px 0!important;padding-top:2px!important;}
+.people-search-panel>form{margin-top:0!important;}
+.people-search-panel>form label{display:block!important;margin:0 0 10px!important;}
+.people-search-panel>form input{width:100%!important;}
+html.dark-mode .people-search-backdrop{background:#0d140f!important;}
+html.dark-mode .people-search-panel{background:#0d140f!important;color:#eef5ef!important;}

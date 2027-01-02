@@ -183,12 +183,23 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       if (!conversationRows.length) { setConversations([]); setSelected(null); return; }
       const otherIds = [...new Set(conversationRows.map(row => row.user_a === userId ? row.user_b : row.user_a))];
       const ids = conversationRows.map(row => row.id);
-      const [{ data: members, error: memberError }, { data: recent, error: recentError }] = await Promise.all([
+      const [{ data: members, error: memberError }, messageBatches] = await Promise.all([
         supabase.from('profiles').select('id,username,display_name,avatar_url,is_verified,verified_until,presence,presence_visible').in('id', otherIds),
-        supabase.from('messages').select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at,message_type').in('conversation_id', ids).order('created_at', { ascending: false }).limit(300),
+        Promise.all(ids.map(async conversationId => {
+          const { data, error } = await supabase.from('messages')
+            .select('id,conversation_id,sender_id,body,image_url,read_at,created_at,expires_at,message_type')
+            .eq('conversation_id', conversationId)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(300);
+          if (error) throw error;
+          return data || [];
+        })),
       ]);
       if (memberError) throw memberError;
-      if (recentError) throw recentError;
+      // Fetch each conversation independently. A single global 300-row limit can
+      // omit the reply that should clear a pending badge in a busy inbox.
+      const recent = messageBatches.flat();
       const memberMap = new Map((members || []).map((member: any) => [member.id, member]));
       const supportMap = new Map((supportRows || []).map((row:any) => [row.conversation_id, row]));
       const previewMap = new Map<string, ChatMessage>();
@@ -196,24 +207,14 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const state:any = stateMap.get(message.conversation_id);
         if ((!state?.cleared_at || new Date(message.created_at) > new Date(state.cleared_at)) && !previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message);
       }
-      // The badge represents normal messages this user has sent and is still waiting on a reply to.
-      // A new incoming normal message clears that pending count; shared-post events never affect it.
+      // Badges represent incoming messages that have not been opened/read yet.
+      // Opening a conversation clears its badge; the user does not need to reply.
       const unreadMap = new Map<string, number>();
-      const latestIncomingAt = new Map<string, number>();
       for (const message of (recent || []) as ChatMessage[]) {
-        if (message.sender_id === userId || message.message_type === 'shared_post') continue;
+        if (message.sender_id === userId || message.read_at) continue;
         const state:any = stateMap.get(message.conversation_id);
-        if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
-        const receivedAt = Date.parse(message.created_at);
-        latestIncomingAt.set(message.conversation_id, Math.max(latestIncomingAt.get(message.conversation_id) || 0, receivedAt));
-      }
-      for (const message of (recent || []) as ChatMessage[]) {
-        if (message.sender_id !== userId || message.message_type === 'shared_post') continue;
-        const state:any = stateMap.get(message.conversation_id);
-        if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
-        if (Date.parse(message.created_at) > (latestIncomingAt.get(message.conversation_id) || 0)) {
-          unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
-        }
+        if (state?.cleared_at && message.created_at <= state.cleared_at) continue;
+        unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
       }
       const next = conversationRows.map(row => {
         const otherId = row.user_a === userId ? row.user_b : row.user_a;
@@ -275,7 +276,23 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // Show text immediately; private image signing continues in the background.
       setMessages(rows.map(row => ({ ...row, image_display_url: row.image_url || undefined })));
       setMessagesLoading(false);
-      // Opening a conversation does not clear pending replies. Only sending a reply does that.
+      // Opening the conversation marks incoming messages as read immediately.
+      // No reply is required to clear the inbox and navigation badges.
+      if (!isAdmin) {
+        const readAt = new Date().toISOString();
+        const { error: readError } = await supabase.from('messages')
+          .update({ read_at: readAt })
+          .eq('conversation_id', conversationId)
+          .neq('sender_id', userId)
+          .is('read_at', null);
+        if (readError) throw readError;
+        setMessages(previous => previous.map(message =>
+          message.sender_id !== userId && !message.read_at ? { ...message, read_at: readAt } : message
+        ));
+        setConversations(previous => previous.map(item =>
+          item.id === conversationId ? { ...item, unread: 0 } : item
+        ));
+      }
       requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }));
 
       const privateImages = rows.filter(row => row.image_url && !/^https?:\/\//i.test(row.image_url));
@@ -296,8 +313,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
     } finally {
       setMessagesLoading(false);
     }
-  }, [userId, onNotice]);useEffect(() => {
+  }, [userId, onNotice, isAdmin]);useEffect(() => {
     void loadInbox();
+    const refreshInbox = () => { if (document.visibilityState === 'visible') void loadInbox(); };
+    window.addEventListener('focus', refreshInbox);
+    document.addEventListener('visibilitychange', refreshInbox);
     const channel = supabase.channel('direct-chat-live-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload: any) => {
         const conversationId = payload.new?.conversation_id || payload.old?.conversation_id;
@@ -305,18 +325,14 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (payload.eventType === 'INSERT') {
           const incoming = payload.new as ChatMessage;
           const isIncoming = incoming.sender_id !== userId;
-          const isSharedPost = incoming.message_type === 'shared_post';
           const isOpen = activeId === conversationId;
           setConversations(previous => {
-            const next = previous.map(item => item.id === conversationId ? {
-              ...item,
-              preview: incoming,
-              // A recipient's reply clears the sender's pending count; a new normal outgoing message starts it.
-              unread: isSharedPost ? (item.unread || 0) : isIncoming ? 0 : (item.unread || 0) + 1,
-            } : item);
+            const next = previous.map(item => item.id === conversationId ? { ...item, preview: incoming } : item);
             return next.sort((a, b) => Number(!!b.is_support_conversation) - Number(!!a.is_support_conversation) || Date.parse(b.preview?.created_at || b.created_at) - Date.parse(a.preview?.created_at || a.created_at));
           });
-          if (!conversationsRef.current.some(item => item.id === conversationId)) void loadInbox();
+          // Recompute from the authoritative ordered message history instead of
+          // incrementing/decrementing optimistically; events can arrive out of order.
+          void loadInbox();
           if (isIncoming && isOpen) {
             const sender = selectedConversationRef.current?.other;
             const imageUrl = incoming.image_url || undefined;
@@ -327,7 +343,15 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
                 image_display_url = signed?.signedUrl;
               }
               setMessages(previous => previous.some(message => message.id === incoming.id) ? previous : [...previous, { ...incoming, sender: sender || undefined, image_display_url }]);
-              // Keep the pending count until the recipient actually replies.
+              if (!isAdmin) {
+                const readAt = new Date().toISOString();
+                const { error: readError } = await supabase.from('messages').update({ read_at: readAt }).eq('id', incoming.id).is('read_at', null);
+                if (!readError) {
+                  setConversations(previous => previous.map(item => item.id === conversationId ? { ...item, unread: 0 } : item));
+                  setMessages(previous => previous.map(message => message.id === incoming.id ? { ...message, read_at: readAt } : message));
+                  void loadInbox();
+                }
+              }
               window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 20);
             };
             void hydrate();
@@ -341,7 +365,11 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => { void loadInbox(); })
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => {
+      window.removeEventListener('focus', refreshInbox);
+      document.removeEventListener('visibilitychange', refreshInbox);
+      void supabase.removeChannel(channel);
+    };
   }, [userId, loadInbox, onNotice]);
 
   const loadOlderMessages = useCallback(async () => {
