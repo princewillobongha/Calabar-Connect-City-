@@ -323,7 +323,6 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         if (payload.eventType === 'INSERT') {
           const incoming = payload.new as ChatMessage;
           const isIncoming = incoming.sender_id !== userId;
-          const isSharedPost = incoming.message_type === 'shared_post';
           const isOpen = activeId === conversationId;
           setConversations(previous => {
             const next = previous.map(item => item.id === conversationId ? { ...item, preview: incoming } : item);
