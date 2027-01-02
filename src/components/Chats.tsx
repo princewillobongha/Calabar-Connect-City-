@@ -196,22 +196,24 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const state:any = stateMap.get(message.conversation_id);
         if ((!state?.cleared_at || new Date(message.created_at) > new Date(state.cleared_at)) && !previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message);
       }
-      // The badge represents normal messages this user has sent and is still waiting on a reply to.
-      // A new incoming normal message clears that pending count; shared-post events never affect it.
+      // Count only this user's normal messages newer than the recipient's latest normal reply.
+      // Compare the original timestamp strings to preserve PostgreSQL microseconds; Date.parse()
+      // truncates them to milliseconds and can mis-order a reply sent very quickly.
       const unreadMap = new Map<string, number>();
-      const latestIncomingAt = new Map<string, number>();
+      const latestIncomingAt = new Map<string, string>();
       for (const message of (recent || []) as ChatMessage[]) {
         if (message.sender_id === userId || message.message_type === 'shared_post') continue;
         const state:any = stateMap.get(message.conversation_id);
-        if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
-        const receivedAt = Date.parse(message.created_at);
-        latestIncomingAt.set(message.conversation_id, Math.max(latestIncomingAt.get(message.conversation_id) || 0, receivedAt));
+        if (state?.cleared_at && message.created_at <= state.cleared_at) continue;
+        const previous = latestIncomingAt.get(message.conversation_id);
+        if (!previous || message.created_at > previous) latestIncomingAt.set(message.conversation_id, message.created_at);
       }
       for (const message of (recent || []) as ChatMessage[]) {
         if (message.sender_id !== userId || message.message_type === 'shared_post') continue;
         const state:any = stateMap.get(message.conversation_id);
-        if (state?.cleared_at && new Date(message.created_at) <= new Date(state.cleared_at)) continue;
-        if (Date.parse(message.created_at) > (latestIncomingAt.get(message.conversation_id) || 0)) {
+        if (state?.cleared_at && message.created_at <= state.cleared_at) continue;
+        const latestReplyAt = latestIncomingAt.get(message.conversation_id);
+        if (!latestReplyAt || message.created_at > latestReplyAt) {
           unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
         }
       }
