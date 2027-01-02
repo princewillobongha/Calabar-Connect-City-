@@ -207,28 +207,14 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
         const state:any = stateMap.get(message.conversation_id);
         if ((!state?.cleared_at || new Date(message.created_at) > new Date(state.cleared_at)) && !previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message);
       }
-      // The badge represents normal messages this user has sent and is still waiting on a reply to.
-      // A new incoming normal message clears that pending count; shared-post events never affect it.
+      // Badges represent incoming messages that have not been opened/read yet.
+      // Opening a conversation clears its badge; the user does not need to reply.
       const unreadMap = new Map<string, number>();
-      const latestIncoming = new Map<string, ChatMessage>();
-      const compareMessageOrder = (a: ChatMessage, b: ChatMessage) =>
-        a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
-      const visibleNormalMessages = ((recent || []) as ChatMessage[]).filter(message => {
-        if (message.message_type === 'shared_post') return false;
+      for (const message of (recent || []) as ChatMessage[]) {
+        if (message.sender_id === userId || message.read_at) continue;
         const state:any = stateMap.get(message.conversation_id);
-        return !state?.cleared_at || message.created_at > state.cleared_at;
-      });
-      for (const message of visibleNormalMessages) {
-        if (message.sender_id === userId) continue;
-        const previous = latestIncoming.get(message.conversation_id);
-        if (!previous || compareMessageOrder(message, previous) > 0) latestIncoming.set(message.conversation_id, message);
-      }
-      for (const message of visibleNormalMessages) {
-        if (message.sender_id !== userId) continue;
-        const incoming = latestIncoming.get(message.conversation_id);
-        if (incoming && compareMessageOrder(message, incoming) > 0) {
-          unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
-        }
+        if (state?.cleared_at && message.created_at <= state.cleared_at) continue;
+        unreadMap.set(message.conversation_id, (unreadMap.get(message.conversation_id) || 0) + 1);
       }
       const next = conversationRows.map(row => {
         const otherId = row.user_a === userId ? row.user_b : row.user_a;
@@ -290,7 +276,23 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
       // Show text immediately; private image signing continues in the background.
       setMessages(rows.map(row => ({ ...row, image_display_url: row.image_url || undefined })));
       setMessagesLoading(false);
-      // Opening a conversation does not clear pending replies. Only sending a reply does that.
+      // Opening the conversation marks incoming messages as read immediately.
+      // No reply is required to clear the inbox and navigation badges.
+      if (!isAdmin) {
+        const readAt = new Date().toISOString();
+        const { error: readError } = await supabase.from('messages')
+          .update({ read_at: readAt })
+          .eq('conversation_id', conversationId)
+          .neq('sender_id', userId)
+          .is('read_at', null);
+        if (readError) throw readError;
+        setMessages(previous => previous.map(message =>
+          message.sender_id !== userId && !message.read_at ? { ...message, read_at: readAt } : message
+        ));
+        setConversations(previous => previous.map(item =>
+          item.id === conversationId ? { ...item, unread: 0 } : item
+        ));
+      }
       requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }));
 
       const privateImages = rows.filter(row => row.image_url && !/^https?:\/\//i.test(row.image_url));
@@ -341,7 +343,14 @@ export default function Chats({ userId, onNotice, onSignIn, onOpenProfile, produ
                 image_display_url = signed?.signedUrl;
               }
               setMessages(previous => previous.some(message => message.id === incoming.id) ? previous : [...previous, { ...incoming, sender: sender || undefined, image_display_url }]);
-              // Keep the pending count until the recipient actually replies.
+              if (!isAdmin) {
+                const readAt = new Date().toISOString();
+                const { error: readError } = await supabase.from('messages').update({ read_at: readAt }).eq('id', incoming.id).is('read_at', null);
+                if (!readError) {
+                  setConversations(previous => previous.map(item => item.id === conversationId ? { ...item, unread: 0 } : item));
+                  setMessages(previous => previous.map(message => message.id === incoming.id ? { ...message, read_at: readAt } : message));
+                }
+              }
               window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 20);
             };
             void hydrate();
